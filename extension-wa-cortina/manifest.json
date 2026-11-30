@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Claudia Adorno · WhatsApp del sistema",
+  "version": "1.0.0",
+  "description": "Tapa WhatsApp Web y deja ver solo el mensaje que se manda desde el CRM de Claudia Adorno.",
+  "content_scripts": [
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "js": ["cortina.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://claudiaadornosrl-prog.github.io/*", "http://localhost/*", "http://127.0.0.1/*"],
+      "js": ["marca.js"],
+      "run_at": "document_start"
+    }
+  ]
+}

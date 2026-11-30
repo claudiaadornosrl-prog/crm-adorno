@@ -1578,6 +1578,9 @@ html.dark .wab-trans { background: rgba(255,255,255,.08); }
 .wab-pie.enviando .wab-adj-txt::after { content: '📤 Mandando… esperá a que termine'; font-size: 12px; font-weight: 600; color: #128c7e; }
 #wab-chat.wab-soltar .wab-msgs { outline: 3px dashed #25d366; outline-offset: -8px; border-radius: 18px; }
 .wab-borr-fuera { margin-top: 6px; color: var(--text); }
+.wab-web { margin-top: 8px; }
+.wab-web-btn { border: 0; border-radius: 999px; padding: 9px 18px; background: #128c7e; color: #fff; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.wab-web-btn:hover { background: #0e7468; }
 .wab-borr-fuera a { color: #128c7e; font-weight: 600; }
 .wab-ped-cuerpo > .card { border-radius: 0 0 16px 16px; margin: 0; }
 .wab-ped-cuerpo > .card > .card-header { display: none; }
@@ -4871,9 +4874,16 @@ function waBandejaRenderPie() {
   const borrHtml = !dentro && borr
     ? `<div class="wab-borr-fuera">El mensaje que ibas a mandar: «${escHtml(borr.length > 300 ? borr.slice(0, 300) + '…' : borr)}» · <a href="#" onclick="_wabCopiarBorr(); return false">Copiarlo</a> para mandarlo desde el celular del local.</div>`
     : '';
+  // (30-nov-2026, JP: «que cuando pongan eso ya vean la pantalla en blanco y solo tengan que apretar Enter, y que no
+  // puedan ver el fondo del WhatsApp Web») Fuera de las 24 h, en las compus que tienen el complemento del local, el
+  // mensaje sale por WhatsApp Web en una ventanita tapada: solo se ve el mensaje. Cuando contestan, la charla sigue acá.
+  const porWeb = !dentro && _wabPuedeWeb();
+  const webHtml = porWeb
+    ? `<div class="wa-reply wab-web"><textarea id="wab-web-txt" data-no-upper rows="1" placeholder="Escribí el mensaje: sale por WhatsApp Web (Enter abre la ventana para mandarlo)" oninput="wabBorr['${k}'] = this.value" onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); waBandejaPorWeb(); }">${escHtml(wabBorr[k] || '')}</textarea><button type="button" class="wab-web-btn" onclick="waBandejaPorWeb()" title="Abre una ventana chica de WhatsApp Web con este mensaje ya escrito: revisalo y apretá Enter">Mandar por WhatsApp Web</button></div>`
+    : '';
   el.innerHTML = sugHtml + firmaHtml + adjHtml + (dentro
     ? `<div class="wa-reply">${btnPedido}${btnFoto}<textarea id="wab-txt" data-no-upper rows="1" placeholder="${adj.length ? 'Texto (opcional) · Enter manda' : 'Escribí un mensaje (Enter manda · Shift+Enter, otra línea · Ctrl+V pega una foto o un archivo)'}" oninput="wabBorr['${k}'] = this.value" onpaste="_wabPegar(event)" onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); waBandejaEnviar(); }">${escHtml(wabBorr[k] || '')}</textarea>${_act('primary wa', 'waBandejaEnviar()', adj.length ? 'Mandar por WhatsApp (Enter)' : 'Mandar el mensaje por WhatsApp (Enter)', ICO.enviar)}</div>`
-    : `<div style="display:flex;gap:6px;align-items:center">${btnPedido}<div class="wa-reply-nota" style="margin-top:0;flex:1">${ultIn ? `Pasaron más de ${WA_VENTANA_H} h desde el último mensaje del cliente: WhatsApp no deja escribirle texto libre hasta que vuelva a escribir.` : 'La clienta todavía no le escribió a este número: WhatsApp no deja escribirle primero (solo salen los avisos automáticos de los pedidos).'}${borrHtml}</div></div>`);
+    : `<div style="display:flex;gap:6px;align-items:center">${btnPedido}<div class="wa-reply-nota" style="margin-top:0;flex:1">${ultIn ? `Pasaron más de ${WA_VENTANA_H} h desde el último mensaje del cliente: WhatsApp no deja escribirle texto libre hasta que vuelva a escribir.` : 'La clienta todavía no le escribió a este número: WhatsApp no deja escribirle primero (solo salen los avisos automáticos de los pedidos).'}${porWeb ? '' : borrHtml}</div></div>${webHtml}`);
 }
 // (25-nov-2026, JP: «que en el chat de WhatsApp te deje pegar una imagen» y «que pueda arrastrar archivos a las
 // conversaciones») Fotos, videos y archivos a la clienta: se pegan con Ctrl+V en el cuadro, se arrastran a la charla o se
@@ -4983,6 +4993,32 @@ function _wabPegar(e) {
   if (!files.length) return;
   e.preventDefault();
   _wabSumarAdj(files);
+}
+// (30-nov-2026) «Mandar por WhatsApp Web»: solo en la compu del local de la charla (WhatsApp Web está vinculado a ese
+// número) y con el complemento instalado (deja la marca data-ca-wa-cortina en la página).
+function _wabPuedeWeb() {
+  return !!document.documentElement.getAttribute('data-ca-wa-cortina') && !!wabSel && !VC
+    && _locMin(session && session.local_id) === _locMin(wabSel.local_id) && permVe('crm.wa_responder', wabSel.local_id);
+}
+function waBandejaPorWeb() {
+  if (!wabSel || !_wabPuedeWeb()) return;
+  const k = _wabKey(wabSel.local_id, wabSel.celular);
+  const el = document.getElementById('wab-web-txt');
+  const t = String(el ? el.value : (wabBorr[k] || '')).trim();
+  if (!t) { toast('✍️ Escribí el mensaje primero'); if (el) el.focus(); return; }
+  const phone = String(wabSel.celular || '').replace(/\D/g, '');
+  const an = 560, al = 420, x = Math.max(0, Math.round((screen.availWidth - an) / 2)), y = Math.max(0, Math.round((screen.availHeight - al) / 2));
+  const w = _winOpenOrig(`https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(t)}`, 'crm_wa_cortina', `popup=yes,width=${an},height=${al},left=${x},top=${y}`);
+  if (!w) { toast('⚠️ El navegador no dejó abrir la ventana: permití las ventanas emergentes de esta página'); return; }
+  toast('💬 Revisá el mensaje en la ventana y apretá Enter');
+  // al cerrarse la ventana se limpia el cuadro (lo enviado aparece en la charla cuando lo informa WhatsApp)
+  const sel = k, iv = setInterval(() => {
+    let cerrada = true; try { cerrada = w.closed; } catch (_) {}
+    if (!cerrada) return;
+    clearInterval(iv);
+    delete wabBorr[sel];
+    if (wabSel && _wabKey(wabSel.local_id, wabSel.celular) === sel) waBandejaRenderPie();
+  }, 1000);
 }
 async function _wabCopiarBorr() {
   if (!wabSel) return;
@@ -10466,7 +10502,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v154-tablas-buscar-todo';
+const CRM_VERSION = 'crm-adorno-v155-whatsapp-web-tapado';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -10614,7 +10650,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=84"></script>
+<script src="manual.js?v=85"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>

@@ -1,0 +1,99 @@
+// Claudia Adorno · cortina de WhatsApp Web (30-nov-2026, JP: «que vean la pantalla en blanco y solo tengan que apretar
+// Enter, y que no puedan ver el fondo del WhatsApp Web»).
+// Tapa TODA la página con blanco y deja un solo hueco: el cuadro donde está escrito el mensaje. No escribe, no manda y
+// no lee nada: el mensaje lo manda la persona con Enter. Si no encuentra el cuadro, la página queda tapada entera.
+(() => {
+  if (window.top !== window || window.__caCortina) return;
+  window.__caCortina = true;
+  const Z = 2147483647;
+  const host = document.createElement('div');
+  host.id = 'ca-cortina';
+  host.style.cssText = `position:fixed;inset:0;z-index:${Z};pointer-events:none`;
+  const sh = host.attachShadow({ mode: 'closed' });
+  sh.innerHTML = `<style>
+    .p { position:fixed; background:#fff; pointer-events:auto; }
+    .cab { position:fixed; left:0; right:0; top:0; padding:18px 22px; font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif; color:#1f2937; pointer-events:none; }
+    .cab b { display:block; font-size:17px; color:#128c7e; margin-bottom:4px; }
+    .cab small { display:block; color:#4b5563; margin-top:6px; font-size:13px; }
+    button { position:fixed; right:16px; top:14px; pointer-events:auto; border:0; border-radius:999px; padding:8px 18px; background:#e5e7eb; color:#111827; font:600 14px system-ui,Segoe UI,Arial,sans-serif; cursor:pointer; }
+    button:hover { background:#d1d5db; }
+  </style>
+  <div class="p" id="a"></div><div class="p" id="b"></div><div class="p" id="c"></div><div class="p" id="d"></div>
+  <div class="cab"><b id="t">Abriendo la charla…</b><span id="s">Esperá un momento.</span><small id="n"></small></div>
+  <button id="x" type="button">Cerrar</button>`;
+  const $ = id => sh.getElementById(id);
+  const P = { a: $('a'), b: $('b'), c: $('c'), d: $('d') };
+  const poner = () => { if (!host.isConnected && document.documentElement) document.documentElement.appendChild(host); };
+  const texto = (t, s) => { $('t').textContent = t; $('s').textContent = s || ''; };
+  // hueco: null = todo tapado
+  let huecoAnt = '';
+  function hueco(r) {
+    const W = innerWidth, H = innerHeight;
+    const k = r ? [r.left, r.top, r.right, r.bottom, W, H].map(Math.round).join() : 'no';
+    if (k === huecoAnt) return;
+    huecoAnt = k;
+    const set = (el, l, t, w, h) => { el.style.cssText = `left:${l}px;top:${t}px;width:${Math.max(0, w)}px;height:${Math.max(0, h)}px`; };
+    if (!r) { set(P.a, 0, 0, W, H); set(P.b, 0, 0, 0, 0); set(P.c, 0, 0, 0, 0); set(P.d, 0, 0, 0, 0); return; }
+    set(P.a, 0, 0, W, r.top);                       // arriba
+    set(P.b, 0, r.bottom, W, H - r.bottom);         // abajo
+    set(P.c, 0, r.top, r.left, r.bottom - r.top);   // izquierda
+    set(P.d, r.right, r.top, W - r.right, r.bottom - r.top);   // derecha
+  }
+  let para = '';
+  try { para = (new URLSearchParams(location.search).get('phone') || '').replace(/\D/g, ''); } catch (_) {}
+  $('n').textContent = para ? 'Para el +' + para : '';
+  $('x').addEventListener('click', () => { try { window.close(); } catch (_) {} texto('Ya podés cerrar esta ventana', 'Volvé al sistema.'); });
+
+  // El cuadro de escribir de la charla abierta: el pie de #main. Si WhatsApp cambia la pantalla, el último cuadro
+  // editable que no esté en la lista de charlas.
+  function cuadro() {
+    const pie = document.querySelector('#main footer');
+    if (pie) return { caja: pie, edit: pie.querySelector('[contenteditable="true"]') };
+    const eds = [...document.querySelectorAll('[contenteditable="true"]')].filter(e => !e.closest('#side') && e.getBoundingClientRect().top > innerHeight / 2);
+    const e = eds[eds.length - 1];
+    return e ? { caja: e.closest('footer') || e.parentElement || e, edit: e } : null;
+  }
+  const salientes = () => document.querySelectorAll('#main .message-out').length;
+  const qr = () => (document.querySelector('#side') ? null : document.querySelector('canvas'));
+
+  let estado = 'abriendo', tuvoTexto = false, salAntes = -1, vacioDesde = 0, foco = false;
+  const t0 = Date.now();
+  function paso() {
+    poner();
+    if (estado === 'enviado' || estado === 'fin') { hueco(null); return; }
+    const c = cuadro();
+    if (c && c.edit) {
+      const r = c.caja.getBoundingClientRect();
+      if (r.width > 50 && r.height > 20) {
+        hueco(r);
+        if (estado !== 'listo') { estado = 'listo'; texto('Revisá el mensaje y apretá Enter para mandarlo', 'Sale desde el WhatsApp del local. Cuando te contesten, la charla sigue en el sistema.'); }
+        if (!foco) { foco = true; try { c.edit.focus(); } catch (_) {} }
+        const hay = (c.edit.textContent || '').trim().length > 0;
+        if (salAntes < 0) salAntes = salientes();
+        if (hay) { tuvoTexto = true; vacioDesde = 0; }
+        else if (tuvoTexto) {
+          if (!vacioDesde) vacioDesde = Date.now();
+          if (salientes() > salAntes) {   // el mensaje ya está en la charla
+            estado = 'enviado'; hueco(null);
+            texto('Mensaje enviado ✓', 'Esta ventana se cierra sola. Seguí en el sistema.');
+            setTimeout(() => { try { window.close(); } catch (_) {} estado = 'fin'; texto('Mensaje enviado ✓', 'Ya podés cerrar esta ventana.'); }, 3000);
+          }
+        }
+        return;
+      }
+    }
+    const q = qr();
+    if (q) {
+      const r = q.getBoundingClientRect();
+      if (r.width > 100) { hueco(r); texto('Falta vincular esta compu con el WhatsApp del local', 'Con el celular del local: WhatsApp › Dispositivos vinculados › Vincular un dispositivo, y escaneá este código. Es una sola vez.'); return; }
+    }
+    hueco(null);
+    if (estado === 'listo') { estado = 'abriendo'; foco = false; }
+    if (Date.now() - t0 > 40000) texto('No se pudo abrir la charla', 'Cerrá esta ventana y probá de nuevo. Si sigue igual, mandalo desde el celular del local y avisá.');
+  }
+  hueco(null);
+  paso();
+  setInterval(paso, 150);
+  addEventListener('resize', () => { huecoAnt = ''; paso(); });
+  document.addEventListener('DOMContentLoaded', poner);
+})();
