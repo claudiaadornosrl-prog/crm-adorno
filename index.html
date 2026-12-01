@@ -6254,6 +6254,133 @@ window.ADORNO_ASISTENTE_SIN_GUARDAR = () => {
   if (v('wab-txt')) return 'hay un mensaje de WhatsApp escrito sin mandar';
   return '';
 };
+// ═══ Clodi · precargas de Clientes (v166, 1-dic-2026; JP: «que Clodi te pueda ayudar con todas las precargas de las
+// funciones de los módulos»). Guía común: _shared/ACCIONES_CLODI.md. Clodi PREPARA y la persona ENVÍA: nada se guarda
+// ni se manda solo. cargar_pedido completa «Nuevo pedido» y el Enviar de Clodi corre submitPedido() (con todas sus
+// reglas: DNI repetido, reconocimiento por cámara, confirmación a la clienta). preparar_whatsapp deja el texto escrito
+// en la charla y NO lo manda: lo manda la persona.
+function _clodiEsperar(ms) { return new Promise(r => setTimeout(r, ms)); }
+function _clodiPon(id, val) { const el = document.getElementById(id); if (!el) return; el.value = val; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
+function _clodiResalta(el) { if (!el) return; el.classList.add('asist-resalta'); setTimeout(() => el.classList.remove('asist-resalta'), 4000); try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {} }
+window.ADORNO_ACCIONES = (window.ADORNO_ACCIONES || []).concat([{
+  nombre: 'cargar_pedido',
+  descripcion: 'Prepara un pedido nuevo de una clienta (algo que encargó o que quiere que le avisen cuando ingrese): abre «Nuevo pedido» y completa nombre, apellido, DNI, celular, mail, fecha de nacimiento, motivo, artículos y notas con lo que dijo la persona. No inventes datos: pasá solo los que te dieron. Cada artículo se busca por código o por nombre; si hay varios parecidos queda la búsqueda abierta para que la persona elija. La persona revisa y envía; al guardar, el sistema reconoce por la cámara quién lo carga y le manda la confirmación a la clienta como siempre. No sirve para cambiar ni borrar un pedido que ya existe.',
+  parametros: { type: 'object', properties: {
+      nombre: { type: 'string', description: 'Nombre de pila de la clienta' },
+      apellido: { type: 'string', description: 'Apellido de la clienta' },
+      dni: { type: 'string', description: 'DNI, solo números' },
+      celular: { type: 'string', description: 'Celular, solo números, sin 0 ni 15' },
+      email: { type: 'string', description: 'Mail (opcional)' },
+      fecha_nacimiento: { type: 'string', description: 'Fecha de nacimiento, formato AAAA-MM-DD (opcional)' },
+      motivo: { type: 'string', enum: ['Avisar cuando ingrese', 'Reserva', 'Cambio pendiente', 'Repuesto', 'Consulta especial'], description: 'Si no lo dijeron, no lo pases' },
+      articulos: { type: 'array', description: 'Lo que pidió', items: { type: 'object', properties: {
+          buscar: { type: 'string', description: 'Código del artículo, o palabras de su nombre' },
+          cantidad: { type: 'integer', description: 'Cantidad (1 si no lo dijeron)' } }, required: ['buscar'] } },
+      notas: { type: 'string', description: 'Aclaraciones (color, talle, para cuándo)' } },
+    required: [] },
+  disponible: () => _puedeNuevo(),
+  async preparar(p) {
+    p = p || {};
+    const dni = String(p.dni || '').replace(/\D/g, ''), cel = String(p.celular || '').replace(/\D/g, '');
+    const arts = (Array.isArray(p.articulos) ? p.articulos : []).filter(a => a && String(a.buscar || '').trim()).slice(0, 10);
+    if (!p.nombre && !p.apellido && !dni && !cel && !arts.length) return { ok: false, error: 'decime al menos de quién es el pedido o qué artículo pidió' };
+    if (dni && (dni.length < 7 || dni.length > 8)) return { ok: false, error: 'el DNI tiene que tener 7 u 8 números' };
+    if (cel && cel.length < 8) return { ok: false, error: 'al celular le faltan números' };
+    if (p.fecha_nacimiento && !/^\d{4}-\d{2}-\d{2}$/.test(p.fecha_nacimiento)) return { ok: false, error: 'no entendí la fecha de nacimiento' };
+    switchTab('nuevo');
+    const t0 = Date.now();
+    while (!(document.getElementById('f-nombre') && document.getElementById('f-nombre').offsetParent) && Date.now() - t0 < 4000) await _clodiEsperar(100);
+    if (!(document.getElementById('f-nombre') && document.getElementById('f-nombre').offsetParent)) return { ok: false, error: 'no pude abrir «Nuevo pedido»' };
+    if (p.nombre) _clodiPon('f-nombre', String(p.nombre).trim());
+    if (p.apellido) _clodiPon('f-apellido', String(p.apellido).trim());
+    if (p.fecha_nacimiento) _clodiPon('f-fnac', p.fecha_nacimiento);
+    if (p.email) _clodiPon('f-email', String(p.email).trim());
+    if (p.motivo && [...document.getElementById('f-motivo').options].some(o => o.value === p.motivo)) _clodiPon('f-motivo', p.motivo);
+    if (p.notas) _clodiPon('f-notas', String(p.notas).slice(0, 500));
+    if (cel) _clodiPon('f-celular', celularLocal(cel));
+    if (dni) _clodiPon('f-dni', dni);
+    // artículos: el que se reconoce solo (código exacto o un único resultado) queda elegido; el resto, con la búsqueda abierta
+    const elegidos = [], aElegir = [], sinNada = [];
+    if (arts.length) {
+      skuLines = skuLines.filter(l => l.sku);
+      const abiertas = [];
+      for (const a of arts) {
+        const q = String(a.buscar).trim().slice(0, 60), cant = Math.min(99, Math.max(1, parseInt(a.cantidad, 10) || 1));
+        const m = await searchArticulos(q);
+        const uno = m.find(x => String(x.sku).toUpperCase() === q.toUpperCase()) || (m.length === 1 ? m[0] : null);
+        const id = ++lineCounter;
+        if (uno) { skuLines.push({ id, sku: uno.sku, descripcion: uno.descripcion || '', cantidad: cant }); elegidos.push(`${uno.sku} ${uno.descripcion || ''}`.trim() + (cant > 1 ? ` ×${cant}` : '')); }
+        else { skuLines.push({ id, sku: null, descripcion: '', cantidad: cant }); abiertas.push([id, q]); (m.length ? aElegir : sinNada).push(m.length ? `«${q}» (${m.length} parecidos)` : `«${q}»`); }
+      }
+      renderSkuLines();
+      for (const [id, q] of abiertas) { const inp = document.getElementById(`line-input-${id}`); if (inp) { inp.value = q; onLineSkuInput(id, q); } }
+    }
+    await _clodiEsperar(1100);   // deja correr la detección de clienta conocida (por DNI o celular), que puede completar datos
+    const v = id => ((document.getElementById(id) || {}).value || '').trim();
+    const faltan = [['f-nombre', 'el nombre'], ['f-apellido', 'el apellido'], ['f-dni', 'el DNI'], ['f-celular', 'el celular']].filter(x => !v(x[0])).map(x => x[1]);
+    if (!skuLines.some(l => l.sku) && !aElegir.length) faltan.push('el artículo');
+    _clodiResalta(document.getElementById('submit-btn'));
+    let r = `pedido de ${[v('f-nombre'), v('f-apellido')].filter(Boolean).join(' ') || '(sin nombre)'}`
+      + (v('f-dni') ? ` · DNI ${v('f-dni')}` : '') + (v('f-celular') ? ` · cel. ${v('f-celular')}` : '') + ` · ${v('f-motivo')}`;
+    if (clienteDetectado) r += ' · ya es clienta (usé su ficha)';
+    if (elegidos.length) r += ` · artículos: ${elegidos.join('; ')}`;
+    if (aElegir.length) r += ` · elegí en la lista: ${aElegir.join(', ')}`;
+    if (sinNada.length) r += ` · no encontré ${sinNada.join(', ')}: buscalo vos`;
+    if (faltan.length) r += ` · FALTA ${faltan.join(', ')}`;
+    return { ok: true, resumen: r };
+  },
+  async confirmar(p) {
+    const v = id => ((document.getElementById(id) || {}).value || '').trim();
+    if (!v('f-nombre') && !v('f-dni') && !skuLines.some(l => l.sku)) { const r = await this.preparar(p); if (!r.ok) return r; }
+    if (skuLines.some(l => !l.sku)) return { ok: false, error: 'hay un artículo sin elegir: tocá el que corresponde en la lista (o sacá ese renglón con la ✕) y volvé a enviar' };
+    const quien = [v('f-nombre'), v('f-apellido')].filter(Boolean).join(' ');
+    await submitPedido();
+    if (!skuLines.length && !v('f-dni') && !v('f-nombre')) return { ok: true, mensaje: `Listo, quedó guardado el pedido de ${quien}.` };
+    return { ok: false, error: 'el pedido no se guardó: mirá el aviso en la pantalla (puede faltar un dato o el reconocimiento por la cámara) y tocá «Guardar pedido»' };
+  },
+}, {
+  nombre: 'preparar_whatsapp',
+  descripcion: 'Deja ESCRITO, sin mandarlo, un mensaje de WhatsApp para una clienta en la pestaña WhatsApp: abre su charla (por nombre o por celular) y pone el texto en el cuadro de escribir. Nunca lo manda: la persona lo revisa y lo manda ella con Enter. Solo sirve para charlas que ya existen en los últimos 60 días, o para un celular nuevo en las compus del local con WhatsApp Web. No manda plantillas ni mensajes masivos.',
+  parametros: { type: 'object', properties: {
+      destinatario: { type: 'string', description: 'Nombre (y apellido si lo dijeron) o celular de la clienta' },
+      texto: { type: 'string', description: 'El mensaje, tal como lo va a leer la clienta' } },
+    required: ['destinatario', 'texto'] },
+  disponible: () => !!session && _tabVisible('whatsapp'),
+  async preparar(p) {
+    p = p || {};
+    const dest = String(p.destinatario || '').trim(), texto = String(p.texto || '').trim().slice(0, 1500);
+    if (!dest) return { ok: false, error: 'decime a quién le escribo (nombre o celular)' };
+    if (!texto) return { ok: false, error: 'decime qué le escribo' };
+    if (!document.getElementById('panel-whatsapp')?.classList.contains('active')) switchTab('whatsapp');
+    const t0 = Date.now();
+    while (!(document.getElementById('wab') && wabConvs.length) && Date.now() - t0 < 6000) await _clodiEsperar(150);
+    if (!document.getElementById('wab')) return { ok: false, error: 'no pude abrir la pestaña WhatsApp' };
+    const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+    const dig = dest.replace(/\D/g, ''), esNum = /^[\d\s()+.-]+$/.test(dest) && dig.length >= 8;
+    let hay = esNum
+      ? wabConvs.filter(c => String(c.celular || '').replace(/\D/g, '').slice(-8) === dig.slice(-8))
+      : wabConvs.filter(c => { const n = norm(c.nombre); return !!n && norm(dest).split(' ').every(w => n.includes(w)); });
+    const mio = _locMin(session.local_id);
+    if (hay.length > 1 && hay.some(c => _locMin(c.local_id) === mio)) hay = hay.filter(c => _locMin(c.local_id) === mio);
+    let local, celular, quien;
+    if (hay.length === 1) { local = hay[0].local_id; celular = hay[0].celular; quien = _wabNombre(hay[0]); }
+    else if (hay.length > 1) return { ok: false, error: `hay ${hay.length} charlas que coinciden (${hay.slice(0, 4).map(c => _wabNombre(c) + ' …' + String(c.celular).slice(-4)).join(', ')}): decime el apellido o el celular` };
+    else if (esNum && _wabNuevaCel(dest)) { local = mio; celular = _wabNuevaCel(dest); quien = _wabFmtCel(celular); }
+    else return { ok: false, error: esNum ? 'no hay una charla con ese celular, y desde esta compu no se puede empezar una nueva' : `no encontré una charla con «${dest}» en los últimos 60 días: decime el celular` };
+    await waBandejaAbrirChat(local, celular);
+    await _clodiEsperar(150);
+    const el = document.getElementById('wab-txt') || document.getElementById('wab-web-txt');
+    if (!el) return { ok: false, error: `abrí la charla de ${quien}, pero desde acá no se le puede escribir (pasaron las 24 horas desde su último mensaje, o la charla no es de tu local)` };
+    if (el.value.trim() && el.value.trim() !== texto) return { ok: false, error: `en la charla de ${quien} ya hay un mensaje escrito sin mandar: mandalo o borralo primero` };
+    el.value = texto; el.dispatchEvent(new Event('input', { bubbles: true }));
+    wabBorr[_wabKey(local, celular)] = texto;
+    try { el.focus(); } catch (_) {}
+    _clodiResalta(el);
+    return { ok: true, listo: true, resumen: `Te dejé el mensaje escrito en la charla de ${quien}, sin mandar. Revisalo y mandalo vos con Enter.` };
+  },
+  async confirmar() { return { ok: false, error: 'el mensaje lo mandás vos desde la charla, con Enter' }; },
+}]);
+
 async function submitPedido() {
   const primerNombreInput = document.getElementById('f-nombre').value.trim();
   const apellidoInput     = document.getElementById('f-apellido').value.trim();
@@ -10729,7 +10856,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v164-sugerencias-bot';
+const CRM_VERSION = 'crm-adorno-v166-precargas-de-clodi';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -10877,7 +11004,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=92"></script>
+<script src="manual.js?v=94"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
