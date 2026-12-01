@@ -1575,6 +1575,7 @@ html.dark .wab-trans { background: rgba(255,255,255,.08); }
 .wab-adj-txt { flex: 1 1 180px; font-size: 12px; color: var(--muted); padding: 0 4px; }
 /* (25-nov-2026) mientras se manda: botón de mandar apagado y «Mandando…» (así no se manda dos veces) */
 .wab-pie.enviando .act.primary.wa { opacity: .35; pointer-events: none; }
+.wab-pie.enviando .wab-web-btn { opacity: .45; pointer-events: none; }
 .wab-pie.enviando .wab-adj { opacity: .55; }
 .wab-pie.enviando .wab-adj-txt { font-size: 0; }
 .wab-pie.enviando .wab-adj-txt::after { content: '📤 Mandando… esperá a que termine'; font-size: 12px; font-weight: 600; color: #128c7e; }
@@ -4941,6 +4942,39 @@ function _wabCompDesde(may, men) {
 function _wabWebAdj() { return _wabCompDesde(1, 1); }
 // (v161, JP: «que sea solo con el botón de mandar por WhatsApp Web») desde el complemento 1.2 la ventanita manda sola
 function _wabWebSolo() { return _wabCompDesde(1, 2); }
+// (v162, JP: «¿por qué no ocultamos la pantalla que aparece? Así solo ven que demora un poquito») desde el complemento
+// 1.3 la ventanita la abre el complemento, minimizada, y avisa cómo le fue; solo se muestra si hace falta una persona
+function _wabWebOculto() { return _wabCompDesde(1, 3); }
+function _wabWebLimpiar(sel) {
+  delete wabBorr[sel];
+  (wabAdj[sel] || []).forEach(a => { try { URL.revokeObjectURL(a.url); } catch (_) {} }); delete wabAdj[sel];
+  if (wabSel && _wabKey(wabSel.local_id, wabSel.celular) === sel) { wabPieFirma = ''; waBandejaRenderPie(); }   // (v156) sin esto el pie no se rearmaba y el texto quedaba escrito
+}
+// Devuelve false si el complemento no llegó a abrir la ventana (ahí se sigue con la ventanita a la vista, como antes)
+async function _wabWebOcultoMandar(sel, url) {
+  const id = Math.random().toString(36).slice(2);
+  const abrio = await new Promise(ok => {
+    const oir = e => { const d = e.data; if (e.source === window && d && d.caWaCortina === 'abrir-ok' && d.id === id) { window.removeEventListener('message', oir); clearTimeout(t); ok(!!d.ok); } };
+    const t = setTimeout(() => { window.removeEventListener('message', oir); ok(false); }, 3000);
+    window.addEventListener('message', oir);
+    window.postMessage({ caWaCortina: 'abrir', id, url }, location.origin);
+  });
+  if (!abrio) return false;
+  const pintar = () => { if (wabSel && _wabKey(wabSel.local_id, wabSel.celular) === sel) waBandejaRenderPie(); };
+  wabEnviando[sel] = true; pintar();
+  toast('💬 Mandando por WhatsApp Web…');
+  const soltar = () => { window.removeEventListener('message', oir); clearTimeout(tope); delete wabEnviando[sel]; pintar(); };
+  const oir = e => {
+    const d = e.data;
+    if (e.source !== window || !d || d.caWaCortina !== 'resultado' || d.id !== id) return;
+    if (d.estado === 'enviado') { soltar(); _wabWebLimpiar(sel); toast('✅ Mensaje enviado por WhatsApp Web'); }
+    else if (d.estado === 'atencion') toast('👀 Mirá la ventanita de WhatsApp: falta un paso');
+    else if (d.estado === 'cerrada') { soltar(); toast('⚠️ El mensaje no salió: probá de nuevo'); }
+  };
+  const tope = setTimeout(() => { soltar(); toast('⚠️ No se pudo confirmar el envío: fijate en la charla si salió'); }, 90000);
+  window.addEventListener('message', oir);
+  return true;
+}
 function _wabCuadro() { return document.getElementById('wab-txt') || (_wabWebAdj() ? document.getElementById('wab-web-txt') : null); }
 async function _wabSumarAdj(files) {
   if (!wabSel || !_wabCuadro() || !files || !files.length) return;
@@ -5072,6 +5106,7 @@ async function waBandejaPorWeb() {
   const t = String(el ? el.value : (wabBorr[k] || '')).trim();
   const adj = _wabWebAdj() ? (wabAdj[k] || []) : [];
   if (!t && !adj.length) { toast('✍️ Escribí el mensaje primero'); if (el) el.focus(); return; }
+  if (wabEnviando[k]) { toast('⏳ Se está mandando: esperá a que termine'); return; }
   const phone = String(wabSel.celular || '').replace(/\D/g, '');
   // (v156, JP: «se abre en chiquito y abajo… una entrada más chiquita») ventana chica, centrada sobre el CRM
   const an = 480, al = 300, x = Math.max(0, Math.round((window.screenX || 0) + ((window.outerWidth || an) - an) / 2)), y = Math.max(0, Math.round((window.screenY || 0) + ((window.outerHeight || al) - al) / 2));
@@ -5084,7 +5119,9 @@ async function waBandejaPorWeb() {
     } catch (e) { console.warn('adjuntos por WhatsApp Web:', e); }
     if (!ok) { toast('⚠️ No se pudieron pasar los archivos a WhatsApp Web: recargá la página y probá de nuevo'); return; }
   }
-  const w = _winOpenOrig(`https://web.whatsapp.com/send?phone=${phone}${t ? '&text=' + encodeURIComponent(t) : ''}`, 'crm_wa_cortina', `popup=yes,width=${an},height=${al},left=${x},top=${y}`);
+  const urlWeb = `https://web.whatsapp.com/send?phone=${phone}${t ? '&text=' + encodeURIComponent(t) : ''}`;
+  if (_wabWebOculto() && await _wabWebOcultoMandar(k, urlWeb)) return;
+  const w = _winOpenOrig(urlWeb, 'crm_wa_cortina', `popup=yes,width=${an},height=${al},left=${x},top=${y}`);
   if (!w) { toast('⚠️ El navegador no dejó abrir la ventana: permití las ventanas emergentes de esta página'); return; }
   toast(_wabWebSolo() ? '💬 Mandando por WhatsApp Web…' : '💬 En la ventanita, apretá Enter para mandarlo');
   // al cerrarse la ventana se limpia el cuadro (lo enviado aparece en la charla cuando lo informa WhatsApp)
@@ -5092,9 +5129,7 @@ async function waBandejaPorWeb() {
     let cerrada = true; try { cerrada = w.closed; } catch (_) {}
     if (!cerrada) return;
     clearInterval(iv);
-    delete wabBorr[sel];
-    (wabAdj[sel] || []).forEach(a => { try { URL.revokeObjectURL(a.url); } catch (_) {} }); delete wabAdj[sel];
-    if (wabSel && _wabKey(wabSel.local_id, wabSel.celular) === sel) { wabPieFirma = ''; waBandejaRenderPie(); }   // (v156) sin esto el pie no se rearmaba y el texto quedaba escrito
+    _wabWebLimpiar(sel);
   }, 1000);
 }
 // (v159) el cuadro de la charla arranca en un renglón y crece solo hasta 120 px mientras se escribe
@@ -10583,7 +10618,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v161-whatsapp-web-sin-enter';
+const CRM_VERSION = 'crm-adorno-v162-whatsapp-web-oculto';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -10731,7 +10766,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=89"></script>
+<script src="manual.js?v=90"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>

@@ -29,7 +29,15 @@
   const $ = id => sh.getElementById(id);
   const P = { a: $('a'), b: $('b'), c: $('c'), d: $('d') };
   const poner = () => { if (!host.isConnected && document.documentElement) document.documentElement.appendChild(host); };
-  const texto = (t, s) => { $('t').textContent = t; $('s').textContent = s || ''; };
+  // (1.3.0) la ventanita puede estar oculta: cada novedad se le avisa al complemento, que se la pasa al CRM y, si hace
+  // falta una persona, muestra la ventana. Cada aviso sale una sola vez.
+  const avisado = {};
+  const avisar = (estado, extra) => { if (avisado[estado]) return; avisado[estado] = 1; try { chrome.runtime.sendMessage(Object.assign({ tipo: 'estado', estado }, extra || {}), () => void chrome.runtime.lastError); } catch (_) {} };
+  const texto = (t, s) => {
+    $('t').textContent = t; $('s').textContent = s || '';
+    if (/^Mensaje enviado/.test(t)) avisar('enviado');
+    else if (/^(Apretá Enter|Falta vincular|No se pudo)/.test(t)) avisar('atencion', { grande: /^Falta vincular/.test(t) });
+  };
   // hueco: null = todo tapado
   let huecoAnt = '';
   function hueco(r) {
@@ -91,7 +99,7 @@
   const pendiente = () => !!document.querySelector('#main [data-icon="msg-time"], #main [data-icon^="msg-time"]');
   function cerrarAlSalir(min, max) {
     const t = Date.now();
-    const fin = () => { try { window.close(); } catch (_) {} estado = 'fin'; texto('Mensaje enviado ✓', 'Ya podés cerrar esta ventana.'); };
+    const fin = () => { avisar('cerrar'); try { window.close(); } catch (_) {} estado = 'fin'; texto('Mensaje enviado ✓', 'Ya podés cerrar esta ventana.'); };
     const ver = () => { const d = Date.now() - t; if (d >= max || (d >= min && !pendiente())) fin(); else setTimeout(ver, 100); };
     setTimeout(ver, min);
   }

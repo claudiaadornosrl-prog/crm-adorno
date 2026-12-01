@@ -2,13 +2,70 @@
 // El CRM los deja acá (marca.js) y la ventanita los pide al abrir (cortina.js). Se guardan en memoria, un solo envío,
 // dos minutos como mucho; no se escriben en disco ni salen de la compu.
 let pend = null;
-chrome.runtime.onMessage.addListener((m, _s, resp) => {
+
+// (1.3.0, JP: «ya que no tengo ni que apretar Enter, ¿por qué no ocultamos la pantalla que aparece?») La ventanita la
+// abre el complemento, minimizada: la persona no la ve. La cortina avisa acá cómo le fue y esto se lo pasa al CRM.
+// Si hace falta una persona (falta el QR, WhatsApp no aceptó el envío solo, no abrió la charla) o pasan 15 s sin
+// que salga, la ventanita se muestra como antes, con su cartel.
+let envio = null;   // { winId, crmTab, id, enviado, visto }
+const guardarEnvio = () => { try { chrome.storage.session.set({ envio }); } catch (_) {} };
+const cargarEnvio = () => new Promise(ok => {
+  if (envio) return ok();
+  try { chrome.storage.session.get('envio', r => { void chrome.runtime.lastError; if (!envio && r && r.envio) envio = r.envio; ok(); }); } catch (_) { ok(); }
+});
+const alCrm = estado => { if (envio && envio.crmTab != null) { try { chrome.tabs.sendMessage(envio.crmTab, { tipo: 'resultado', id: envio.id, estado }, () => void chrome.runtime.lastError); } catch (_) {} } };
+function mostrar(grande) {
+  if (!envio || envio.visto || envio.enviado) return;
+  envio.visto = true; guardarEnvio();
+  const w = envio.winId;
+  chrome.windows.update(w, { state: 'normal' }, () => {
+    void chrome.runtime.lastError;
+    chrome.windows.update(w, { focused: true, width: grande ? 620 : 480, height: grande ? 700 : 300 }, () => void chrome.runtime.lastError);
+  });
+  alCrm('atencion');
+}
+const URL_OK = /^https:\/\/web\.whatsapp\.com\/send\?phone=\d{8,15}(&text=[^#]*)?$/;
+
+chrome.runtime.onMessage.addListener((m, s, resp) => {
   if (!m) return false;
-  if (m.tipo === 'guardar') { pend = { phone: String(m.phone || ''), archivos: m.archivos || [], dx: !!m.dx, t: Date.now() }; resp({ ok: true }); }
-  else if (m.tipo === 'pedir') {
+  if (m.tipo === 'guardar') { pend = { phone: String(m.phone || ''), archivos: m.archivos || [], dx: !!m.dx, t: Date.now() }; resp({ ok: true }); return false; }
+  if (m.tipo === 'pedir') {
     const ok = !!pend && Date.now() - pend.t < 120000 && pend.phone.slice(-10) === String(m.phone || '').slice(-10);
     resp(ok ? { archivos: pend.archivos, dx: pend.dx } : null);
     if (ok) pend = null;
+    return false;
+  }
+  if (m.tipo === 'abrir') {
+    const url = String(m.url || '');
+    if (!URL_OK.test(url) || !s.tab) { resp({ ok: false }); return false; }
+    cargarEnvio().then(() => {
+      if (envio) { try { chrome.windows.remove(envio.winId, () => void chrome.runtime.lastError); } catch (_) {} envio = null; }
+      chrome.windows.create({ url, type: 'popup', state: 'minimized' }, w => {
+        if (chrome.runtime.lastError || !w) { resp({ ok: false }); return; }
+        envio = { winId: w.id, crmTab: s.tab.id, id: m.id, enviado: false, visto: false };
+        guardarEnvio();
+        resp({ ok: true });
+        const id = m.id;
+        setTimeout(() => { cargarEnvio().then(() => { if (envio && envio.id === id) mostrar(false); }); }, 15000);
+      });
+    });
+    return true;
+  }
+  if (m.tipo === 'estado') {
+    cargarEnvio().then(() => {
+      if (!envio || !s.tab || s.tab.windowId !== envio.winId) return;
+      if (m.estado === 'enviado') { envio.enviado = true; guardarEnvio(); alCrm('enviado'); }
+      else if (m.estado === 'atencion') mostrar(!!m.grande);
+      else if (m.estado === 'cerrar') { try { chrome.windows.remove(envio.winId, () => void chrome.runtime.lastError); } catch (_) {} }
+    });
+    return false;
   }
   return false;
+});
+chrome.windows.onRemoved.addListener(id => {
+  cargarEnvio().then(() => {
+    if (!envio || envio.winId !== id) return;
+    if (!envio.enviado) alCrm('cerrada');
+    envio = null; guardarEnvio();
+  });
 });
