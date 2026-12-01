@@ -56,7 +56,11 @@
   const salientes = () => document.querySelectorAll('#main .message-out').length;
   const qr = () => (document.querySelector('#side') ? null : document.querySelector('canvas'));
 
-  let estado = 'abriendo', tuvoTexto = false, salAntes = -1, vacioDesde = 0, foco = false;
+  let estado = 'abriendo', tuvoTexto = false, salAntes = -1, vacioDesde = 0, foco = false, gesto = 0;
+  // (1.0.1) el envío se reconoce por el gesto de mandar (Enter sin Shift, o un clic dentro del hueco) seguido del
+  // cuadro vacío: en WhatsApp Web real el contador de mensajes salientes no cambió (probado en Unicenter, 30-nov-2026).
+  addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) gesto = Date.now(); }, true);
+  addEventListener('click', e => { const t = e.target; if (t !== host && !(t.closest && t.closest('[contenteditable="true"]'))) gesto = Date.now(); }, true);
   const t0 = Date.now();
   function paso() {
     poner();
@@ -73,7 +77,7 @@
         if (hay) { tuvoTexto = true; vacioDesde = 0; }
         else if (tuvoTexto) {
           if (!vacioDesde) vacioDesde = Date.now();
-          if (salientes() > salAntes) {   // el mensaje ya está en la charla
+          if (salientes() > salAntes || (gesto && Date.now() - gesto < 3000)) {   // el mensaje ya salió
             estado = 'enviado'; hueco(null);
             texto('Mensaje enviado ✓', 'Esta ventana se cierra sola. Seguí en el sistema.');
             setTimeout(() => { try { window.close(); } catch (_) {} estado = 'fin'; texto('Mensaje enviado ✓', 'Ya podés cerrar esta ventana.'); }, 3000);
