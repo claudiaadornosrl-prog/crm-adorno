@@ -84,6 +84,16 @@
     if (estado === 'listo' || adjEstado) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   addEventListener('click', e => { const t = e.target; if (t !== host && !(t.closest && t.closest('[contenteditable="true"]'))) gesto = Date.now(); }, true);
+  // (1.1.1, JP: «¿hay forma de que la ventana se cierre más rápido? queda como 2 o 3 segundos») La ventanita se cierra
+  // apenas pasa el mínimo, salvo que WhatsApp todavía muestre el relojito de «enviando» en algún mensaje: ahí espera a
+  // que se vaya (hasta el máximo), para no cortar un envío a medias.
+  const pendiente = () => !!document.querySelector('#main [data-icon="msg-time"], #main [data-icon^="msg-time"]');
+  function cerrarAlSalir(min, max) {
+    const t = Date.now();
+    const fin = () => { try { window.close(); } catch (_) {} estado = 'fin'; texto('Mensaje enviado ✓', 'Ya podés cerrar esta ventana.'); };
+    const ver = () => { const d = Date.now() - t; if (d >= max || (d >= min && !pendiente())) fin(); else setTimeout(ver, 100); };
+    setTimeout(ver, min);
+  }
   const t0 = Date.now();
   function paso() {
     poner();
@@ -98,7 +108,7 @@
       } else if (adjEstado === 'editor' && gesto && Date.now() - gesto < 6000) {   // Enter y la pantalla de archivo se cerró: salió
         estado = 'enviado';
         texto('Mensaje enviado ✓', 'Esta ventana se cierra sola. Seguí en el sistema.'); verMsj(false);
-        setTimeout(() => { try { window.close(); } catch (_) {} estado = 'fin'; texto('Mensaje enviado ✓', 'Ya podés cerrar esta ventana.'); }, 2500);
+        cerrarAlSalir(2500, 20000);
       } else if (adjEstado === 'pegado' && Date.now() - tPegado > 8000) {
         texto('No se pudo adjuntar el archivo', 'Cerrá esta ventana. Mandalo sin el archivo, o desde el celular del local, y avisá.'); verMsj(false);
       } else if (adjEstado === 'editor') {
@@ -136,7 +146,7 @@
           if (salientes() > salAntes || (gesto && Date.now() - gesto < 3000)) {   // el mensaje ya salió
             estado = 'enviado'; hueco(null);
             texto('Mensaje enviado ✓', 'Esta ventana se cierra sola. Seguí en el sistema.'); verMsj(false);
-            setTimeout(() => { try { window.close(); } catch (_) {} estado = 'fin'; texto('Mensaje enviado ✓', 'Ya podés cerrar esta ventana.'); }, 2000);
+            cerrarAlSalir(500, 4000);
           }
         }
         return;
