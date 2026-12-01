@@ -1500,6 +1500,33 @@ html.dark .wa-msg .wa-reac { background: #1f2c34; border-color: #2a3942; }
 .wa-bot-chip.pausa { background: #fef3c7; color: #92400e; }
 .wa-bot-chip.derivado { background: #fee2e2; color: #991b1b; }
 .wa-bot-chip .act { width: 24px; height: 24px; } .wa-bot-chip .act svg { width: 14px; height: 14px; }
+/* (v164, 1-dic-2026, JP: «al lado de ese bot en pausa otro botoncito para que diga sugerencias») */
+.wab-sug-btn { display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1.5px solid #c4b5fd; background: #fff; color: #5b21b6; cursor: pointer; white-space: nowrap; }
+.wab-sug-btn:hover { background: #ede9fe; }
+html.dark .wab-sug-btn { background: transparent; color: #c4b5fd; border-color: #7c3aed; }
+.wab-sug-fondo { position: fixed; inset: 0; z-index: 99990; background: rgba(28,22,18,.55); display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
+.wab-sug-caja { background: #fff; color: #1e293b; border-radius: 26px; max-width: 480px; width: 100%; max-height: calc(100vh - 32px); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px -20px rgba(0,0,0,.5); }
+.wab-sug-cab { background: #5b21b6; color: #fff; padding: 14px 16px 14px 20px; display: flex; align-items: center; gap: 10px; }
+.wab-sug-cab b { flex: 1; font-size: 16px; font-weight: 700; }
+.wab-sug-x { width: 32px; height: 32px; border-radius: 50%; border: 0; background: rgba(255,255,255,.18); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; }
+.wab-sug-x:hover { background: rgba(255,255,255,.32); }
+.wab-sug-cuerpo { padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.wab-sug-sec { background: #f0f7fc; border: 1px solid #cfe3f1; border-radius: 18px; padding: 12px; }
+.wab-sug-tit { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
+.wab-sug-tit i { font-style: normal; display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: #5b21b6; color: #fff; font-size: 12px; box-sizing: border-box; }
+.wab-sug-ayuda { font-size: 12px; color: #475569; margin: 6px 2px 0; line-height: 1.4; }
+.wab-sug-op { display: flex; gap: 8px; align-items: flex-start; width: 100%; text-align: left; font: inherit; font-size: 12.5px; color: #1e293b; background: #fff; border: 1.5px solid #94a3b8; border-radius: 18px; padding: 8px 12px; margin-top: 6px; cursor: pointer; line-height: 1.4; box-sizing: border-box; }
+.wab-sug-op:first-of-type { margin-top: 0; }
+.wab-sug-op.on { border-color: #5b21b6; background: #f5f3ff; box-shadow: 0 0 0 2px #ddd6fe; }
+.wab-sug-op small { display: block; color: #475569; font-size: 11px; margin-bottom: 2px; }
+.wab-sug-op .pt { flex: none; width: 14px; height: 14px; margin-top: 2px; border-radius: 50%; border: 2px solid #94a3b8; box-sizing: border-box; }
+.wab-sug-op.on .pt { border: 4px solid #5b21b6; }
+.wab-sug-caja textarea { width: 100%; box-sizing: border-box; min-height: 96px; resize: vertical; font: inherit; font-size: 14px; text-transform: none; color: #1e293b; background: #fff; border: 1.5px solid #94a3b8; border-radius: 18px; padding: 10px 14px; outline: none; }
+.wab-sug-caja textarea:focus { border-color: #5b21b6; box-shadow: 0 0 0 3px #ddd6fe; }
+.wab-sug-pie { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 14px; border-top: 1px solid #e2e8f0; }
+.wab-sug-b { border-radius: 999px; padding: 9px 18px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border: 1.5px solid #94a3b8; background: #fff; color: #1e293b; }
+.wab-sug-b.ok { border-color: #5b21b6; background: #5b21b6; color: #fff; }
+.wab-sug-b:disabled { opacity: .5; cursor: not-allowed; }
 
 /* ── (4-nov-2026) Bandeja de WhatsApp: todas las charlas del número del local, como el WhatsApp Web ── */
 #panel-whatsapp.active { display: block; overflow: hidden; padding: 12px; }
@@ -4678,7 +4705,7 @@ function waBandejaRenderHead() {
   const html = `${_act('wab-volver', 'waBandejaVolver()', 'Volver a la lista', WAB_ICO_VOLVER)}
     <div class="wab-av">${escHtml(_wabInicial(c))}</div>
     <div class="wab-chat-tit"><b>${escHtml(_wabNombre(c))}</b><span>${escHtml(sub)}</span></div>
-    ${_wabBotChip(c)}`;
+    ${_wabBotChip(c)}${_wabSugBtn(c)}`;
   if (h._html !== html) { h._html = html; h.innerHTML = html; }   // solo si cambió: si no, el botón se rehace bajo el mouse
 }
 function waBandejaRenderChat() {
@@ -4725,6 +4752,66 @@ function _wabBotChip(c) {
   if (c.bot_estado === 'derivado') return `<span class="wa-bot-chip derivado" title="${escHtml(c.derivado_motivo || 'El bot la pasó al local')}">${ICO.robot} pasada al local ${_act('', `waBandejaBot('${l}', '${cel}', true)`, 'Devolverle la charla al bot', ICO.check)}</span>`;
   if (c.bot_estado === 'humano') return `<span class="wa-bot-chip pausa" title="La sigue ${escHtml(_wabQuien(c.humano_por))}">${ICO.robot} bot en pausa ${_act('', `waBandejaBot('${l}', '${cel}', true)`, 'Devolverle la charla al bot', ICO.check)}</span>`;
   return `<span class="wa-bot-chip" title="El bot ${modo === 'auto' ? 'contesta solo' : 'sugiere respuestas y vos las aprobás'}">${ICO.robot} bot ${modo === 'auto' ? 'automático' : 'sugiere'} ${_act('', `waBandejaBot('${l}', '${cel}', false)`, 'Pausar el bot en esta charla (la seguís vos)', ICO.cruz)}</span>`;
+}
+// (v164, 1-dic-2026, JP: «que deje también al lado de ese bot en pausa otro botoncito para que diga sugerencias, para que las
+// chicas cuando vean que el bot respondió algo de forma que no les gusta, puedan tocar ahí y dejar un texto escrito»)
+// «💡 Sugerencias» va al lado del chip del bot. Se elige sobre qué respuesta del bot (las últimas 4, o «en general») y se
+// escribe qué no gustó. Se guarda en wa_bot_sugerencias (RPC crm_wa_bot_sugerencia) con el local, la charla, el texto del bot
+// y quién la dejó; se revisa cada semana. La clienta no ve nada.
+function _wabSugBots() {
+  return wabMsgs.filter(x => x.direccion === 'out' && /^bot/i.test(x.enviado_por || '') && x.bot_estado !== 'descartado' && x.bot_estado !== 'sugerido' && String(x.texto || '').trim());
+}
+function _wabSugBtn(c) {
+  const modo = c.bot_modo || waBotModo[c.local_id] || 'off';
+  if (modo === 'off' && !_wabSugBots().length) return '';
+  return `<button type="button" class="wab-sug-btn" onclick="waBotSugerencia()" title="Dejá escrito qué no te gustó de lo que respondió el bot (lo revisamos cada semana)">💡 Sugerencias</button>`;
+}
+function waBotSugerencia() {
+  if (_vcFrena() || !wabSel) return;
+  const local = wabSel.local_id, celular = wabSel.celular;
+  const bots = _wabSugBots().slice(-4).reverse();   // las últimas 4 respuestas del bot, la más nueva primero
+  let sel = bots.length ? bots[0].id : null;
+  const hora = x => { const d = new Date(x.creado_at); return _wabDia(d) + ' · ' + d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }); };
+  const corto = t => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > 160 ? t.slice(0, 157) + '…' : t; };
+  const f = document.createElement('div');
+  f.className = 'wab-sug-fondo';
+  f.setAttribute('data-adorno-superior', '1');
+  f.innerHTML = `<div class="wab-sug-caja" role="dialog" aria-modal="true" aria-label="Sugerencia sobre el bot">
+    <div class="wab-sug-cab"><b>💡 Sugerencia sobre el bot</b><button type="button" class="wab-sug-x" data-x title="Cerrar" aria-label="Cerrar">✕</button></div>
+    <div class="wab-sug-cuerpo">
+      <div class="wab-sug-sec"><div class="wab-sug-tit"><i>1</i>¿Sobre qué respuesta?</div>
+        ${bots.map(x => `<button type="button" class="wab-sug-op${x.id === sel ? ' on' : ''}" data-m="${x.id}"><span class="pt"></span><span><small>🤖 Clodi · ${escHtml(hora(x))}</small>${escHtml(corto(x.texto))}</span></button>`).join('')}
+        <button type="button" class="wab-sug-op${sel == null ? ' on' : ''}" data-m=""><span class="pt"></span><span>En general, sobre cómo atiende el bot</span></button>
+      </div>
+      <div class="wab-sug-sec"><div class="wab-sug-tit"><i>2</i>¿Qué no te gustó o cómo lo habrías dicho?</div>
+        <textarea data-no-upper maxlength="2000" placeholder="Ej.: le dijo que había stock y no había · no entendió que preguntaba por el envío · yo le habría dicho…"></textarea>
+        <p class="wab-sug-ayuda">Lo revisamos todas las semanas para ir mejorando al bot. La clienta no ve nada de esto.</p>
+      </div>
+    </div>
+    <div class="wab-sug-pie"><button type="button" class="wab-sug-b" data-x>Cancelar</button><button type="button" class="wab-sug-b ok" data-ok>Guardar sugerencia</button></div>
+  </div>`;
+  document.body.appendChild(f);
+  const ta = f.querySelector('textarea'), ok = f.querySelector('[data-ok]');
+  const tecla = e => { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); } };
+  const cerrar = () => { document.removeEventListener('keydown', tecla, true); f.remove(); };
+  document.addEventListener('keydown', tecla, true);
+  f.querySelectorAll('[data-x]').forEach(b => { b.onclick = cerrar; });
+  f.querySelectorAll('.wab-sug-op').forEach(b => { b.onclick = () => {
+    sel = b.dataset.m ? Number(b.dataset.m) : null;
+    f.querySelectorAll('.wab-sug-op').forEach(o => o.classList.toggle('on', o === b));
+  }; });
+  ok.onclick = async () => {
+    const txt = ta.value.trim();
+    if (txt.length < 3) { toast('✏️ Escribí qué no te gustó de la respuesta'); ta.focus(); return; }
+    ok.disabled = true; ok.textContent = 'Guardando…';
+    try {
+      const autor = _wabAtiendeVigente() ? wabAtiende.nombre : (session.nombre || '');
+      await _rpcBot('crm_wa_bot_sugerencia', { p_local: local, p_celular: celular, p_mensaje_id: sel, p_texto: txt, p_autor: autor });
+      cerrar();
+      toast('💡 Gracias: la sugerencia quedó guardada para la revisión de la semana');
+    } catch (e) { ok.disabled = false; ok.textContent = 'Guardar sugerencia'; toast('❌ ' + e.message); }
+  };
+  setTimeout(() => ta.focus(), 50);
 }
 function _wabBurbujas() {
   const vis0 = wabMsgs.filter(x => !(x.direccion === 'out' && (x.bot_estado === 'sugerido' || x.bot_estado === 'descartado')) && !(x.bot_estado === 'error' && !x.texto));
@@ -10642,7 +10729,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v163-links-y-botones-encuesta';
+const CRM_VERSION = 'crm-adorno-v164-sugerencias-bot';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -10790,7 +10877,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=91"></script>
+<script src="manual.js?v=92"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
