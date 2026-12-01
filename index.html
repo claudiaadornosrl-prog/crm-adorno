@@ -2532,6 +2532,8 @@ function celularLocal(raw) {
     const m = new URLSearchParams(location.search).get('wa');
     if (m === 'kiosco' || m === 'app' || m === 'web') localStorage.setItem('ca_wa_modo', m);
     if (m === 'off') localStorage.removeItem('ca_wa_modo');
+    const dxp = new URLSearchParams(location.search).get('wadx');   // (v160) diagnóstico de adjuntos por WhatsApp Web
+    if (dxp === '1') localStorage.setItem('ca_wa_dx', '1'); else if (dxp === '0') localStorage.removeItem('ca_wa_dx');
   } catch (_) {}
 })();
 function waModo() { try { return localStorage.getItem('ca_wa_modo') || ''; } catch (_) { return ''; } }
@@ -4678,13 +4680,13 @@ function waBandejaRenderChat() {
     el.innerHTML = `<div class="wab-chat-head" id="wab-head"></div><div class="wab-msgs" id="wab-msgs"></div><div class="wab-pie" id="wab-pie"></div>`;
     wabPieFirma = '';
     // (25-nov) fotos y archivos arrastrados a la charla quedan listos para mandar (solo si se puede escribir: está el cuadro)
-    const conArch = e => !!document.getElementById('wab-txt') && [...((e.dataTransfer && e.dataTransfer.items) || [])].some(i => i.kind === 'file');
+    const conArch = e => !!_wabCuadro() && [...((e.dataTransfer && e.dataTransfer.items) || [])].some(i => i.kind === 'file');
     el.ondragover = e => { if (!conArch(e)) return; e.preventDefault(); el.classList.add('wab-soltar'); };
     el.ondragleave = e => { if (!el.contains(e.relatedTarget)) el.classList.remove('wab-soltar'); };
     el.ondrop = e => {
       el.classList.remove('wab-soltar');
       const fs = [...((e.dataTransfer && e.dataTransfer.files) || [])];
-      if (!fs.length || !document.getElementById('wab-txt')) return;
+      if (!fs.length || !_wabCuadro()) return;
       e.preventDefault(); _wabSumarAdj(fs);
     };
   }
@@ -4872,7 +4874,8 @@ function waBandejaRenderPie() {
     : '';
   // (25-nov-2026, JP: «que en el chat de WhatsApp te deje pegar una imagen» y «arrastrar archivos a las conversaciones»)
   // lo que está listo para mandar (fotos, videos y archivos), arriba del cuadro, cada uno con su ✗
-  const adj = dentro ? (wabAdj[k] || []) : [];
+  const porWeb = !dentro && _wabPuedeWeb();
+  const adj = (dentro || (porWeb && _wabWebAdj())) ? (wabAdj[k] || []) : [];
   const adjHtml = adj.length
     ? `<div class="wab-adj-prev">${adj.map((a, i) => `<div class="wab-adj">${a.tipo === 'image' ? `<img src="${a.url}" alt="">` : `<span class="wab-adj-ico">${a.tipo === 'video' ? '🎥' : '📄'}</span>`}<span class="wab-adj-nom" title="${escHtml(a.nombre)}"><b>${escHtml(a.tipo === 'image' ? 'Foto' : a.nombre)}</b><small>${escHtml(_wabTam(a.blob.size))}</small></span>${_act('bad', `_wabQuitarAdj(${i})`, 'Sacarlo (no se manda)', ICO.cruz)}</div>`).join('')}
         <span class="wab-adj-txt">${adj.length === 1 ? 'Listo para mandar' : `${adj.length} listos para mandar`}. Lo que escribas abajo va como texto ${adj.length === 1 ? (adj[0].tipo === 'image' ? 'de la foto' : 'del archivo') : 'del primero'}. Enter ${adj.length === 1 ? 'lo manda' : 'los manda'}.</span></div>`
@@ -4887,9 +4890,8 @@ function waBandejaRenderPie() {
   // (30-nov-2026, JP: «que cuando pongan eso ya vean la pantalla en blanco y solo tengan que apretar Enter, y que no
   // puedan ver el fondo del WhatsApp Web») Fuera de las 24 h, en las compus que tienen el complemento del local, el
   // mensaje sale por WhatsApp Web en una ventanita tapada: solo se ve el mensaje. Cuando contestan, la charla sigue acá.
-  const porWeb = !dentro && _wabPuedeWeb();
   const webHtml = porWeb
-    ? `<div class="wa-reply wab-web"><textarea id="wab-web-txt" data-no-upper rows="1" placeholder="Escribí un mensaje" title="Sale por WhatsApp Web: Enter abre la ventanita para mandarlo" oninput="wabBorr['${k}'] = this.value" onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); waBandejaPorWeb(); }">${escHtml(wabBorr[k] || '')}</textarea><button type="button" class="wab-web-btn" onclick="waBandejaPorWeb()" title="Abre una ventana chica de WhatsApp Web con este mensaje ya escrito: revisalo y apretá Enter">Mandar por WhatsApp Web</button></div>`
+    ? `<div class="wa-reply wab-web">${_wabWebAdj() ? btnFoto : ''}<textarea id="wab-web-txt" data-no-upper rows="1" placeholder="${adj.length ? 'Texto (opcional)' : 'Escribí un mensaje'}" title="Sale por WhatsApp Web: Enter abre la ventanita para mandarlo" onpaste="_wabPegar(event)" oninput="wabBorr['${k}'] = this.value" onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); waBandejaPorWeb(); }">${escHtml(wabBorr[k] || '')}</textarea><button type="button" class="wab-web-btn" onclick="waBandejaPorWeb()" title="Abre una ventana chica de WhatsApp Web con este mensaje ya escrito: revisalo y apretá Enter">Mandar por WhatsApp Web</button></div>`
     : '';
   el.innerHTML = sugHtml + firmaHtml + adjHtml + (dentro
     ? `<div class="wa-reply">${btnPedido}${btnFoto}<textarea id="wab-txt" data-no-upper rows="1" placeholder="${adj.length ? 'Texto (opcional)' : 'Escribí un mensaje'}" title="Enter manda · Shift+Enter, otra línea · Ctrl+V pega una foto o un archivo" oninput="wabBorr['${k}'] = this.value" onpaste="_wabPegar(event)" onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); waBandejaEnviar(); }">${escHtml(wabBorr[k] || '')}</textarea>${_act('primary wa', 'waBandejaEnviar()', adj.length ? 'Mandar por WhatsApp (Enter)' : 'Mandar el mensaje por WhatsApp (Enter)', ICO.enviar)}</div>`
@@ -4930,10 +4932,17 @@ async function _wabPrepararAdj(file) {
   if (file.size > WAB_ADJ_TOPE) throw new Error(`«${nombre}» pesa ${_wabTam(file.size)}: el tope es 16 MB`);
   return { tipo, blob: file, url: URL.createObjectURL(file), nombre, mime };
 }
+// (v160, JP: «que en el mensaje por WhatsApp Web pueda adjuntar archivos también») El cuadro donde se adjunta: el de
+// siempre, o el de «Mandar por WhatsApp Web» si el complemento de esa compu ya sabe pasar archivos (1.1 o más).
+function _wabWebAdj() {
+  const v = String(document.documentElement.getAttribute('data-ca-wa-cortina') || '').split('.').map(Number);
+  return v.length >= 2 && (v[0] > 1 || (v[0] === 1 && v[1] >= 1));
+}
+function _wabCuadro() { return document.getElementById('wab-txt') || (_wabWebAdj() ? document.getElementById('wab-web-txt') : null); }
 async function _wabSumarAdj(files) {
-  if (!wabSel || !document.getElementById('wab-txt') || !files || !files.length) return;
+  if (!wabSel || !_wabCuadro() || !files || !files.length) return;
   const k = _wabKey(wabSel.local_id, wabSel.celular);
-  const ta = document.getElementById('wab-txt');
+  const ta = _wabCuadro();
   if (ta) wabBorr[k] = ta.value;
   const lista = wabAdj[k] || [];
   for (const file of files) {
@@ -4943,21 +4952,21 @@ async function _wabSumarAdj(files) {
   if (!wabSel || _wabKey(wabSel.local_id, wabSel.celular) !== k) { lista.forEach(a => URL.revokeObjectURL(a.url)); return; }   // cambió de charla
   if (lista.length) wabAdj[k] = lista; else delete wabAdj[k];
   waBandejaRenderPie();
-  const t2 = document.getElementById('wab-txt');
+  const t2 = _wabCuadro();
   if (t2) { t2.focus(); t2.setSelectionRange(t2.value.length, t2.value.length); }
 }
 function _wabSumarFoto(file) { return _wabSumarAdj([file]); }
 function _wabQuitarAdj(i) {
   if (!wabSel) return;
   const k = _wabKey(wabSel.local_id, wabSel.celular);
-  const ta = document.getElementById('wab-txt');
+  const ta = _wabCuadro();
   if (ta) wabBorr[k] = ta.value;
   const lista = wabAdj[k] || [];
   const [a] = lista.splice(i, 1);
   if (a) URL.revokeObjectURL(a.url);
   if (!lista.length) delete wabAdj[k];
   waBandejaRenderPie();
-  document.getElementById('wab-txt')?.focus();
+  _wabCuadro()?.focus();
 }
 // el id del usuario (sub del token): la carpeta del bucket donde puede subir
 function _wabUid() {
@@ -5039,24 +5048,49 @@ async function waBandejaNuevaAbrir() {
   const b = document.getElementById('wab-busca'); if (b) b.value = '';
   await waBandejaAbrirChat(_locMin(session.local_id), cel);
 }
-function waBandejaPorWeb() {
+function _wabB64(blob) {
+  return new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => mal(r.error); r.readAsDataURL(blob); });
+}
+// los archivos van al complemento (marca.js los recibe por postMessage) y la ventanita los toma al abrir
+function _wabAdjAlComplemento(phone, archivos) {
+  return new Promise(ok => {
+    const id = Math.random().toString(36).slice(2);
+    const oir = e => { const d = e.data; if (e.source === window && d && d.caWaCortina === 'adjuntos-ok' && d.id === id) { window.removeEventListener('message', oir); clearTimeout(t); ok(!!d.ok); } };
+    const t = setTimeout(() => { window.removeEventListener('message', oir); ok(false); }, 4000);
+    window.addEventListener('message', oir);
+    let dx = false; try { dx = localStorage.getItem('ca_wa_dx') === '1'; } catch (_) {}
+    window.postMessage({ caWaCortina: 'adjuntos', id, phone, archivos, dx }, location.origin);
+  });
+}
+async function waBandejaPorWeb() {
   if (!wabSel || !_wabPuedeWeb()) return;
   const k = _wabKey(wabSel.local_id, wabSel.celular);
   const el = document.getElementById('wab-web-txt');
   const t = String(el ? el.value : (wabBorr[k] || '')).trim();
-  if (!t) { toast('✍️ Escribí el mensaje primero'); if (el) el.focus(); return; }
+  const adj = _wabWebAdj() ? (wabAdj[k] || []) : [];
+  if (!t && !adj.length) { toast('✍️ Escribí el mensaje primero'); if (el) el.focus(); return; }
   const phone = String(wabSel.celular || '').replace(/\D/g, '');
   // (v156, JP: «se abre en chiquito y abajo… una entrada más chiquita») ventana chica, centrada sobre el CRM
   const an = 480, al = 300, x = Math.max(0, Math.round((window.screenX || 0) + ((window.outerWidth || an) - an) / 2)), y = Math.max(0, Math.round((window.screenY || 0) + ((window.outerHeight || al) - al) / 2));
-  const w = _winOpenOrig(`https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(t)}`, 'crm_wa_cortina', `popup=yes,width=${an},height=${al},left=${x},top=${y}`);
+  if (adj.length) {
+    let ok = false;
+    try {
+      const archivos = [];
+      for (const a of adj) archivos.push({ nombre: a.tipo === 'image' ? String(a.nombre || 'foto').replace(/\.[^.]+$/, '') + '.jpg' : a.nombre, tipo: a.mime, b64: await _wabB64(a.blob) });
+      ok = await _wabAdjAlComplemento(phone, archivos);
+    } catch (e) { console.warn('adjuntos por WhatsApp Web:', e); }
+    if (!ok) { toast('⚠️ No se pudieron pasar los archivos a WhatsApp Web: recargá la página y probá de nuevo'); return; }
+  }
+  const w = _winOpenOrig(`https://web.whatsapp.com/send?phone=${phone}${t ? '&text=' + encodeURIComponent(t) : ''}`, 'crm_wa_cortina', `popup=yes,width=${an},height=${al},left=${x},top=${y}`);
   if (!w) { toast('⚠️ El navegador no dejó abrir la ventana: permití las ventanas emergentes de esta página'); return; }
-  toast('💬 Revisá el mensaje en la ventana y apretá Enter');
+  toast('💬 En la ventanita, apretá Enter para mandarlo');
   // al cerrarse la ventana se limpia el cuadro (lo enviado aparece en la charla cuando lo informa WhatsApp)
   const sel = k, iv = setInterval(() => {
     let cerrada = true; try { cerrada = w.closed; } catch (_) {}
     if (!cerrada) return;
     clearInterval(iv);
     delete wabBorr[sel];
+    (wabAdj[sel] || []).forEach(a => { try { URL.revokeObjectURL(a.url); } catch (_) {} }); delete wabAdj[sel];
     if (wabSel && _wabKey(wabSel.local_id, wabSel.celular) === sel) { wabPieFirma = ''; waBandejaRenderPie(); }   // (v156) sin esto el pie no se rearmaba y el texto quedaba escrito
   }, 1000);
 }
@@ -10546,7 +10580,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v159-aviso-24h-corto';
+const CRM_VERSION = 'crm-adorno-v160-adjuntos-whatsapp-web';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -10694,7 +10728,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=87"></script>
+<script src="manual.js?v=88"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>

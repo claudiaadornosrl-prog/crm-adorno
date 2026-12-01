@@ -17,11 +17,13 @@
     .cab small { display:block; color:#4b5563; margin-top:6px; font-size:13px; }
     .msg { display:none; margin:10px 0 2px; padding:10px 14px; border-radius:16px; background:#e7f6f3; color:#111827; white-space:pre-wrap; overflow-wrap:anywhere; max-height:38vh; overflow:auto; font-size:15px; }
     .cab { padding-right:110px; }
+    .adj { display:none; margin:6px 0 0; font-size:13px; color:#111827; }
+    .dx { display:none; margin-top:6px; font:11px/1.3 monospace; color:#6b7280; }
     button { position:fixed; right:16px; top:14px; pointer-events:auto; border:0; border-radius:999px; padding:8px 18px; background:#e5e7eb; color:#111827; font:600 14px system-ui,Segoe UI,Arial,sans-serif; cursor:pointer; }
     button:hover { background:#d1d5db; }
   </style>
   <div class="p" id="a"></div><div class="p" id="b"></div><div class="p" id="c"></div><div class="p" id="d"></div>
-  <div class="cab"><b id="t">Abriendo la charla…</b><span id="s">Esperá un momento.</span><div class="msg" id="m"></div><small id="n"></small></div>
+  <div class="cab"><b id="t">Abriendo la charla…</b><span id="s">Esperá un momento.</span><div class="msg" id="m"></div><div class="adj" id="j"></div><small id="n"></small><div class="dx" id="dx"></div></div>
   <button id="x" type="button">Cerrar</button>`;
   const $ = id => sh.getElementById(id);
   const P = { a: $('a'), b: $('b'), c: $('c'), d: $('d') };
@@ -43,7 +45,21 @@
   }
   let para = '', msj = '';
   try { const q = new URLSearchParams(location.search); para = (q.get('phone') || '').replace(/\D/g, ''); msj = q.get('text') || ''; } catch (_) {}
-  const verMsj = si => { const m = $('m'); m.textContent = msj; m.style.display = si && msj ? 'block' : 'none'; };
+  const verMsj = si => { const m = $('m'); m.textContent = msj; m.style.display = si && msj ? 'block' : 'none'; const j = $('j'); j.textContent = adjPend.map(f => '📎 ' + f.name).join('   '); j.style.display = si && adjPend.length ? 'block' : 'none'; };
+  // (1.1.0, JP: «que en el mensaje por WhatsApp Web pueda adjuntar archivos también») Los archivos los deja el CRM en
+  // el complemento; acá se piden y se le pasan al cuadro de WhatsApp como si la persona los pegara. WhatsApp abre su
+  // pantalla de enviar archivo (tapada) y el Enter de la persona los manda. Nada se manda solo.
+  let adjPend = [], adjListo = false, adjEstado = '', tPegado = 0, dxOn = false;
+  const aArchivo = a => { const bin = atob(a.b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new File([u], a.nombre || 'archivo', { type: a.tipo || 'application/octet-stream' }); };
+  const recibir = r => { try { if (r && r.archivos && r.archivos.length) { adjPend = r.archivos.map(aArchivo); dxOn = !!r.dx; } } catch (_) {} adjListo = true; };
+  try {
+    if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.sendMessage && para) chrome.runtime.sendMessage({ tipo: 'pedir', phone: para }, r => { void chrome.runtime.lastError; recibir(r); });
+    else recibir(window.__caAdjPrueba ? { archivos: window.__caAdjPrueba, dx: true } : null);
+  } catch (_) { adjListo = true; }
+  setTimeout(() => { adjListo = true; }, 4000);
+  // la pantalla de «enviar archivo» de WhatsApp: un cuadro editable fuera del pie de la charla y de la lista
+  const editor = () => [...document.querySelectorAll('[contenteditable="true"]')].find(e => !e.closest('#side') && !e.closest('#main footer') && e.getBoundingClientRect().width > 40) || null;
+  const dx = () => { if (!dxOn) return; const a = document.activeElement, ce = document.querySelectorAll('[contenteditable="true"]').length; $('dx').style.display = 'block'; $('dx').textContent = `dx ${adjEstado || '-'} ce=${ce} ed=${editor() ? 1 : 0} pie=${document.querySelector('#main footer') ? 1 : 0} foco=${a ? (a.closest && a.closest('#main footer') ? 'pie' : a.tagName + (a.isContentEditable ? '*' : '')) : '-'} blob=${document.querySelectorAll('img[src^="blob:"]').length} env=${document.querySelectorAll('[data-icon*="send"], [aria-label="Enviar"], [aria-label="Send"]').length} dlg=${document.querySelectorAll('[role="dialog"]').length}`; };
   $('n').textContent = para ? 'Para el +' + para : '';
   $('x').addEventListener('click', () => { try { window.close(); } catch (_) {} texto('Ya podés cerrar esta ventana', 'Volvé al sistema.'); });
 
@@ -65,13 +81,31 @@
   addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.shiftKey) { gesto = Date.now(); return; }
     // (1.0.2) con todo tapado, lo único que llega a WhatsApp es el Enter: nada de escribir a ciegas ni atajos
-    if (estado === 'listo') { e.preventDefault(); e.stopImmediatePropagation(); }
+    if (estado === 'listo' || adjEstado) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   addEventListener('click', e => { const t = e.target; if (t !== host && !(t.closest && t.closest('[contenteditable="true"]'))) gesto = Date.now(); }, true);
   const t0 = Date.now();
   function paso() {
     poner();
     if (estado === 'enviado' || estado === 'fin') { hueco(null); return; }
+    dx();
+    if (adjEstado === 'pegado' || adjEstado === 'editor') {   // (1.1.0) ya se le pasaron los archivos a WhatsApp
+      hueco(null);
+      const ed = editor();
+      if (ed) {
+        if (adjEstado !== 'editor') { adjEstado = 'editor'; texto('Apretá Enter para mandar el mensaje', ''); verMsj(true); }
+        if (document.activeElement !== ed && !(gesto && Date.now() - gesto < 4000)) { try { ed.focus(); } catch (_) {} }
+      } else if (adjEstado === 'editor' && gesto && Date.now() - gesto < 6000) {   // Enter y la pantalla de archivo se cerró: salió
+        estado = 'enviado';
+        texto('Mensaje enviado ✓', 'Esta ventana se cierra sola. Seguí en el sistema.'); verMsj(false);
+        setTimeout(() => { try { window.close(); } catch (_) {} estado = 'fin'; texto('Mensaje enviado ✓', 'Ya podés cerrar esta ventana.'); }, 2500);
+      } else if (adjEstado === 'pegado' && Date.now() - tPegado > 8000) {
+        texto('No se pudo adjuntar el archivo', 'Cerrá esta ventana. Mandalo sin el archivo, o desde el celular del local, y avisá.'); verMsj(false);
+      } else if (adjEstado === 'editor') {
+        adjEstado = 'pegado'; tPegado = Date.now();   // la pantalla de archivo se cerró sin Enter: se espera a que vuelva
+      }
+      return;
+    }
     const c = cuadro();
     if (c && c.edit) {
       const r = c.caja.getBoundingClientRect();
@@ -80,6 +114,18 @@
         // Sin hueco: todo tapado. El cuadro de WhatsApp queda con el foco detrás de la cortina, así que el Enter de la
         // persona lo manda. El mensaje se muestra en el cartel (es el mismo texto que viene en la dirección).
         hueco(null);
+        if (!adjListo) { texto('Abriendo la charla…', 'Esperá un momento.'); return; }
+        if (adjPend.length) {   // (1.1.0) se le pasan los archivos al cuadro, como un pegado
+          if (!tPegado) { tPegado = Date.now(); texto('Preparando el archivo…', 'Esperá un momento.'); try { c.edit.focus(); } catch (_) {} return; }
+          if (Date.now() - tPegado < 900) return;   // un respiro para que WhatsApp termine de escribir el texto
+          try {
+            const dt = new DataTransfer(); adjPend.forEach(f => dt.items.add(f));
+            c.edit.focus();
+            c.edit.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+          } catch (_) {}
+          adjEstado = 'pegado'; tPegado = Date.now();
+          return;
+        }
         if (estado !== 'listo') { estado = 'listo'; texto('Apretá Enter para mandar el mensaje', ''); verMsj(true); }
         if (document.activeElement !== c.edit) { try { c.edit.focus(); } catch (_) {} }
         const hay = (c.edit.textContent || '').trim().length > 0;
