@@ -4586,10 +4586,10 @@ function waBandejaRenderLista() {
   document.getElementById('wab-filtros').innerHTML = chip('todas', 'Todas') + chip('atender', `Para atender${nAt ? ' · ' + nAt : ''}`) + chip('sinleer', `Sin leer${nSl ? ' · ' + nSl : ''}`)
     + `<button type="button" class="wab-chipf wab-campana${_sonidoOn() ? ' on' : ''}" onclick="_sonidoToggle()" title="${_sonidoOn() ? 'Sonido prendido en esta PC: tocá para apagarlo' : 'Sonido apagado en esta PC: tocá para que suene cuando llega un WhatsApp o un mail'}">${_sonidoOn() ? '🔔' : '🔕'}</button>`
     + (varios ? `<select onchange="wabLocal = this.value; waBandejaRenderLista()" title="Local"><option value="">Todos los locales</option>${locs.map(l => `<option value="${escHtml(l)}"${wabLocal === l ? ' selected' : ''}>${escHtml(_wabLocalNom(l))}</option>`).join('')}</select>` : '');
-  const nums = (varios ? locs : [String(session.local_id || '').toLowerCase()]).filter(l => waNumeroLocal[l]).map(l => `${varios ? _wabLocalNom(l) + ' ' : ''}${_fmtNumeroWa(waNumeroLocal[l])}`);
   const pedirAvisos = ('Notification' in window && Notification.permission === 'default')
-    ? ` · <a href="#" onclick="waBandejaPedirAvisos(); return false" style="color:#128c7e;font-weight:600">🔔 Activar avisos en esta PC</a>` : '';
-  document.getElementById('wab-num').innerHTML = (nums.length ? `Charlas del número del sistema: ${escHtml(nums.join(' · '))}` : '') + pedirAvisos;
+    ? `<a href="#" onclick="waBandejaPedirAvisos(); return false" style="color:#128c7e;font-weight:600">🔔 Activar avisos en esta PC</a>` : '';
+  // (v158, JP: «este texto explicativo sacalo») ya no se muestra «Charlas del número del sistema: …»; queda solo el link de avisos si falta activarlos
+  const wn = document.getElementById('wab-num'); wn.innerHTML = pedirAvisos; wn.style.display = pedirAvisos ? '' : 'none';
 
   const sel = wabSel ? _wabKey(wabSel.local_id, wabSel.celular) : '';
   const bq = document.getElementById('wab-busca');
@@ -10540,7 +10540,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v157-buscar-numero-nuevo';
+const CRM_VERSION = 'crm-adorno-v158-sin-renglon-numero';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
