@@ -1557,7 +1557,9 @@ html.dark .wab-trans { background: rgba(255,255,255,.08); }
 .wab-pie { padding-right: 84px; }
 @media (min-width: 1440px) { .wab-pie { padding-right: 12px; } }
 .wab-pie .wa-reply { margin-top: 0; }
-.wab-pie .wa-reply textarea { min-height: 42px; }
+/* (v159, JP: «compactá el cuadro de texto, para que ocupe solo un renglón») un renglón; crece solo al escribir más */
+.wab-pie .wa-reply textarea { box-sizing: border-box; min-height: 34px; height: 34px; line-height: 18px; padding: 7px 14px; border-radius: 17px; resize: none; overflow-y: auto; }
+.wab-pie .wa-reply { align-items: center; }
 .wab-pie .wa-sug { margin: 0 0 8px; }
 /* (4-nov-2026) Nuevo pedido desde la charla: botón al lado del cuadro y la tarjeta de Nuevo pedido en una ventana */
 .wab-pie .act.wab-btn-pedido { color: #128c7e; }
@@ -4891,7 +4893,7 @@ function waBandejaRenderPie() {
     : '';
   el.innerHTML = sugHtml + firmaHtml + adjHtml + (dentro
     ? `<div class="wa-reply">${btnPedido}${btnFoto}<textarea id="wab-txt" data-no-upper rows="1" placeholder="${adj.length ? 'Texto (opcional)' : 'Escribí un mensaje'}" title="Enter manda · Shift+Enter, otra línea · Ctrl+V pega una foto o un archivo" oninput="wabBorr['${k}'] = this.value" onpaste="_wabPegar(event)" onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); waBandejaEnviar(); }">${escHtml(wabBorr[k] || '')}</textarea>${_act('primary wa', 'waBandejaEnviar()', adj.length ? 'Mandar por WhatsApp (Enter)' : 'Mandar el mensaje por WhatsApp (Enter)', ICO.enviar)}</div>`
-    : `<div style="display:flex;gap:6px;align-items:center">${btnPedido}<div class="wa-reply-nota" style="margin-top:0;flex:1">${ultIn ? `Pasaron más de ${WA_VENTANA_H} h desde el último mensaje del cliente: WhatsApp no deja escribirle texto libre hasta que vuelva a escribir.` : 'La clienta todavía no le escribió a este número: WhatsApp no deja escribirle primero (solo salen los avisos automáticos de los pedidos).'}${porWeb ? '' : borrHtml}</div></div>${webHtml}`);
+    : `<div style="display:flex;gap:6px;align-items:center">${btnPedido}<div class="wa-reply-nota" style="margin-top:0;flex:1">${ultIn ? `Pasaron más de ${WA_VENTANA_H} h desde el último mensaje` : 'La clienta todavía no le escribió a este número: WhatsApp no deja escribirle primero (solo salen los avisos automáticos de los pedidos).'}${porWeb ? '' : borrHtml}</div></div>${webHtml}`);
 }
 // (25-nov-2026, JP: «que en el chat de WhatsApp te deje pegar una imagen» y «que pueda arrastrar archivos a las
 // conversaciones») Fotos, videos y archivos a la clienta: se pegan con Ctrl+V en el cuadro, se arrastran a la charla o se
@@ -5058,6 +5060,10 @@ function waBandejaPorWeb() {
     if (wabSel && _wabKey(wabSel.local_id, wabSel.celular) === sel) { wabPieFirma = ''; waBandejaRenderPie(); }   // (v156) sin esto el pie no se rearmaba y el texto quedaba escrito
   }, 1000);
 }
+// (v159) el cuadro de la charla arranca en un renglón y crece solo hasta 120 px mientras se escribe
+function _wabAltoCuadro(t) { if (!t) return; t.style.height = '34px'; if (t.scrollHeight > 36) t.style.height = Math.min(120, t.scrollHeight + 2) + 'px'; }
+document.addEventListener('input', e => { const t = e.target; if (t && (t.id === 'wab-txt' || t.id === 'wab-web-txt')) _wabAltoCuadro(t); });
+document.addEventListener('focusin', e => { const t = e.target; if (t && (t.id === 'wab-txt' || t.id === 'wab-web-txt')) _wabAltoCuadro(t); });
 async function _wabCopiarBorr() {
   if (!wabSel) return;
   const t = String(wabBorr[_wabKey(wabSel.local_id, wabSel.celular)] || '');
@@ -10540,7 +10546,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v158-sin-renglon-numero';
+const CRM_VERSION = 'crm-adorno-v159-aviso-24h-corto';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
