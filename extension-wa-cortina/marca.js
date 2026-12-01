@@ -1,5 +1,5 @@
 // Le avisa al CRM que esta compu tiene el complemento: recién ahí el CRM muestra «Mandar por WhatsApp Web».
-document.documentElement.setAttribute('data-ca-wa-cortina', '1.3.0');
+document.documentElement.setAttribute('data-ca-wa-cortina', '1.3.1');
 // (1.1.0) adjuntos: el CRM manda los archivos con postMessage y acá se pasan al complemento, que se los da a la ventanita
 // (1.3.0) «abrir»: el CRM le pide al complemento que abra la ventanita (oculta); el resultado vuelve como «resultado»
 window.addEventListener('message', e => {

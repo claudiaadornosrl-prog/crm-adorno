@@ -40,8 +40,11 @@ chrome.runtime.onMessage.addListener((m, s, resp) => {
     if (!URL_OK.test(url) || !s.tab) { resp({ ok: false }); return false; }
     cargarEnvio().then(() => {
       if (envio) { try { chrome.windows.remove(envio.winId, () => void chrome.runtime.lastError); } catch (_) {} envio = null; }
-      chrome.windows.create({ url, type: 'popup', state: 'minimized' }, w => {
+      // (1.3.1) En el Chrome de Unicenter, crear con state:'minimized' abre la ventana normal y a la vista (JP: «todavía
+      // me abre la ventanita»). Se crea chica y sin foco, y se minimiza enseguida: eso sí la esconde.
+      chrome.windows.create({ url, type: 'popup', focused: false, width: 480, height: 300 }, w => {
         if (chrome.runtime.lastError || !w) { resp({ ok: false }); return; }
+        chrome.windows.update(w.id, { state: 'minimized' }, () => void chrome.runtime.lastError);
         envio = { winId: w.id, crmTab: s.tab.id, id: m.id, enviado: false, visto: false };
         guardarEnvio();
         resp({ ok: true });
