@@ -4934,10 +4934,13 @@ async function _wabPrepararAdj(file) {
 }
 // (v160, JP: «que en el mensaje por WhatsApp Web pueda adjuntar archivos también») El cuadro donde se adjunta: el de
 // siempre, o el de «Mandar por WhatsApp Web» si el complemento de esa compu ya sabe pasar archivos (1.1 o más).
-function _wabWebAdj() {
+function _wabCompDesde(may, men) {
   const v = String(document.documentElement.getAttribute('data-ca-wa-cortina') || '').split('.').map(Number);
-  return v.length >= 2 && (v[0] > 1 || (v[0] === 1 && v[1] >= 1));
+  return v.length >= 2 && (v[0] > may || (v[0] === may && v[1] >= men));
 }
+function _wabWebAdj() { return _wabCompDesde(1, 1); }
+// (v161, JP: «que sea solo con el botón de mandar por WhatsApp Web») desde el complemento 1.2 la ventanita manda sola
+function _wabWebSolo() { return _wabCompDesde(1, 2); }
 function _wabCuadro() { return document.getElementById('wab-txt') || (_wabWebAdj() ? document.getElementById('wab-web-txt') : null); }
 async function _wabSumarAdj(files) {
   if (!wabSel || !_wabCuadro() || !files || !files.length) return;
@@ -5083,7 +5086,7 @@ async function waBandejaPorWeb() {
   }
   const w = _winOpenOrig(`https://web.whatsapp.com/send?phone=${phone}${t ? '&text=' + encodeURIComponent(t) : ''}`, 'crm_wa_cortina', `popup=yes,width=${an},height=${al},left=${x},top=${y}`);
   if (!w) { toast('⚠️ El navegador no dejó abrir la ventana: permití las ventanas emergentes de esta página'); return; }
-  toast('💬 En la ventanita, apretá Enter para mandarlo');
+  toast(_wabWebSolo() ? '💬 Mandando por WhatsApp Web…' : '💬 En la ventanita, apretá Enter para mandarlo');
   // al cerrarse la ventana se limpia el cuadro (lo enviado aparece en la charla cuando lo informa WhatsApp)
   const sel = k, iv = setInterval(() => {
     let cerrada = true; try { cerrada = w.closed; } catch (_) {}
@@ -10580,7 +10583,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v160-adjuntos-whatsapp-web';
+const CRM_VERSION = 'crm-adorno-v161-whatsapp-web-sin-enter';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -10728,7 +10731,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=88"></script>
+<script src="manual.js?v=89"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>

@@ -1,7 +1,8 @@
 // Claudia Adorno · cortina de WhatsApp Web (30-nov-2026, JP: «que vean la pantalla en blanco y solo tengan que apretar
 // Enter, y que no puedan ver el fondo del WhatsApp Web»).
-// Tapa TODA la página con blanco y deja un solo hueco: el cuadro donde está escrito el mensaje. No escribe, no manda y
-// no lee nada: el mensaje lo manda la persona con Enter. Si no encuentra el cuadro, la página queda tapada entera.
+// Tapa TODA la página con blanco y deja un solo hueco: el cuadro donde está escrito el mensaje. No escribe ni lee
+// nada. Desde la 1.2.0 aprieta una vez el botón de enviar (el mensaje ya lo mandó la persona desde el CRM); si no
+// sale, lo manda la persona con Enter. Si no encuentra el cuadro, la página queda tapada entera.
 (() => {
   if (window.top !== window || window.__caCortina) return;
   window.__caCortina = true;
@@ -59,7 +60,7 @@
   setTimeout(() => { adjListo = true; }, 4000);
   // la pantalla de «enviar archivo» de WhatsApp: un cuadro editable fuera del pie de la charla y de la lista
   const editor = () => [...document.querySelectorAll('[contenteditable="true"]')].find(e => !e.closest('#side') && !e.closest('#main footer') && e.getBoundingClientRect().width > 40) || null;
-  const dx = () => { if (!dxOn) return; const a = document.activeElement, ce = document.querySelectorAll('[contenteditable="true"]').length; $('dx').style.display = 'block'; $('dx').textContent = `dx ${adjEstado || '-'} ce=${ce} ed=${editor() ? 1 : 0} pie=${document.querySelector('#main footer') ? 1 : 0} foco=${a ? (a.closest && a.closest('#main footer') ? 'pie' : a.tagName + (a.isContentEditable ? '*' : '')) : '-'} blob=${document.querySelectorAll('img[src^="blob:"]').length} env=${document.querySelectorAll('[data-icon*="send"], [aria-label="Enviar"], [aria-label="Send"]').length} dlg=${document.querySelectorAll('[role="dialog"]').length}`; };
+  const dx = () => { if (!dxOn) return; const a = document.activeElement, ce = document.querySelectorAll('[contenteditable="true"]').length; $('dx').style.display = 'block'; $('dx').textContent = `dx ${adjEstado || '-'} auto=${autoComo || '-'} ce=${ce} ed=${editor() ? 1 : 0} pie=${document.querySelector('#main footer') ? 1 : 0} foco=${a ? (a.closest && a.closest('#main footer') ? 'pie' : a.tagName + (a.isContentEditable ? '*' : '')) : '-'} blob=${document.querySelectorAll('img[src^="blob:"]').length} env=${document.querySelectorAll('[data-icon*="send"], [aria-label="Enviar"], [aria-label="Send"]').length} dlg=${document.querySelectorAll('[role="dialog"]').length}`; };
   $('n').textContent = para ? 'Para el +' + para : '';
   $('x').addEventListener('click', () => { try { window.close(); } catch (_) {} texto('Ya podés cerrar esta ventana', 'Volvé al sistema.'); });
 
@@ -94,6 +95,24 @@
     const ver = () => { const d = Date.now() - t; if (d >= max || (d >= min && !pendiente())) fin(); else setTimeout(ver, 100); };
     setTimeout(ver, min);
   }
+  // (1.2.0, JP: «¿hay forma de que no haga falta apretar Enter? Que sea solo con el botón de mandar por WhatsApp Web»)
+  // Envío solo: apenas la charla está lista, el complemento aprieta el botón de enviar de WhatsApp (una vez). Si a los
+  // 2,5 s no salió, vuelve el cartel «Apretá Enter» y la persona lo manda como antes: no se pierde nada.
+  const SEL_ENVIAR = '[data-icon="send"], [data-icon*="send"], [aria-label="Enviar"], [aria-label="Send"]';
+  function botonEnviar(enPie) {
+    const bs = [...document.querySelectorAll(SEL_ENVIAR)].filter(b => !b.closest('#side') && !!b.closest('#main footer') === enPie && b.getBoundingClientRect().width > 0);
+    const b = bs[bs.length - 1];
+    return b ? (b.closest('button, [role="button"]') || b) : null;
+  }
+  let autoT = 0, autoHecho = 0, autoComo = '';
+  function autoEnviar(enPie, edit) {
+    autoHecho = Date.now();
+    const b = botonEnviar(enPie);
+    try {
+      if (b) { autoComo = 'boton'; gesto = Date.now(); b.click(); }
+      else if (edit) { autoComo = 'tecla'; edit.focus(); edit.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true })); }
+    } catch (_) {}
+  }
   const t0 = Date.now();
   function paso() {
     poner();
@@ -103,8 +122,10 @@
       hueco(null);
       const ed = editor();
       if (ed) {
-        if (adjEstado !== 'editor') { adjEstado = 'editor'; texto('Apretá Enter para mandar el mensaje', ''); verMsj(true); }
+        if (adjEstado !== 'editor') { adjEstado = 'editor'; if (!autoHecho) { autoT = Date.now(); texto('Mandando el mensaje…', 'Esperá un momento.'); } else texto('Apretá Enter para mandar el mensaje', ''); verMsj(true); }
         if (document.activeElement !== ed && !(gesto && Date.now() - gesto < 4000)) { try { ed.focus(); } catch (_) {} }
+        if (!autoHecho && Date.now() - autoT > 700) autoEnviar(false, ed);
+        else if (autoHecho && Date.now() - autoHecho > 3000) texto('Apretá Enter para mandar el mensaje', '');
       } else if (adjEstado === 'editor' && gesto && Date.now() - gesto < 6000) {   // Enter y la pantalla de archivo se cerró: salió
         estado = 'enviado';
         texto('Mensaje enviado ✓', 'Esta ventana se cierra sola. Seguí en el sistema.'); verMsj(false);
@@ -136,11 +157,15 @@
           adjEstado = 'pegado'; tPegado = Date.now();
           return;
         }
-        if (estado !== 'listo') { estado = 'listo'; texto('Apretá Enter para mandar el mensaje', ''); verMsj(true); }
+        if (estado !== 'listo') { estado = 'listo'; texto(autoHecho ? 'Apretá Enter para mandar el mensaje' : 'Mandando el mensaje…', autoHecho ? '' : 'Esperá un momento.'); verMsj(true); }
         if (document.activeElement !== c.edit) { try { c.edit.focus(); } catch (_) {} }
         const hay = (c.edit.textContent || '').trim().length > 0;
         if (salAntes < 0) salAntes = salientes();
-        if (hay) { tuvoTexto = true; vacioDesde = 0; }
+        if (hay) {
+          tuvoTexto = true; vacioDesde = 0;
+          if (!autoHecho) { if (!autoT) autoT = Date.now(); else if (Date.now() - autoT > 400) autoEnviar(true, c.edit); }
+          else if (Date.now() - autoHecho > 2500) texto('Apretá Enter para mandar el mensaje', '');
+        }
         else if (tuvoTexto) {
           if (!vacioDesde) vacioDesde = Date.now();
           if (salientes() > salAntes || (gesto && Date.now() - gesto < 3000)) {   // el mensaje ya salió
