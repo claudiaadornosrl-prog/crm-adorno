@@ -15,11 +15,13 @@
     .cab { position:fixed; left:0; right:0; top:0; padding:18px 22px; font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif; color:#1f2937; pointer-events:none; }
     .cab b { display:block; font-size:17px; color:#128c7e; margin-bottom:4px; }
     .cab small { display:block; color:#4b5563; margin-top:6px; font-size:13px; }
+    .msg { display:none; margin:10px 0 2px; padding:10px 14px; border-radius:16px; background:#e7f6f3; color:#111827; white-space:pre-wrap; overflow-wrap:anywhere; max-height:38vh; overflow:auto; font-size:15px; }
+    .cab { padding-right:110px; }
     button { position:fixed; right:16px; top:14px; pointer-events:auto; border:0; border-radius:999px; padding:8px 18px; background:#e5e7eb; color:#111827; font:600 14px system-ui,Segoe UI,Arial,sans-serif; cursor:pointer; }
     button:hover { background:#d1d5db; }
   </style>
   <div class="p" id="a"></div><div class="p" id="b"></div><div class="p" id="c"></div><div class="p" id="d"></div>
-  <div class="cab"><b id="t">Abriendo la charla…</b><span id="s">Esperá un momento.</span><small id="n"></small></div>
+  <div class="cab"><b id="t">Abriendo la charla…</b><span id="s">Esperá un momento.</span><div class="msg" id="m"></div><small id="n"></small></div>
   <button id="x" type="button">Cerrar</button>`;
   const $ = id => sh.getElementById(id);
   const P = { a: $('a'), b: $('b'), c: $('c'), d: $('d') };
@@ -39,8 +41,9 @@
     set(P.c, 0, r.top, r.left, r.bottom - r.top);   // izquierda
     set(P.d, r.right, r.top, W - r.right, r.bottom - r.top);   // derecha
   }
-  let para = '';
-  try { para = (new URLSearchParams(location.search).get('phone') || '').replace(/\D/g, ''); } catch (_) {}
+  let para = '', msj = '';
+  try { const q = new URLSearchParams(location.search); para = (q.get('phone') || '').replace(/\D/g, ''); msj = q.get('text') || ''; } catch (_) {}
+  const verMsj = si => { const m = $('m'); m.textContent = msj; m.style.display = si && msj ? 'block' : 'none'; };
   $('n').textContent = para ? 'Para el +' + para : '';
   $('x').addEventListener('click', () => { try { window.close(); } catch (_) {} texto('Ya podés cerrar esta ventana', 'Volvé al sistema.'); });
 
@@ -56,10 +59,14 @@
   const salientes = () => document.querySelectorAll('#main .message-out').length;
   const qr = () => (document.querySelector('#side') ? null : document.querySelector('canvas'));
 
-  let estado = 'abriendo', tuvoTexto = false, salAntes = -1, vacioDesde = 0, foco = false, gesto = 0;
+  let estado = 'abriendo', tuvoTexto = false, salAntes = -1, vacioDesde = 0, foco = false, gesto = 0, agrandada = false;
   // (1.0.1) el envío se reconoce por el gesto de mandar (Enter sin Shift, o un clic dentro del hueco) seguido del
   // cuadro vacío: en WhatsApp Web real el contador de mensajes salientes no cambió (probado en Unicenter, 30-nov-2026).
-  addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) gesto = Date.now(); }, true);
+  addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { gesto = Date.now(); return; }
+    // (1.0.2) con todo tapado, lo único que llega a WhatsApp es el Enter: nada de escribir a ciegas ni atajos
+    if (estado === 'listo') { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
   addEventListener('click', e => { const t = e.target; if (t !== host && !(t.closest && t.closest('[contenteditable="true"]'))) gesto = Date.now(); }, true);
   const t0 = Date.now();
   function paso() {
@@ -69,9 +76,12 @@
     if (c && c.edit) {
       const r = c.caja.getBoundingClientRect();
       if (r.width > 50 && r.height > 20) {
-        hueco(r);
-        if (estado !== 'listo') { estado = 'listo'; texto('Revisá el mensaje y apretá Enter para mandarlo', 'Sale desde el WhatsApp del local. Cuando te contesten, la charla sigue en el sistema.'); }
-        if (!foco) { foco = true; try { c.edit.focus(); } catch (_) {} }
+        // (1.0.2, JP: «prefiero que no se vea… una entrada más chiquita que diga apretar Enter para mandar mensaje»)
+        // Sin hueco: todo tapado. El cuadro de WhatsApp queda con el foco detrás de la cortina, así que el Enter de la
+        // persona lo manda. El mensaje se muestra en el cartel (es el mismo texto que viene en la dirección).
+        hueco(null);
+        if (estado !== 'listo') { estado = 'listo'; texto('Apretá Enter para mandar el mensaje', ''); verMsj(true); }
+        if (document.activeElement !== c.edit) { try { c.edit.focus(); } catch (_) {} }
         const hay = (c.edit.textContent || '').trim().length > 0;
         if (salAntes < 0) salAntes = salientes();
         if (hay) { tuvoTexto = true; vacioDesde = 0; }
@@ -79,8 +89,8 @@
           if (!vacioDesde) vacioDesde = Date.now();
           if (salientes() > salAntes || (gesto && Date.now() - gesto < 3000)) {   // el mensaje ya salió
             estado = 'enviado'; hueco(null);
-            texto('Mensaje enviado ✓', 'Esta ventana se cierra sola. Seguí en el sistema.');
-            setTimeout(() => { try { window.close(); } catch (_) {} estado = 'fin'; texto('Mensaje enviado ✓', 'Ya podés cerrar esta ventana.'); }, 3000);
+            texto('Mensaje enviado ✓', 'Esta ventana se cierra sola. Seguí en el sistema.'); verMsj(false);
+            setTimeout(() => { try { window.close(); } catch (_) {} estado = 'fin'; texto('Mensaje enviado ✓', 'Ya podés cerrar esta ventana.'); }, 2000);
           }
         }
         return;
@@ -89,10 +99,10 @@
     const q = qr();
     if (q) {
       const r = q.getBoundingClientRect();
-      if (r.width > 100) { hueco(r); texto('Falta vincular esta compu con el WhatsApp del local', 'Con el celular del local: WhatsApp › Dispositivos vinculados › Vincular un dispositivo, y escaneá este código. Es una sola vez.'); return; }
+      if (r.width > 100) { if (!agrandada) { agrandada = true; try { window.resizeTo(620, 700); } catch (_) {} } verMsj(false); hueco(r); texto('Falta vincular esta compu con el WhatsApp del local', 'Con el celular del local: WhatsApp › Dispositivos vinculados › Vincular un dispositivo, y escaneá este código. Es una sola vez.'); return; }
     }
     hueco(null);
-    if (estado === 'listo') { estado = 'abriendo'; foco = false; }
+    if (estado === 'listo') { estado = 'abriendo'; foco = false; verMsj(false); texto('Abriendo la charla…', 'Esperá un momento.'); }
     if (Date.now() - t0 > 40000) texto('No se pudo abrir la charla', 'Cerrá esta ventana y probá de nuevo. Si sigue igual, mandalo desde el celular del local y avisá.');
   }
   hueco(null);

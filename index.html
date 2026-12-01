@@ -1579,6 +1579,9 @@ html.dark .wab-trans { background: rgba(255,255,255,.08); }
 #wab-chat.wab-soltar .wab-msgs { outline: 3px dashed #25d366; outline-offset: -8px; border-radius: 18px; }
 .wab-borr-fuera { margin-top: 6px; color: var(--text); }
 .wab-web { margin-top: 8px; }
+.wab-nueva { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.wab-nueva-form { display: flex; gap: 6px; align-items: center; flex: 1; min-width: 200px; }
+.wab-nueva-form input { flex: 1; min-width: 0; padding: 7px 12px; border: 1px solid var(--border); border-radius: 999px; font-size: 13px; background: var(--bg); color: var(--text); }
 .wab-web-btn { border: 0; border-radius: 999px; padding: 9px 18px; background: #128c7e; color: #fff; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .wab-web-btn:hover { background: #0e7468; }
 .wab-borr-fuera a { color: #128c7e; font-weight: 600; }
@@ -4567,6 +4570,10 @@ function waBandejaRenderLista() {
         <div class="wab-filtros" id="wab-filtros"></div>
         <input type="search" class="wab-busca" id="wab-busca" data-no-upper placeholder="Buscar por nombre o celular" oninput="wabBusca = this.value; waBandejaRenderLista()">
         <div class="wab-num" id="wab-num"></div>
+        <div class="wab-nueva" id="wab-nueva" style="display:none">
+          <button type="button" class="wab-chipf" onclick="waBandejaNuevaToggle()" title="Escribirle a un número que todavía no está en la lista (sale por WhatsApp Web)">＋ Nueva charla</button>
+          <span class="wab-nueva-form" id="wab-nueva-form" style="display:none"><input type="tel" id="wab-nueva-num" data-no-upper placeholder="Celular con característica (11 5555-4444)" onkeydown="if (event.key === 'Enter') { event.preventDefault(); waBandejaNuevaAbrir(); }"><button type="button" class="wab-web-btn" onclick="waBandejaNuevaAbrir()">Abrir</button></span>
+        </div>
       </div>
       <div class="wab-items" id="wab-items"><div class="loading"><span class="spinner"></span> Cargando...</div></div>`;
   }
@@ -4589,6 +4596,7 @@ function waBandejaRenderLista() {
   const son = ` · <a href="#" onclick="_sonidoToggle(); return false" style="color:#128c7e;font-weight:600" title="Sonido cuando llega un WhatsApp o un mail (solo en esta PC)">${_sonidoOn() ? '🔔 Sonido: sí' : '🔕 Sonido: no'}</a>`;
   document.getElementById('wab-num').innerHTML = (nums.length ? `Charlas del número del sistema: ${escHtml(nums.join(' · '))}` : '') + pedirAvisos + son;
 
+  const nv = document.getElementById('wab-nueva'); if (nv) nv.style.display = _wabPuedeNueva() ? '' : 'none';   // (v156) «Nueva charla»
   const sel = wabSel ? _wabKey(wabSel.local_id, wabSel.celular) : '';
   document.getElementById('wab-items').innerHTML = rows.length ? rows.map(c => {
     const k = _wabKey(c.local_id, c.celular);
@@ -4617,7 +4625,7 @@ async function waBandejaAbrirChat(local, celular) {
   waBandejaRenderLista();
   if (cambio) { const ch = document.getElementById('wab-chat'); ch.dataset.key = ''; ch.innerHTML = `<div class="wab-vacio"><span class="spinner"></span></div>`; }
   await waBandejaCargarChat(true);
-  if (cambio) document.getElementById('wab-txt')?.focus();
+  if (cambio) (document.getElementById('wab-txt') || document.getElementById('wab-web-txt'))?.focus();
 }
 function waBandejaVolver() { document.getElementById('wab')?.classList.remove('con-chat'); }
 
@@ -5000,6 +5008,36 @@ function _wabPuedeWeb() {
   return !!document.documentElement.getAttribute('data-ca-wa-cortina') && !!wabSel && !VC
     && _locMin(session && session.local_id) === _locMin(wabSel.local_id) && permVe('crm.wa_responder', wabSel.local_id);
 }
+// (30-nov-2026, JP: «si quiero poner un número que no está en el chat, un número nuevo, ¿cómo hago?» / «Sí, armalo»)
+// «Nueva charla»: abre la charla de un número que todavía no está en la lista. Como WhatsApp no deja escribirle primero
+// desde el sistema, el mensaje sale por WhatsApp Web (la ventanita tapada): por eso solo aparece en las compus con el
+// complemento y en la cuenta del local. Si el número ya tiene charla, abre esa.
+function _wabPuedeNueva() {
+  const loc = _locMin(session && session.local_id);
+  return !!document.documentElement.getAttribute('data-ca-wa-cortina') && !VC && !!loc && !!waNumeroLocal[loc]
+    && puedeOperarLocal(loc) && permVe('crm.wa_responder', loc);
+}
+function waBandejaNuevaToggle() {
+  const f = document.getElementById('wab-nueva-form');
+  if (!f) return;
+  const abrir = f.style.display === 'none';
+  f.style.display = abrir ? '' : 'none';
+  if (abrir) document.getElementById('wab-nueva-num')?.focus();
+}
+async function waBandejaNuevaAbrir() {
+  if (!_wabPuedeNueva()) return;
+  const inp = document.getElementById('wab-nueva-num');
+  const raw = String(inp ? inp.value : '').trim();
+  const cel = /^\+(?!54)/.test(raw) ? raw.replace(/\D/g, '') : waCelular(raw);
+  const esAr = cel.startsWith('549');
+  if (!raw || (esAr ? cel.length !== 13 : (cel.length < 10 || cel.length > 15))) { toast('⚠️ Revisá el número: va con característica, por ejemplo 11 5555-4444'); if (inp) inp.focus(); return; }
+  const loc = _locMin(session.local_id);
+  if (String(waNumeroLocal[loc] || '').replace(/\D/g, '').slice(-10) === cel.slice(-10)) { toast('⚠️ Ese es el número de este local'); return; }
+  const ya = wabConvs.find(c => _locMin(c.local_id) === loc && String(c.celular || '').replace(/\D/g, '').slice(-10) === cel.slice(-10));
+  if (inp) inp.value = '';
+  document.getElementById('wab-nueva-form').style.display = 'none';
+  await waBandejaAbrirChat(ya ? ya.local_id : loc, ya ? ya.celular : cel);
+}
 function waBandejaPorWeb() {
   if (!wabSel || !_wabPuedeWeb()) return;
   const k = _wabKey(wabSel.local_id, wabSel.celular);
@@ -5007,7 +5045,8 @@ function waBandejaPorWeb() {
   const t = String(el ? el.value : (wabBorr[k] || '')).trim();
   if (!t) { toast('✍️ Escribí el mensaje primero'); if (el) el.focus(); return; }
   const phone = String(wabSel.celular || '').replace(/\D/g, '');
-  const an = 560, al = 420, x = Math.max(0, Math.round((screen.availWidth - an) / 2)), y = Math.max(0, Math.round((screen.availHeight - al) / 2));
+  // (v156, JP: «se abre en chiquito y abajo… una entrada más chiquita») ventana chica, centrada sobre el CRM
+  const an = 480, al = 300, x = Math.max(0, Math.round((window.screenX || 0) + ((window.outerWidth || an) - an) / 2)), y = Math.max(0, Math.round((window.screenY || 0) + ((window.outerHeight || al) - al) / 2));
   const w = _winOpenOrig(`https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(t)}`, 'crm_wa_cortina', `popup=yes,width=${an},height=${al},left=${x},top=${y}`);
   if (!w) { toast('⚠️ El navegador no dejó abrir la ventana: permití las ventanas emergentes de esta página'); return; }
   toast('💬 Revisá el mensaje en la ventana y apretá Enter');
@@ -5017,7 +5056,7 @@ function waBandejaPorWeb() {
     if (!cerrada) return;
     clearInterval(iv);
     delete wabBorr[sel];
-    if (wabSel && _wabKey(wabSel.local_id, wabSel.celular) === sel) waBandejaRenderPie();
+    if (wabSel && _wabKey(wabSel.local_id, wabSel.celular) === sel) { wabPieFirma = ''; waBandejaRenderPie(); }   // (v156) sin esto el pie no se rearmaba y el texto quedaba escrito
   }, 1000);
 }
 async function _wabCopiarBorr() {
@@ -10502,7 +10541,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v155-whatsapp-web-tapado';
+const CRM_VERSION = 'crm-adorno-v156-nueva-charla';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -10650,7 +10689,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=85"></script>
+<script src="manual.js?v=86"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
