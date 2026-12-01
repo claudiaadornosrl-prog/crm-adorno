@@ -1579,9 +1579,9 @@ html.dark .wab-trans { background: rgba(255,255,255,.08); }
 #wab-chat.wab-soltar .wab-msgs { outline: 3px dashed #25d366; outline-offset: -8px; border-radius: 18px; }
 .wab-borr-fuera { margin-top: 6px; color: var(--text); }
 .wab-web { margin-top: 8px; }
-.wab-nueva { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
-.wab-nueva-form { display: flex; gap: 6px; align-items: center; flex: 1; min-width: 200px; }
-.wab-nueva-form input { flex: 1; min-width: 0; padding: 7px 12px; border: 1px solid var(--border); border-radius: 999px; font-size: 13px; background: var(--bg); color: var(--text); }
+.wab-campana { padding: 3px 8px; font-size: 13px; line-height: 1.2; }
+.wab-item-nueva .wab-av { background: #128c7e; color: #fff; }
+.wab-item-nueva .wab-it-nom { color: #128c7e; }
 .wab-web-btn { border: 0; border-radius: 999px; padding: 9px 18px; background: #128c7e; color: #fff; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .wab-web-btn:hover { background: #0e7468; }
 .wab-borr-fuera a { color: #128c7e; font-weight: 600; }
@@ -4568,12 +4568,8 @@ function waBandejaRenderLista() {
   if (!document.getElementById('wab-items')) {
     el.innerHTML = `<div class="wab-lista-top">
         <div class="wab-filtros" id="wab-filtros"></div>
-        <input type="search" class="wab-busca" id="wab-busca" data-no-upper placeholder="Buscar por nombre o celular" oninput="wabBusca = this.value; waBandejaRenderLista()">
+        <input type="search" class="wab-busca" id="wab-busca" data-no-upper placeholder="Buscar por nombre o celular" oninput="wabBusca = this.value; waBandejaRenderLista()" onkeydown="if (event.key === 'Enter' && _wabNuevaCel(this.value)) { event.preventDefault(); waBandejaNuevaAbrir(); }">
         <div class="wab-num" id="wab-num"></div>
-        <div class="wab-nueva" id="wab-nueva" style="display:none">
-          <button type="button" class="wab-chipf" onclick="waBandejaNuevaToggle()" title="Escribirle a un número que todavía no está en la lista (sale por WhatsApp Web)">＋ Nueva charla</button>
-          <span class="wab-nueva-form" id="wab-nueva-form" style="display:none"><input type="tel" id="wab-nueva-num" data-no-upper placeholder="Celular con característica (11 5555-4444)" onkeydown="if (event.key === 'Enter') { event.preventDefault(); waBandejaNuevaAbrir(); }"><button type="button" class="wab-web-btn" onclick="waBandejaNuevaAbrir()">Abrir</button></span>
-        </div>
       </div>
       <div class="wab-items" id="wab-items"><div class="loading"><span class="spinner"></span> Cargando...</div></div>`;
   }
@@ -4588,17 +4584,21 @@ function waBandejaRenderLista() {
   const chip = (v, t) => `<button class="wab-chipf${wabFiltro === v ? ' on' : ''}" onclick="wabFiltro='${v}'; waBandejaRenderLista()">${t}</button>`;
   const locs = Object.keys(waNumeroLocal).length ? Object.keys(waNumeroLocal) : [...new Set(wabConvs.map(c => c.local_id))];
   document.getElementById('wab-filtros').innerHTML = chip('todas', 'Todas') + chip('atender', `Para atender${nAt ? ' · ' + nAt : ''}`) + chip('sinleer', `Sin leer${nSl ? ' · ' + nSl : ''}`)
+    + `<button type="button" class="wab-chipf wab-campana${_sonidoOn() ? ' on' : ''}" onclick="_sonidoToggle()" title="${_sonidoOn() ? 'Sonido prendido en esta PC: tocá para apagarlo' : 'Sonido apagado en esta PC: tocá para que suene cuando llega un WhatsApp o un mail'}">${_sonidoOn() ? '🔔' : '🔕'}</button>`
     + (varios ? `<select onchange="wabLocal = this.value; waBandejaRenderLista()" title="Local"><option value="">Todos los locales</option>${locs.map(l => `<option value="${escHtml(l)}"${wabLocal === l ? ' selected' : ''}>${escHtml(_wabLocalNom(l))}</option>`).join('')}</select>` : '');
   const nums = (varios ? locs : [String(session.local_id || '').toLowerCase()]).filter(l => waNumeroLocal[l]).map(l => `${varios ? _wabLocalNom(l) + ' ' : ''}${_fmtNumeroWa(waNumeroLocal[l])}`);
   const pedirAvisos = ('Notification' in window && Notification.permission === 'default')
     ? ` · <a href="#" onclick="waBandejaPedirAvisos(); return false" style="color:#128c7e;font-weight:600">🔔 Activar avisos en esta PC</a>` : '';
-  // (25-nov-2026) sonido de WhatsApp y mails en esta PC: se prende o apaga acá
-  const son = ` · <a href="#" onclick="_sonidoToggle(); return false" style="color:#128c7e;font-weight:600" title="Sonido cuando llega un WhatsApp o un mail (solo en esta PC)">${_sonidoOn() ? '🔔 Sonido: sí' : '🔕 Sonido: no'}</a>`;
-  document.getElementById('wab-num').innerHTML = (nums.length ? `Charlas del número del sistema: ${escHtml(nums.join(' · '))}` : '') + pedirAvisos + son;
+  document.getElementById('wab-num').innerHTML = (nums.length ? `Charlas del número del sistema: ${escHtml(nums.join(' · '))}` : '') + pedirAvisos;
 
-  const nv = document.getElementById('wab-nueva'); if (nv) nv.style.display = _wabPuedeNueva() ? '' : 'none';   // (v156) «Nueva charla»
   const sel = wabSel ? _wabKey(wabSel.local_id, wabSel.celular) : '';
-  document.getElementById('wab-items').innerHTML = rows.length ? rows.map(c => {
+  const bq = document.getElementById('wab-busca');
+  if (bq) bq.placeholder = _wabPuedeNueva() ? 'Buscar por nombre o celular, o escribir un número nuevo' : 'Buscar por nombre o celular';
+  const celNuevo = _wabNuevaCel(wabBusca);
+  const nuevaHtml = celNuevo
+    ? `<div class="wab-item wab-item-nueva" onclick="waBandejaNuevaAbrir()" title="Abre la charla con este número: el mensaje sale por WhatsApp Web"><div class="wab-av">＋</div><div class="wab-it-body"><div class="wab-it-top"><span class="wab-it-nom">Nueva charla</span></div><div class="wab-it-bot"><span class="wab-it-prev">${escHtml(_wabFmtCel(celNuevo))} · Enter para abrirla</span></div></div></div>`
+    : '';
+  document.getElementById('wab-items').innerHTML = nuevaHtml + (rows.length ? rows.map(c => {
     const k = _wabKey(c.local_id, c.celular);
     const quien = c.ult_direccion === 'in' ? '' : (/^bot/i.test(c.ult_enviado_por || '') ? '🤖 ' : 'Vos: ');
     const tags = [
@@ -4614,7 +4614,7 @@ function waBandejaRenderLista() {
         <div class="wab-it-top"><span class="wab-it-nom">${escHtml(_wabNombre(c))}</span><span class="wab-it-hora">${escHtml(_wabHora(c.ult_at))}</span></div>
         <div class="wab-it-bot"><span class="wab-it-prev">${escHtml(quien + _wabTextoCorto(c.ult_texto, c.ult_tipo))}</span>${tags}</div>
       </div></div>`;
-  }).join('') : `<div class="wab-lista-vacia">${wabConvs.length ? 'No hay charlas con ese filtro.' : 'Todavía no hay charlas.<br>Aparecen acá cuando un cliente le escribe al número del local en el sistema (el del bot).'}</div>`;
+  }).join('') : celNuevo ? '' : `<div class="wab-lista-vacia">${wabConvs.length ? 'No hay charlas con ese filtro.' : 'Todavía no hay charlas.<br>Aparecen acá cuando un cliente le escribe al número del local en el sistema (el del bot).'}</div>`);
 }
 
 async function waBandejaAbrirChat(local, celular) {
@@ -4887,10 +4887,10 @@ function waBandejaRenderPie() {
   // mensaje sale por WhatsApp Web en una ventanita tapada: solo se ve el mensaje. Cuando contestan, la charla sigue acá.
   const porWeb = !dentro && _wabPuedeWeb();
   const webHtml = porWeb
-    ? `<div class="wa-reply wab-web"><textarea id="wab-web-txt" data-no-upper rows="1" placeholder="Escribí el mensaje: sale por WhatsApp Web (Enter abre la ventana para mandarlo)" oninput="wabBorr['${k}'] = this.value" onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); waBandejaPorWeb(); }">${escHtml(wabBorr[k] || '')}</textarea><button type="button" class="wab-web-btn" onclick="waBandejaPorWeb()" title="Abre una ventana chica de WhatsApp Web con este mensaje ya escrito: revisalo y apretá Enter">Mandar por WhatsApp Web</button></div>`
+    ? `<div class="wa-reply wab-web"><textarea id="wab-web-txt" data-no-upper rows="1" placeholder="Escribí un mensaje" title="Sale por WhatsApp Web: Enter abre la ventanita para mandarlo" oninput="wabBorr['${k}'] = this.value" onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); waBandejaPorWeb(); }">${escHtml(wabBorr[k] || '')}</textarea><button type="button" class="wab-web-btn" onclick="waBandejaPorWeb()" title="Abre una ventana chica de WhatsApp Web con este mensaje ya escrito: revisalo y apretá Enter">Mandar por WhatsApp Web</button></div>`
     : '';
   el.innerHTML = sugHtml + firmaHtml + adjHtml + (dentro
-    ? `<div class="wa-reply">${btnPedido}${btnFoto}<textarea id="wab-txt" data-no-upper rows="1" placeholder="${adj.length ? 'Texto (opcional) · Enter manda' : 'Escribí un mensaje (Enter manda · Shift+Enter, otra línea · Ctrl+V pega una foto o un archivo)'}" oninput="wabBorr['${k}'] = this.value" onpaste="_wabPegar(event)" onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); waBandejaEnviar(); }">${escHtml(wabBorr[k] || '')}</textarea>${_act('primary wa', 'waBandejaEnviar()', adj.length ? 'Mandar por WhatsApp (Enter)' : 'Mandar el mensaje por WhatsApp (Enter)', ICO.enviar)}</div>`
+    ? `<div class="wa-reply">${btnPedido}${btnFoto}<textarea id="wab-txt" data-no-upper rows="1" placeholder="${adj.length ? 'Texto (opcional)' : 'Escribí un mensaje'}" title="Enter manda · Shift+Enter, otra línea · Ctrl+V pega una foto o un archivo" oninput="wabBorr['${k}'] = this.value" onpaste="_wabPegar(event)" onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); waBandejaEnviar(); }">${escHtml(wabBorr[k] || '')}</textarea>${_act('primary wa', 'waBandejaEnviar()', adj.length ? 'Mandar por WhatsApp (Enter)' : 'Mandar el mensaje por WhatsApp (Enter)', ICO.enviar)}</div>`
     : `<div style="display:flex;gap:6px;align-items:center">${btnPedido}<div class="wa-reply-nota" style="margin-top:0;flex:1">${ultIn ? `Pasaron más de ${WA_VENTANA_H} h desde el último mensaje del cliente: WhatsApp no deja escribirle texto libre hasta que vuelva a escribir.` : 'La clienta todavía no le escribió a este número: WhatsApp no deja escribirle primero (solo salen los avisos automáticos de los pedidos).'}${porWeb ? '' : borrHtml}</div></div>${webHtml}`);
 }
 // (25-nov-2026, JP: «que en el chat de WhatsApp te deje pegar una imagen» y «que pueda arrastrar archivos a las
@@ -5017,26 +5017,25 @@ function _wabPuedeNueva() {
   return !!document.documentElement.getAttribute('data-ca-wa-cortina') && !VC && !!loc && !!waNumeroLocal[loc]
     && puedeOperarLocal(loc) && permVe('crm.wa_responder', loc);
 }
-function waBandejaNuevaToggle() {
-  const f = document.getElementById('wab-nueva-form');
-  if (!f) return;
-  const abrir = f.style.display === 'none';
-  f.style.display = abrir ? '' : 'none';
-  if (abrir) document.getElementById('wab-nueva-num')?.focus();
+// (v157, JP: «ponelo adentro de buscar por nombre o celular: si escribo un celular que no está, me abre una nueva
+// charla. No hace falta un botón extra») Devuelve el celular normalizado si lo escrito en el buscador es un número
+// válido que todavía no tiene charla en este local; si no, ''.
+function _wabNuevaCel(q) {
+  const raw = String(q || '').trim();
+  if (!raw || !/^[\d\s()+.-]+$/.test(raw) || raw.replace(/\D/g, '').length < 8 || !_wabPuedeNueva()) return '';
+  const cel = /^\+(?!54)/.test(raw) ? raw.replace(/\D/g, '') : waCelular(raw);
+  if (cel.startsWith('549') ? cel.length !== 13 : (cel.length < 10 || cel.length > 15)) return '';
+  const loc = _locMin(session.local_id), c10 = cel.slice(-10);
+  if (String(waNumeroLocal[loc] || '').replace(/\D/g, '').slice(-10) === c10) return '';
+  if (wabConvs.some(c => _locMin(c.local_id) === loc && String(c.celular || '').replace(/\D/g, '').slice(-10) === c10)) return '';
+  return cel;
 }
 async function waBandejaNuevaAbrir() {
-  if (!_wabPuedeNueva()) return;
-  const inp = document.getElementById('wab-nueva-num');
-  const raw = String(inp ? inp.value : '').trim();
-  const cel = /^\+(?!54)/.test(raw) ? raw.replace(/\D/g, '') : waCelular(raw);
-  const esAr = cel.startsWith('549');
-  if (!raw || (esAr ? cel.length !== 13 : (cel.length < 10 || cel.length > 15))) { toast('⚠️ Revisá el número: va con característica, por ejemplo 11 5555-4444'); if (inp) inp.focus(); return; }
-  const loc = _locMin(session.local_id);
-  if (String(waNumeroLocal[loc] || '').replace(/\D/g, '').slice(-10) === cel.slice(-10)) { toast('⚠️ Ese es el número de este local'); return; }
-  const ya = wabConvs.find(c => _locMin(c.local_id) === loc && String(c.celular || '').replace(/\D/g, '').slice(-10) === cel.slice(-10));
-  if (inp) inp.value = '';
-  document.getElementById('wab-nueva-form').style.display = 'none';
-  await waBandejaAbrirChat(ya ? ya.local_id : loc, ya ? ya.celular : cel);
+  const cel = _wabNuevaCel(wabBusca);
+  if (!cel) return;
+  wabBusca = '';
+  const b = document.getElementById('wab-busca'); if (b) b.value = '';
+  await waBandejaAbrirChat(_locMin(session.local_id), cel);
 }
 function waBandejaPorWeb() {
   if (!wabSel || !_wabPuedeWeb()) return;
@@ -10541,7 +10540,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v156-nueva-charla';
+const CRM_VERSION = 'crm-adorno-v157-buscar-numero-nuevo';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -10689,7 +10688,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=86"></script>
+<script src="manual.js?v=87"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
