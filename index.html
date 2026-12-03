@@ -2234,6 +2234,10 @@ html.dark .wab-vacio { background: #111b21; }
         <button class="admin-vtab-btn" data-view="numeros" onclick="setAdminView('numeros')">📱 Números</button>
         <button class="admin-vtab-btn" data-view="correo" onclick="setAdminView('correo')">✉️ Correo</button>
         <button class="admin-vtab-btn" data-view="puntos" onclick="setAdminView('puntos')">⭐ Puntos</button>
+        <button class="admin-vtab-btn" data-view="descuentos" onclick="setAdminView('descuentos')">🏷 Descuentos</button>
+      </div>
+      <div id="admin-view-descuentos" class="hidden">
+        <div id="descuentos-view"><div class="loading"><span class="spinner"></span> Cargando...</div></div>
       </div>
       <div id="admin-view-puntos" class="hidden">
         <div id="puntos-view"><div class="loading"><span class="spinner"></span> Cargando...</div></div>
@@ -3521,7 +3525,7 @@ function _puedeNuevo() { return !!session && !(session.isAdmin && MODO_SIMPLE_EM
 // (15-nov-2026) Panel Admin: cada vista con su función del Hub (para un dueño con vista, Clau, se esconden las de sus apartados
 // ocultos; si no le queda ninguna, tampoco se ve la pestaña). Para JP y sin el Hub: todas.
 const ADMIN_VISTA_FUNC = { resumen: ['crm.admin'], metricas: ['crm.admin'], clientes: ['crm.clientes_ver'], cumple: ['crm.clientes_ver'],
-  bot: ['crm.wa_bot'], chats: ['crm.chats_analizar', 'crm.informe_generar'], numeros: ['crm.wa_numeros'], correo: ['crm.admin'], puntos: ['crm.admin'] };
+  bot: ['crm.wa_bot'], chats: ['crm.chats_analizar', 'crm.informe_generar'], numeros: ['crm.wa_numeros'], correo: ['crm.admin'], puntos: ['crm.admin'], descuentos: ['crm.admin'] };
 function _adminVistas() {
   if (!session || !session.isAdmin) return [];
   return Object.keys(ADMIN_VISTA_FUNC).filter(v => ADMIN_VISTA_FUNC[v].some(f => permVe(f)));
@@ -8578,6 +8582,8 @@ function setAdminView(v) {
   document.getElementById('admin-view-correo').classList.toggle('hidden', v !== 'correo');
   document.getElementById('admin-view-puntos').classList.toggle('hidden', v !== 'puntos');
   if (v === 'puntos') loadPuntosAdmin();
+  document.getElementById('admin-view-descuentos').classList.toggle('hidden', v !== 'descuentos');
+  if (v === 'descuentos') loadDescuentosAdmin();
   if (v === 'correo') corAdminCargar();
   if (v === 'chats') loadChatsAdmin();
   if (v === 'numeros') loadNumerosAdmin();
@@ -9388,7 +9394,11 @@ async function openClienteDetail(globalid) {
     let puntos = null;
     try { puntos = await ptsCargarFicha(c.globalid); } catch (_) { puntos = null; }
 
-    clienteDetailCache = { c, compras, pedidosCrm, waAnalisis, comprasWeb, puntos };
+    // (3-dic-2026) 🏷 Hasta qué descuento se le puede hacer, según lo que compró
+    let descuento = null;
+    try { descuento = await dtoCargarFicha(c.globalid); } catch (_) { descuento = null; }
+
+    clienteDetailCache = { c, compras, pedidosCrm, waAnalisis, comprasWeb, puntos, descuento };
     renderClienteDetail();
   } catch(e) {
     content.innerHTML = `<div class="empty" style="padding:60px"><div class="icon">❌</div><p>Error: ${escHtml(_errTxt(e))}</p></div>`;
@@ -9508,6 +9518,7 @@ function renderClienteDetail() {
       ${webOk.length ? `<div class="cliente-info-row"><span class="label">🌐 Tienda web</span><span>${webOk.length} compra${webOk.length === 1 ? '' : 's'} · ${fmtCurrency(webOk.reduce((s, w) => s + Number(w.total || 0), 0))} · última ${formatDate(webOk[0].fecha).split(' ')[0]}</span></div>` : ''}
       ${c.observaciones ? `<div class="cliente-info-row"><span class="label">📝 Obs.</span><span>${escHtml(c.observaciones)}</span></div>` : ''}
       ${renderWaSabemos(waAnalisis)}
+      ${dtoFichaSeccion()}
       ${ptsFichaSeccion()}
 
       <div class="cliente-section-title">Historial (${timeline.length} eventos — ${compras.length} compras + ${pedidosCrm.length} pedidos CRM${comprasWeb.length ? ' + ' + comprasWeb.length + ' web' : ''})</div>
@@ -10260,6 +10271,105 @@ async function ptsAjustar(globalid) {
     toast(n > 0 ? `✅ Se sumaron ${ptsNum(n)} puntos` : `✅ Se quitaron ${ptsNum(-n)} puntos`);
     clienteDetailCache.puntos = await ptsCargarFicha(globalid);
     renderClienteDetail();
+  } catch (e) { _errAviso('❌ ' + _errTxt(e)); b.disabled = false; }
+}
+
+// ═══════════════════════════════════════════════════════
+// 🏷 Tope de descuento negociable según lo que compró (3-dic-2026)
+// ═══════════════════════════════════════════════════════
+let dtoAdmin = null;
+function dtoPct(n) { return String(Number(n || 0)).replace('.', ','); }
+async function dtoCargarFicha(globalid) {
+  const r = await _rpcBot('crm_descuento_tope', { p_globalid: globalid });
+  return (Array.isArray(r) ? r[0] : r) || null;
+}
+function dtoFichaSeccion() {
+  const d = clienteDetailCache && clienteDetailCache.descuento;
+  if (!d) return '';
+  const tope = Number(d.tope_pct || 0), hayProx = d.proximo_pct != null;
+  if (!tope && !hayProx) return '';   // no hay ningún tramo cargado
+  return `
+      <div class="cliente-section-title">🏷 Descuento negociable</div>
+      <div class="pts-cajas">
+        <div class="pts-caja"><b>${tope ? 'Hasta ' + dtoPct(tope) + ' %' : 'Sin descuento'}</b><span>${tope ? 'Es el tope para negociar: se le puede hacer menos' : 'Todavía no llega al primer tramo'}</span></div>
+        <div class="pts-caja"><b>${fmtCurrency(Number(d.gastado || 0))}</b><span>Compró en los últimos ${Number(d.dias || 360)} días</span></div>
+        ${hayProx ? `<div class="pts-caja"><b>${fmtCurrency(Number(d.falta || 0))}</b><span>Le falta comprar para pasar a «hasta ${dtoPct(d.proximo_pct)} %»</span></div>` : ''}
+      </div>`;
+}
+
+// ── Admin › 🏷 Descuentos ──
+async function loadDescuentosAdmin() {
+  const el = document.getElementById('descuentos-view');
+  if (!el) return;
+  if (!dtoAdmin) el.innerHTML = '<div class="loading"><span class="spinner"></span> Cargando...</div>';
+  try {
+    const [cfg, tramos] = await Promise.all([
+      supaGet('crm_descuento_config', { select: '*', id: 'eq.1' }),
+      supaGet('crm_descuento_tramos', { select: 'desde_monto,tope_pct', order: 'desde_monto.asc' }),
+    ]);
+    dtoAdmin = { cfg: cfg[0] || {}, tramos: (tramos || []).map(t => ({ desde: Number(t.desde_monto), pct: Number(t.tope_pct) })) };
+    renderDescuentosAdmin();
+  } catch (e) {
+    el.innerHTML = `<div class="card"><div class="card-body" style="color:#b91c1c">No se pudieron cargar los descuentos: ${escHtml(_errTxt(e))}</div></div>`;
+  }
+}
+function dtoFilaHtml(t) {
+  t = t || {};
+  return `<div class="pts-fila dto-fila" style="margin-bottom:10px">
+          <label class="pts-campo">Compró más de ($)<input class="pts-in dto-desde" type="number" min="1" step="100000" value="${t.desde || ''}" placeholder="1000000" oninput="dtoEco(this)"></label>
+          <label class="pts-campo">Se le puede hacer hasta (%)<input class="pts-in corto dto-pct" type="number" min="0.5" max="100" step="0.5" value="${t.pct || ''}" placeholder="15"></label>
+          <span class="pts-nota dto-eco" style="min-width:110px;padding-bottom:8px">${t.desde ? fmtCurrency(t.desde) : ''}</span>
+          <button class="pts-btn sec" onclick="this.closest('.dto-fila').remove()">Quitar</button>
+        </div>`;
+}
+function dtoEco(inp) {
+  const eco = inp.closest('.dto-fila').querySelector('.dto-eco'), n = Number(inp.value);
+  eco.textContent = n > 0 ? fmtCurrency(n) : '';
+}
+function dtoAgregarFila() {
+  document.getElementById('dto-filas').insertAdjacentHTML('beforeend', dtoFilaHtml());
+  const f = document.querySelectorAll('#dto-filas .dto-desde'); f[f.length - 1].focus();
+}
+function renderDescuentosAdmin() {
+  const el = document.getElementById('descuentos-view');
+  if (!el || !dtoAdmin) return;
+  const c = dtoAdmin.cfg, dias = Number(c.dias || 360);
+  el.innerHTML = `
+    <div class="pts-form">
+      <div class="pts-barra"><span>🏷 Descuento negociable según lo que compró</span></div>
+      <div class="pts-parte"><div class="pts-parte-t"><span class="pts-n">1</span> Tramos</div>
+        <div class="pts-nota" style="margin-bottom:10px">Cada renglón dice: si la clienta compró más de tanto, se le puede hacer <b>hasta</b> tal descuento. Es un tope para negociar, no un descuento que se aplique solo: si tiene hasta 20 % y pide 10 %, se le hace 10 %.</div>
+        <div id="dto-filas">${dtoAdmin.tramos.map(dtoFilaHtml).join('')}</div>
+        <button class="pts-btn sec" onclick="dtoAgregarFila()">＋ Agregar un tramo</button>
+      </div>
+      <div class="pts-parte"><div class="pts-parte-t"><span class="pts-n">2</span> Qué compras se cuentan</div>
+        <div class="pts-fila">
+          <label class="pts-campo">Compras de los últimos (días)<input class="pts-in corto" id="dto-dias" type="number" min="1" max="3650" step="1" value="${dias}"></label>
+          <span class="pts-nota">Se suma lo que la clienta compró en todos los locales, siempre que la venta tenga la clienta cargada. Las devoluciones con nota de crédito hechas en el punto de venta se restan. La tienda web no se cuenta.</span>
+        </div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 14px 14px">
+        <span class="pts-nota">${c.actualizado_por ? 'Último cambio: ' + formatDate(c.actualizado_at) + ' · ' + escHtml(c.actualizado_por) : ''}</span>
+        <button class="pts-btn" id="dto-guardar" onclick="dtoGuardar()">Guardar los tramos</button>
+      </div>
+    </div>`;
+}
+async function dtoGuardar() {
+  const filas = [...document.querySelectorAll('#dto-filas .dto-fila')].map(f => ({
+    desde_monto: Number(f.querySelector('.dto-desde').value), tope_pct: Number(f.querySelector('.dto-pct').value) }));
+  const dias = parseInt(document.getElementById('dto-dias').value, 10);
+  if (filas.some(t => !(t.desde_monto > 0))) return _errAviso('⚠️ Hay un tramo sin el monto');
+  if (filas.some(t => !(t.tope_pct > 0 && t.tope_pct <= 100))) return _errAviso('⚠️ Hay un tramo con el porcentaje vacío o fuera de 1 a 100');
+  filas.sort((a, b) => a.desde_monto - b.desde_monto);
+  for (let i = 1; i < filas.length; i++) {
+    if (filas[i].desde_monto === filas[i - 1].desde_monto) return _errAviso('⚠️ Hay dos tramos con el mismo monto');
+    if (filas[i].tope_pct <= filas[i - 1].tope_pct) return _errAviso('⚠️ A más compra, el descuento tiene que ser más alto: revisá los porcentajes');
+  }
+  if (!(dias >= 1 && dias <= 3650)) return _errAviso('⚠️ Falta la cantidad de días');
+  const b = document.getElementById('dto-guardar'); b.disabled = true;
+  try {
+    await _rpcBot('crm_descuento_guardar', { p_tramos: filas, p_dias: dias });
+    toast('✅ Tramos de descuento guardados');
+    await loadDescuentosAdmin();
   } catch (e) { _errAviso('❌ ' + _errTxt(e)); b.disabled = false; }
 }
 
@@ -11126,7 +11236,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v174-puntos';
+const CRM_VERSION = 'crm-adorno-v175-descuento';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -11274,7 +11384,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=102"></script>
+<script src="manual.js?v=103"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>

@@ -219,6 +219,18 @@ function _manualSecciones() {
       ],
     },
     {
+      icon: '🏷', titulo: 'Descuento negociable',
+      desc: 'Hasta qué descuento se le puede hacer a cada clienta, según lo que compró en el último año.',
+      pasos: [
+        'Qué es: el sistema suma lo que la clienta compró en los últimos 360 días y, según ese total, dice hasta qué descuento se le puede hacer. Es un tope para negociar, no un descuento que se aplique solo: si la clienta tiene hasta 20 % y pide 10 %, se le hace 10 %.',
+        'Tramos de hoy: si compró más de $ 1.000.000, hasta 15 %; más de $ 5.000.000, hasta 20 %; más de $ 10.000.000, hasta 25 %. Con menos de $ 1.000.000 no tiene descuento por este beneficio.',
+        'Dónde se ve: en la ficha de cada clienta (pestaña Clientes), apartado «🏷 Descuento negociable». Muestra el tope («Hasta 15 %»), cuánto compró en los últimos 360 días y cuánto le falta comprar para pasar al tramo siguiente.',
+        'Qué compras se cuentan: las de todos los locales, siempre que la venta tenga la clienta cargada. Una venta a consumidor final sin identificar a la clienta no suma: por eso conviene cargar siempre a la clienta al vender. Las devoluciones con nota de crédito hechas en el punto de venta se restan. La tienda web no se cuenta.',
+        'Cambiar los tramos: solo un administrador, en Admin › «🏷 Descuentos». Cada renglón tiene el monto («Compró más de») y el porcentaje («Se le puede hacer hasta»). Se pueden agregar renglones con «＋ Agregar un tramo», quitarlos con «Quitar» y cambiar de cuántos días se cuentan las compras. Se guarda con «Guardar los tramos». A más compra, el porcentaje tiene que ser más alto.',
+        'El descuento negociable es aparte de los puntos: los puntos son de la clienta y se canjean cuando ella quiere; el descuento negociable es lo máximo que puede ofrecer la vendedora.',
+      ],
+    },
+    {
       icon: '⏰', titulo: 'Alertas',
       desc: 'Todos los pedidos que están esperando una acción tuya. Están arriba de todo en la pestaña Pedidos.',
       pasos: [
