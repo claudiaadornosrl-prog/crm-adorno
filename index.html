@@ -1531,6 +1531,10 @@ html.dark .wa-msg .wa-reac { background: #1f2c34; border-color: #2a3942; }
 /* (v164, 1-dic-2026, JP: «al lado de ese bot en pausa otro botoncito para que diga sugerencias») */
 .wab-sug-btn { display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1.5px solid #c4b5fd; background: #fff; color: #5b21b6; cursor: pointer; white-space: nowrap; }
 .wab-sug-btn:hover { background: #ede9fe; }
+.wab-ag-btn { border-color: #86efac; color: #166534; }
+.wab-ag-btn:hover { background: #dcfce7; }
+html.dark .wab-ag-btn { color: #86efac; border-color: #16a34a; }
+.wab-ag-in { width: 100%; box-sizing: border-box; padding: 10px 16px; border: 1.5px solid var(--border); border-radius: 999px; font: inherit; font-size: 14px; background: var(--surface, #fff); color: inherit; text-transform: none !important; }
 html.dark .wab-sug-btn { background: transparent; color: #c4b5fd; border-color: #7c3aed; }
 .wab-sug-fondo { position: fixed; inset: 0; z-index: 99990; background: rgba(28,22,18,.55); display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
 .wab-sug-caja { background: #fff; color: #1e293b; border-radius: 26px; max-width: 480px; width: 100%; max-height: calc(100vh - 32px); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 60px -20px rgba(0,0,0,.5); }
@@ -4158,7 +4162,18 @@ async function loadBotConfig() {
         </div>
         <div id="coex-estado"></div>
       </div></div>`;
-    el.innerHTML = intro + coex + (rows || []).map(r => {
+    // (v176, 3-dic-2026) Agenda del celular: cada local autoriza su cuenta de Google para el botón «📇 Agendar»
+    const agenda = `<div class="card"><div class="card-header"><span class="card-title">📇 Agenda del celular de cada local</span></div>
+      <div class="card-body" style="font-size:13px;line-height:1.5">
+        Para que el botón «📇 Agendar» de una charla guarde el contacto en el celular del local, la cuenta de Google de ese
+        local tiene que dar permiso una sola vez. Cada local tiene su agenda: lo que agenda uno no lo ve el otro.
+        <div style="font-size:12px;color:var(--muted);margin-top:8px">Al tocar «Autorizar» se abre Google: elegí la cuenta
+        del local (no la tuya), tocá «Continuar» en el aviso de aplicación no verificada y <b>tildá la casilla de
+        contactos</b>, que viene sin tildar. Si se autoriza otra cuenta o falta la casilla, no se guarda nada.</div>
+        <div id="agenda-estado"><div style="font-size:12.5px;color:var(--muted);margin-top:6px">Cargando…</div></div>
+      </div></div>`;
+    setTimeout(agendaAdminPintar, 0);
+    el.innerHTML = intro + coex + agenda + (rows || []).map(r => {
       const lid = escHtml(r.local_id);
       const libre = String(r.local_id || '').startsWith('libre-');
       const nombre = libre ? 'Número libre' : ((LOCALES[r.local_id] && LOCALES[r.local_id].nombre) || r.local_id);
@@ -4750,7 +4765,7 @@ function waBandejaRenderHead() {
   const html = `${_act('wab-volver', 'waBandejaVolver()', 'Volver a la lista', WAB_ICO_VOLVER)}
     <div class="wab-av">${escHtml(_wabInicial(c))}</div>
     <div class="wab-chat-tit"><b>${escHtml(_wabNombre(c))}</b><span>${escHtml(sub)}</span></div>
-    ${_wabBotChip(c)}${_wabSugBtn(c)}`;
+    ${_wabBotChip(c)}${_wabAgendarBtn(c)}${_wabSugBtn(c)}`;
   if (h._html !== html) { h._html = html; h.innerHTML = html; }   // solo si cambió: si no, el botón se rehace bajo el mouse
 }
 function waBandejaRenderChat() {
@@ -4858,6 +4873,113 @@ function waBotSugerencia() {
   };
   setTimeout(() => ta.focus(), 50);
 }
+// (v176, 3-dic-2026, JP: «me escribe un cliente, me llega el mensaje el número, y me pone Hola Soy Martin... desde la misma app
+// se puede agendar a Martin y que después aparezca en el whatsapp del celular agendado?») «📇 Agendar» va en la cabecera de la
+// charla. Guarda el contacto en la agenda de Google de la cuenta del LOCAL de la charla (función contactos-google): el celular
+// del local la sincroniza y WhatsApp lo muestra con nombre. JP: «no quiero que Unicenter agende un contacto y que lo pueda ver
+// Alcorta» → cada local autoriza su propia cuenta (Admin › Bot WhatsApp) y el contacto va solo a esa. El botón aparece cuando
+// la cuenta del local ya está autorizada y quien mira puede responder el WhatsApp de ese local.
+let _agEstado = null, _agEstadoAt = 0, _agPidiendo = false;
+async function _agFetch(body) {
+  if (_vcFrena()) throw new Error('«Ver como»: es solo para mirar, no se agenda nada');
+  await _ensureFreshToken();
+  const r = await fetch(`${SUPA_URL}/functions/v1/contactos-google`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + (authToken || SUPA_KEY), ..._paseHdr() },
+    body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.ok) throw new Error(j.error || `HTTP ${r.status}`);
+  return j;
+}
+async function agendaEstado(forzar) {
+  if (_agPidiendo || (!forzar && _agEstado && Date.now() - _agEstadoAt < 5 * 60000)) return _agEstado;
+  _agPidiendo = true;
+  try {
+    const j = await _agFetch({ accion: 'estado' });
+    _agEstado = j.locales || {}; _agEstadoAt = Date.now();
+    try { waBandejaRenderHead(); } catch (_) {}
+  } catch (_) { if (!_agEstado) { _agEstado = {}; _agEstadoAt = Date.now(); } }
+  _agPidiendo = false;
+  return _agEstado;
+}
+function _wabAgendarBtn(c) {
+  if (!_agEstado || Date.now() - _agEstadoAt > 5 * 60000) agendaEstado();
+  if (!_agEstado || _agEstado[c.local_id] !== 'autorizada') return '';
+  if (!puedeOperarLocal(c.local_id) || !permVe('crm.wa_responder', c.local_id)) return '';
+  return `<button type="button" class="wab-sug-btn wab-ag-btn" onclick="waAgendar()" title="Guardarlo con nombre en la agenda del celular de ${escHtml(_wabLocalNom(c.local_id))}: el WhatsApp del celular lo va a mostrar con ese nombre">📇 Agendar</button>`;
+}
+function waAgendar() {
+  if (_vcFrena() || !wabSel) return;
+  const local = wabSel.local_id, celular = wabSel.celular;
+  const c = _wabConvSel() || {};
+  const f = document.createElement('div');
+  f.className = 'wab-sug-fondo';
+  f.setAttribute('data-adorno-superior', '1');
+  f.innerHTML = `<div class="wab-sug-caja" role="dialog" aria-modal="true" aria-label="Agendar el contacto">
+    <div class="wab-sug-cab"><b>📇 Agendar en el celular de ${escHtml(_wabLocalNom(local))}</b><button type="button" class="wab-sug-x" data-x title="Cerrar" aria-label="Cerrar">✕</button></div>
+    <div class="wab-sug-cuerpo">
+      <div class="wab-sug-sec"><div class="wab-sug-tit"><i>1</i>¿Con qué nombre lo agendamos?</div>
+        <input type="text" data-no-upper maxlength="80" class="wab-ag-in" placeholder="Ej.: Martín Pérez" value="${escHtml(String(c.nombre || '').trim())}">
+        <p class="wab-sug-ayuda">Número: <b>${escHtml(_wabFmtCel(celular))}</b>. Queda en la agenda del celular de ${escHtml(_wabLocalNom(local))} y, en uno o dos minutos, el WhatsApp de ese celular lo muestra con este nombre. Los otros locales no lo ven. Si el número ya estaba agendado en el celular, no se cambia.</p>
+      </div>
+    </div>
+    <div class="wab-sug-pie"><button type="button" class="wab-sug-b" data-x>Cancelar</button><button type="button" class="wab-sug-b ok" data-ok>Agendar</button></div>
+  </div>`;
+  document.body.appendChild(f);
+  const inp = f.querySelector('input'), ok = f.querySelector('[data-ok]');
+  const tecla = e => { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); } else if (e.key === 'Enter' && e.target === inp) { e.preventDefault(); ok.click(); } };
+  const cerrar = () => { document.removeEventListener('keydown', tecla, true); f.remove(); };
+  document.addEventListener('keydown', tecla, true);
+  f.querySelectorAll('[data-x]').forEach(b => { b.onclick = cerrar; });
+  ok.onclick = async () => {
+    const nombre = inp.value.replace(/\s+/g, ' ').trim();
+    if (nombre.length < 2) { toast('✏️ Escribí el nombre'); inp.focus(); return; }
+    ok.disabled = true; ok.textContent = 'Agendando…';
+    try {
+      if (!(await _wabRegistra('crm.wa_responder', local, { celular, que: 'agendar el contacto' }, 'charla:' + celular))) { ok.disabled = false; ok.textContent = 'Agendar'; return; }
+      const j = await _agFetch({ accion: 'agendar', local_id: local, celular, nombre });
+      cerrar();
+      toast(j.hecho === 'creado' ? `📇 ${j.nombre} quedó agendado en el celular de ${_wabLocalNom(local)}`
+        : j.hecho === 'renombrado' ? `📇 Listo: ahora figura como ${j.nombre}`
+        : `📇 Ese número ya estaba agendado en el celular como ${j.nombre}`);
+    } catch (e) { ok.disabled = false; ok.textContent = 'Agendar'; toast('❌ ' + e.message); }
+  };
+  setTimeout(() => { inp.focus(); inp.select(); }, 50);
+}
+// Admin › Bot WhatsApp: cada local autoriza UNA vez su cuenta de Google (la que usa el celular del local). Se abre la página
+// de Google; hay que entrar con la cuenta del local y TILDAR el permiso de contactos (viene destildado). La función
+// rechaza cualquier otra cuenta y vuelve al CRM con ?agenda=ok|falla.
+async function agendaAdminPintar() {
+  const el = document.getElementById('agenda-estado');
+  if (!el) return;
+  const est = await agendaEstado(true) || {};
+  const T = { autorizada: ['✅ Autorizada', '#16a34a'], vencida: ['⚠️ El permiso venció: hay que autorizar de nuevo', '#b45309'], sin_autorizar: ['Sin autorizar', '#92400e'] };
+  const ls = Object.keys(est).sort();
+  el.innerHTML = ls.length ? ls.map(l => {
+    const t = T[est[l]] || T.sin_autorizar;
+    return `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px;padding:8px 14px;margin-top:6px;border:1px solid var(--border);border-radius:999px">
+      <strong>${escHtml(_wabLocalNom(l))}</strong><span style="color:${t[1]};flex:1">${t[0]}</span>
+      <button type="button" onclick="agendaAutorizar('${escHtml(l)}')" style="padding:6px 16px;border:0;border-radius:999px;background:var(--accent,#0e6b55);color:#fff;font-size:12.5px;font-weight:600;cursor:pointer">${est[l] === 'autorizada' ? 'Volver a autorizar' : 'Autorizar'}</button></div>`;
+  }).join('') : `<div style="font-size:12.5px;color:var(--muted);margin-top:6px">No se pudo leer el estado.</div>`;
+}
+async function agendaAutorizar(local) {
+  try {
+    const j = await _agFetch({ accion: 'iniciar', local_id: local });
+    location.href = j.url;
+  } catch (e) { toast('❌ ' + e.message); }
+}
+function agendaRetorno() {
+  const q = new URLSearchParams(location.search);
+  const r = q.get('agenda'); if (!r) return;
+  const local = q.get('local') || '', motivo = q.get('motivo') || '';
+  history.replaceState(null, '', location.pathname);
+  if (!session || !session.isAdmin) return;
+  try { switchTab('admin'); setAdminView('bot'); } catch (_) {}
+  if (r === 'ok') toast(`📇 La agenda de ${_wabLocalNom(local)} quedó autorizada`);
+  else _errAviso(`❌ No se autorizó la agenda${local ? ' de ' + _wabLocalNom(local) : ''}: ${motivo || 'no se completó el permiso'}.`);
+}
+if (/[?&]agenda=/.test(location.search)) setTimeout(agendaRetorno, 1500);
 function _wabBurbujas() {
   const vis0 = wabMsgs.filter(x => !(x.direccion === 'out' && (x.bot_estado === 'sugerido' || x.bot_estado === 'descartado')) && !(x.bot_estado === 'error' && !x.texto));
   // (6-nov-2026, JP: "cuando mandan la reacción aparece 'reacción' pero no te muestra qué te mandan") las reacciones
@@ -11236,7 +11358,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v175-descuento';
+const CRM_VERSION = 'crm-adorno-v176-agendar';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -11384,7 +11506,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=103"></script>
+<script src="manual.js?v=104"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
