@@ -1149,6 +1149,34 @@ html.dark .sup-caja { background: #1e2434; }
 .num-card .num-btn { margin-top: 10px; width: 100%; }
 .num-explica { font-size: 14px; margin-bottom: 12px; line-height: 1.45; }
 .num-nota { font-size: 12px; color: var(--text-muted, #6b7280); margin: 8px 0 14px; line-height: 1.4; }
+/* (3-dic-2026) ⭐ Puntos: formularios «Secciones de color», todo en pastilla */
+.pts-form { border: 1px solid var(--border); border-radius: 18px; overflow: hidden; background: white; margin-bottom: 16px; }
+.pts-barra { background: var(--accent); color: white; padding: 11px 18px; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.pts-parte { background: #e0f2fe; border-radius: 16px; padding: 12px 14px; margin: 10px; color: #0f172a; }
+.pts-parte-t { font-weight: 700; font-size: 13px; color: #0f172a; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.pts-n { width: 22px; height: 22px; border-radius: 50%; background: #0369a1; color: white; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.pts-fila { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: flex-end; }
+.pts-campo { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: #0f172a; }
+.pts-campo small { font-weight: 400; color: #334155; }
+.pts-in, input[type="text"].pts-in { border: 1.5px solid #7dd3fc; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 13px; color: #0f172a; background: white; min-width: 0; width: 150px; box-sizing: border-box; text-transform: none; }
+.pts-in.corto { width: 96px; }
+.pts-in.largo, input[type="text"].pts-in.largo { width: 260px; max-width: 100%; }
+.pts-btn { border: 0; border-radius: 999px; padding: 8px 18px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; background: var(--accent); color: white; }
+.pts-btn.sec { background: white; color: #0f172a; border: 1.5px solid var(--border); }
+.pts-btn.rojo { background: #b91c1c; }
+.pts-btn:disabled { opacity: .45; cursor: not-allowed; }
+.pts-chip { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid #7dd3fc; background: white; border-radius: 999px; padding: 6px 13px; font-size: 13px; font-weight: 600; color: #0f172a; cursor: pointer; }
+.pts-chip input { accent-color: #0369a1; margin: 0; }
+.pts-llave { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,.18); border-radius: 999px; padding: 5px 13px; font-size: 13px; cursor: pointer; }
+.pts-cajas { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 10px; }
+.pts-caja { flex: 1 1 110px; background: #e0f2fe; border-radius: 16px; padding: 10px 12px; text-align: center; color: #0f172a; }
+.pts-caja b { display: block; font-size: 20px; }
+.pts-caja span { font-size: 11.5px; color: #334155; }
+.pts-mas { color: #166534; font-weight: 700; } .pts-menos { color: #b91c1c; font-weight: 700; }
+.pts-tabla { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.pts-tabla th, .pts-tabla td { padding: 6px 9px; text-align: left; border-bottom: 1px solid var(--border); }
+.pts-tabla td.num, .pts-tabla th.num { text-align: right; }
+.pts-nota { font-size: 12.5px; color: #334155; line-height: 1.5; }
 .admin-vtab-btn { padding: 7px 16px; border-radius: 18px; border: 1.5px solid var(--border); background: white; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; transition: all 0.15s; }
 .admin-vtab-btn.active { border-color: var(--accent); background: var(--accent); color: white; }
 
@@ -2205,6 +2233,10 @@ html.dark .wab-vacio { background: #111b21; }
         <button class="admin-vtab-btn" data-view="chats" onclick="setAdminView('chats')">💬 Chats</button>
         <button class="admin-vtab-btn" data-view="numeros" onclick="setAdminView('numeros')">📱 Números</button>
         <button class="admin-vtab-btn" data-view="correo" onclick="setAdminView('correo')">✉️ Correo</button>
+        <button class="admin-vtab-btn" data-view="puntos" onclick="setAdminView('puntos')">⭐ Puntos</button>
+      </div>
+      <div id="admin-view-puntos" class="hidden">
+        <div id="puntos-view"><div class="loading"><span class="spinner"></span> Cargando...</div></div>
       </div>
       <div id="admin-view-correo" class="hidden">
         <div id="correo-admin"><div class="loading"><span class="spinner"></span> Cargando...</div></div>
@@ -3489,7 +3521,7 @@ function _puedeNuevo() { return !!session && !(session.isAdmin && MODO_SIMPLE_EM
 // (15-nov-2026) Panel Admin: cada vista con su función del Hub (para un dueño con vista, Clau, se esconden las de sus apartados
 // ocultos; si no le queda ninguna, tampoco se ve la pestaña). Para JP y sin el Hub: todas.
 const ADMIN_VISTA_FUNC = { resumen: ['crm.admin'], metricas: ['crm.admin'], clientes: ['crm.clientes_ver'], cumple: ['crm.clientes_ver'],
-  bot: ['crm.wa_bot'], chats: ['crm.chats_analizar', 'crm.informe_generar'], numeros: ['crm.wa_numeros'], correo: ['crm.admin'] };
+  bot: ['crm.wa_bot'], chats: ['crm.chats_analizar', 'crm.informe_generar'], numeros: ['crm.wa_numeros'], correo: ['crm.admin'], puntos: ['crm.admin'] };
 function _adminVistas() {
   if (!session || !session.isAdmin) return [];
   return Object.keys(ADMIN_VISTA_FUNC).filter(v => ADMIN_VISTA_FUNC[v].some(f => permVe(f)));
@@ -8544,6 +8576,8 @@ function setAdminView(v) {
   document.getElementById('admin-view-chats').classList.toggle('hidden', v !== 'chats');
   document.getElementById('admin-view-numeros').classList.toggle('hidden', v !== 'numeros');
   document.getElementById('admin-view-correo').classList.toggle('hidden', v !== 'correo');
+  document.getElementById('admin-view-puntos').classList.toggle('hidden', v !== 'puntos');
+  if (v === 'puntos') loadPuntosAdmin();
   if (v === 'correo') corAdminCargar();
   if (v === 'chats') loadChatsAdmin();
   if (v === 'numeros') loadNumerosAdmin();
@@ -9350,7 +9384,11 @@ async function openClienteDetail(globalid) {
     let comprasWeb = [];
     try { comprasWeb = await _rpcBot('crm_cliente_compras_web', { p_globalid: c.globalid }) || []; } catch (_) { comprasWeb = []; }
 
-    clienteDetailCache = { c, compras, pedidosCrm, waAnalisis, comprasWeb };
+    // (3-dic-2026) ⭐ Puntos de la clienta: saldo y movimientos
+    let puntos = null;
+    try { puntos = await ptsCargarFicha(c.globalid); } catch (_) { puntos = null; }
+
+    clienteDetailCache = { c, compras, pedidosCrm, waAnalisis, comprasWeb, puntos };
     renderClienteDetail();
   } catch(e) {
     content.innerHTML = `<div class="empty" style="padding:60px"><div class="icon">❌</div><p>Error: ${escHtml(_errTxt(e))}</p></div>`;
@@ -9470,6 +9508,7 @@ function renderClienteDetail() {
       ${webOk.length ? `<div class="cliente-info-row"><span class="label">🌐 Tienda web</span><span>${webOk.length} compra${webOk.length === 1 ? '' : 's'} · ${fmtCurrency(webOk.reduce((s, w) => s + Number(w.total || 0), 0))} · última ${formatDate(webOk[0].fecha).split(' ')[0]}</span></div>` : ''}
       ${c.observaciones ? `<div class="cliente-info-row"><span class="label">📝 Obs.</span><span>${escHtml(c.observaciones)}</span></div>` : ''}
       ${renderWaSabemos(waAnalisis)}
+      ${ptsFichaSeccion()}
 
       <div class="cliente-section-title">Historial (${timeline.length} eventos — ${compras.length} compras + ${pedidosCrm.length} pedidos CRM${comprasWeb.length ? ' + ' + comprasWeb.length + ' web' : ''})</div>
       ${timeline.length === 0 ? '<div class="timeline-empty">Sin actividad registrada</div>' :
@@ -10000,6 +10039,228 @@ async function _refreshPedidosLogCache() {
     });
     window._pedidosLogCache = rows || [];
   } catch(e) { console.warn('log cache:', e); window._pedidosLogCache = []; }
+}
+
+// ═══════════════════════════════════════════════════════
+//  (3-dic-2026) ⭐ PUNTOS de las clientas
+//  Reglas de JP: 5 % de cada compra en puntos, se usan a los 7 días, vencen al año, días de puntos dobles o
+//  triples, regalo de cumpleaños, solo los locales, desde el 1-ene-2027, ajuste a mano solo admin.
+//  Base: crm_puntos_config (una fila), crm_puntos_promos, crm_puntos_mov y las funciones crm_puntos_*.
+//  El POS es el que suma y canjea (el canje va como descuento en la factura); acá se mira y se configura.
+// ═══════════════════════════════════════════════════════
+const PTS_TIPO = { compra: '🛒 Compra', cumple: '🎂 Cumpleaños', ajuste: '✍️ Ajuste a mano', canje: '🎁 Canje', devolucion: '↩️ Devolución', anulacion: '🚫 Anulación', vence: '⌛ Vencimiento' };
+const PTS_LOCALES = { alcorta: 'Alcorta', unicenter: 'Unicenter', libertador: 'Atelier Libertador', oficina: 'Oficina' };
+let ptsAdmin = null;
+function ptsNum(n) { return Number(n || 0).toLocaleString('es-AR'); }
+function ptsFecha(d) { if (!d) return '—'; const p = String(d).slice(0, 10).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : '—'; }
+function ptsHoy() { return new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10); }
+function ptsSigno(n) { n = Number(n || 0); return `<span class="${n >= 0 ? 'pts-mas' : 'pts-menos'}">${n > 0 ? '+' : ''}${ptsNum(n)}</span>`; }
+function ptsDetalle(m) {
+  const partes = [];
+  if (m.tipo === 'compra' && Number(m.multiplicador) > 1) partes.push('puntos ×' + Number(m.multiplicador));
+  if (m.motivo) partes.push(m.motivo);
+  if (m.comprobante_id && m.comprobante_id > 0) partes.push('comprobante ' + m.comprobante_id);
+  return partes.map(escHtml).join(' · ');
+}
+async function ptsPatch(tabla, filtro, body, metodo) {
+  await _ensureFreshToken();
+  const h = supaHeaders(); h['Prefer'] = 'return=representation';
+  const r = await fetch(`${SUPA_URL}/rest/v1/${tabla}${filtro ? '?' + filtro : ''}`, { method: metodo || 'PATCH', headers: h, body: body ? JSON.stringify(body) : undefined });
+  const t = await r.text();
+  if (!r.ok) throw new Error((t.match(/"message":"([^"]+)"/) || [])[1] || `HTTP ${r.status}`);
+  let j = null; try { j = JSON.parse(t); } catch (_) {}
+  if (metodo !== 'DELETE' && Array.isArray(j) && !j.length) throw new Error('No se guardó: esta cuenta no tiene permiso de administrador.');
+  return j;
+}
+
+// ── Admin › ⭐ Puntos ──
+async function loadPuntosAdmin() {
+  const el = document.getElementById('puntos-view');
+  if (!el) return;
+  if (!ptsAdmin) el.innerHTML = '<div class="loading"><span class="spinner"></span> Cargando...</div>';
+  try {
+    const [cfg, promos, movs] = await Promise.all([
+      supaGet('crm_puntos_config', { select: '*', id: 'eq.1' }),
+      supaGet('crm_puntos_promos', { select: '*,clientes(nombre_completo)', order: 'desde.desc', limit: '200' }),
+      supaGet('crm_puntos_mov', { select: 'id,creado_at,tipo,puntos,local,motivo,multiplicador,comprobante_id,disponible_desde,vence,creado_por,clientes(nombre_completo)', es_prueba: 'eq.false', order: 'id.desc', limit: '200' }),
+    ]);
+    ptsAdmin = { cfg: cfg[0] || {}, promos, movs };
+    renderPuntosAdmin();
+  } catch (e) {
+    el.innerHTML = `<div class="card"><div class="card-body" style="color:#b91c1c">No se pudieron cargar los puntos: ${escHtml(_errTxt(e))}</div></div>`;
+  }
+}
+function renderPuntosAdmin() {
+  const el = document.getElementById('puntos-view');
+  if (!el || !ptsAdmin) return;
+  const c = ptsAdmin.cfg, hoy = ptsHoy();
+  const locs = c.locales || [];
+  const chipsLoc = (pref, marcados) => Object.keys(PTS_LOCALES).map(l =>
+    `<label class="pts-chip"><input type="checkbox" class="${pref}" value="${l}"${marcados.includes(l) ? ' checked' : ''}> ${PTS_LOCALES[l]}</label>`).join(' ');
+  const ejemplo = Math.floor(100000 * Number(c.pct_base || 0) / 100);
+  const reglas = `
+    <div class="pts-form">
+      <div class="pts-barra"><span>⭐ Reglas de los puntos</span>
+        <label class="pts-llave"><input type="checkbox" id="pts-activo"${c.activo ? ' checked' : ''}> ${c.activo ? 'Prendido' : 'Apagado: no suma ni canjea'}</label></div>
+      <div class="pts-parte"><div class="pts-parte-t"><span class="pts-n">1</span> Cuánto se gana</div>
+        <div class="pts-fila">
+          <label class="pts-campo">Porcentaje de la compra<input class="pts-in corto" id="pts-pct" type="number" min="0" max="100" step="0.5" value="${Number(c.pct_base || 0)}"></label>
+          <span class="pts-nota">Cada punto vale $ 1. Hoy una compra de $ 100.000 suma <b>${ptsNum(ejemplo)} puntos</b>. No suma lo que se paga con vale o gift card.</span>
+        </div></div>
+      <div class="pts-parte"><div class="pts-parte-t"><span class="pts-n">2</span> Cuándo se pueden usar y cuándo vencen</div>
+        <div class="pts-fila">
+          <label class="pts-campo">Días de espera para usarlos<input class="pts-in corto" id="pts-espera" type="number" min="0" step="1" value="${Number(c.dias_espera || 0)}"></label>
+          <label class="pts-campo">Vencen a los (días)<input class="pts-in corto" id="pts-vence" type="number" min="1" step="1" value="${Number(c.dias_vence || 365)}"></label>
+          <label class="pts-campo">Cuentan las compras desde<input class="pts-in" id="pts-desde" type="date" value="${escHtml(c.desde_fecha || '')}"></label>
+        </div></div>
+      <div class="pts-parte"><div class="pts-parte-t"><span class="pts-n">3</span> Locales que participan</div>
+        <div class="pts-fila">${chipsLoc('pts-loc', locs)}</div>
+        <div class="pts-nota" style="margin-top:6px">La tienda web no suma puntos.</div></div>
+      <div class="pts-parte"><div class="pts-parte-t"><span class="pts-n">4</span> Regalo de cumpleaños</div>
+        <div class="pts-fila">
+          <label class="pts-campo">Puntos de regalo <small>(0 = sin regalo)</small><input class="pts-in corto" id="pts-cumple" type="number" min="0" step="100" value="${Number(c.puntos_cumple || 0)}"></label>
+          <label class="pts-campo">El regalo dura (días)<input class="pts-in corto" id="pts-cumple-dias" type="number" min="1" step="1" value="${Number(c.cumple_dias_vence || 30)}"></label>
+        </div></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 14px 14px">
+        <span class="pts-nota">${c.actualizado_at ? 'Último cambio: ' + formatDate(c.actualizado_at) + (c.actualizado_por ? ' · ' + escHtml(c.actualizado_por) : '') : ''}</span>
+        <button class="pts-btn" id="pts-guardar" onclick="ptsGuardarReglas()">Guardar las reglas</button>
+      </div>
+    </div>`;
+  const estadoPromo = p => !p.activo ? 'Apagado' : (p.hasta < hoy ? 'Terminó' : (p.desde > hoy ? 'Programado' : 'Vigente hoy'));
+  const promos = `
+    <div class="pts-form">
+      <div class="pts-barra"><span>✨ Puntos dobles o triples</span></div>
+      <div class="pts-parte"><div class="pts-parte-t"><span class="pts-n">1</span> Nuevo momento</div>
+        <div class="pts-fila">
+          <label class="pts-campo">Nombre<input class="pts-in largo" id="ptp-nombre" type="text" data-no-upper placeholder="Cumpleaños de la empresa" maxlength="80"></label>
+          <label class="pts-campo">Los puntos se multiplican por<select class="pts-in" id="ptp-mult"><option value="2">× 2 (dobles)</option><option value="3">× 3 (triples)</option><option value="1.5">× 1,5</option><option value="4">× 4</option></select></label>
+          <label class="pts-campo">Desde<input class="pts-in" id="ptp-desde" type="date" value="${hoy}"></label>
+          <label class="pts-campo">Hasta<input class="pts-in" id="ptp-hasta" type="date" value="${hoy}"></label>
+        </div></div>
+      <div class="pts-parte"><div class="pts-parte-t"><span class="pts-n">2</span> Para quién</div>
+        <div class="pts-fila">${chipsLoc('ptp-loc', [])}</div>
+        <div class="pts-nota" style="margin:6px 0 10px">Sin tildar ninguno vale en todos los locales que participan.</div>
+        <div class="pts-fila">
+          <label class="pts-campo">Solo para una clienta <small>(DNI o CUIT; vacío = todas)</small><input class="pts-in" id="ptp-doc" type="text" inputmode="numeric" placeholder="Documento" maxlength="13"></label>
+          <button class="pts-btn" id="ptp-crear" onclick="ptsCrearPromo()">Agregar</button>
+        </div></div>
+      <div style="padding:0 14px 14px;overflow-x:auto">
+        ${ptsAdmin.promos.length ? `<table class="pts-tabla"><thead><tr><th>Nombre</th><th class="num">Multiplica</th><th>Desde</th><th>Hasta</th><th>Locales</th><th>Clienta</th><th>Estado</th><th></th></tr></thead><tbody>${ptsAdmin.promos.map(p => `<tr>
+          <td>${escHtml(p.nombre)}</td><td class="num">× ${String(Number(p.multiplicador)).replace('.', ',')}</td>
+          <td data-orden="${escHtml(p.desde)}">${ptsFecha(p.desde)}</td><td data-orden="${escHtml(p.hasta)}">${ptsFecha(p.hasta)}</td>
+          <td>${p.locales && p.locales.length ? p.locales.map(l => PTS_LOCALES[l] || l).join(', ') : 'Todos'}</td>
+          <td>${p.cliente_globalid ? escHtml((p.clientes && p.clientes.nombre_completo) || p.cliente_globalid) : 'Todas'}</td>
+          <td>${estadoPromo(p)}</td>
+          <td style="white-space:nowrap"><button class="pts-btn sec" onclick="ptsPromoActivo(${Number(p.id)}, ${p.activo ? 'false' : 'true'})">${p.activo ? 'Apagar' : 'Prender'}</button></td></tr>`).join('')}</tbody></table>`
+          : '<div class="pts-nota">Todavía no hay ningún momento cargado. Si dos coinciden el mismo día, vale el que más multiplica.</div>'}
+      </div>
+    </div>`;
+  const movs = `
+    <div class="pts-form">
+      <div class="pts-barra"><span>📒 Últimos movimientos</span><span style="font-weight:400;font-size:12px">los ${ptsAdmin.movs.length} más nuevos</span></div>
+      <div style="padding:12px 14px;overflow-x:auto">
+        ${ptsAdmin.movs.length ? `<table class="pts-tabla"><thead><tr><th>Fecha</th><th>Clienta</th><th>Qué</th><th class="num">Puntos</th><th>Local</th><th>Se usan desde</th><th>Vencen</th><th>Detalle</th><th>Quién</th></tr></thead><tbody>${ptsAdmin.movs.map(m => `<tr>
+          <td data-orden="${escHtml(m.creado_at)}">${formatDate(m.creado_at)}</td><td>${escHtml((m.clientes && m.clientes.nombre_completo) || '—')}</td>
+          <td>${PTS_TIPO[m.tipo] || escHtml(m.tipo)}</td><td class="num" data-orden="${Number(m.puntos)}">${ptsSigno(m.puntos)}</td>
+          <td>${escHtml(PTS_LOCALES[m.local] || m.local || '—')}</td><td>${ptsFecha(m.disponible_desde)}</td><td>${ptsFecha(m.vence)}</td>
+          <td>${ptsDetalle(m)}</td><td>${escHtml(m.creado_por || '')}</td></tr>`).join('')}</tbody></table>`
+          : '<div class="pts-nota">Todavía no hay movimientos. Van a aparecer cuando el punto de venta empiece a sumar puntos.</div>'}
+      </div>
+    </div>`;
+  el.innerHTML = reglas + promos + movs;
+}
+async function ptsGuardarReglas() {
+  const v = id => document.getElementById(id);
+  const locales = [...document.querySelectorAll('.pts-loc:checked')].map(x => x.value);
+  const pct = Number(v('pts-pct').value), espera = parseInt(v('pts-espera').value, 10), vence = parseInt(v('pts-vence').value, 10);
+  const cumple = parseInt(v('pts-cumple').value, 10), cumpleDias = parseInt(v('pts-cumple-dias').value, 10), desde = v('pts-desde').value;
+  if (!(pct >= 0 && pct <= 100)) return _errAviso('⚠️ El porcentaje tiene que estar entre 0 y 100');
+  if (!(espera >= 0)) return _errAviso('⚠️ Falta la cantidad de días de espera');
+  if (!(vence >= 1)) return _errAviso('⚠️ Falta a los cuántos días vencen');
+  if (vence <= espera) return _errAviso('⚠️ Los puntos tienen que vencer después de la espera para usarlos');
+  if (!desde) return _errAviso('⚠️ Falta la fecha desde la que cuentan las compras');
+  if (!locales.length) return _errAviso('⚠️ Tildá por lo menos un local');
+  if (!(cumple >= 0) || !(cumpleDias >= 1)) return _errAviso('⚠️ Revisá los datos del regalo de cumpleaños');
+  const b = v('pts-guardar'); b.disabled = true;
+  try {
+    await ptsPatch('crm_puntos_config', 'id=eq.1', { activo: v('pts-activo').checked, pct_base: pct, dias_espera: espera, dias_vence: vence, desde_fecha: desde,
+      locales, puntos_cumple: cumple, cumple_dias_vence: cumpleDias, actualizado_at: new Date().toISOString(), actualizado_por: session.email || '' });
+    toast('✅ Reglas de puntos guardadas');
+    await loadPuntosAdmin();
+  } catch (e) { _errAviso('❌ ' + _errTxt(e)); b.disabled = false; }
+}
+async function ptsCrearPromo() {
+  const v = id => document.getElementById(id);
+  const nombre = v('ptp-nombre').value.trim(), desde = v('ptp-desde').value, hasta = v('ptp-hasta').value;
+  const locales = [...document.querySelectorAll('.ptp-loc:checked')].map(x => x.value);
+  const doc = v('ptp-doc').value.replace(/\D/g, '');
+  if (nombre.length < 3) return _errAviso('⚠️ Falta el nombre del momento');
+  if (!desde || !hasta) return _errAviso('⚠️ Faltan las fechas');
+  if (hasta < desde) return _errAviso('⚠️ La fecha «hasta» no puede ser anterior a «desde»');
+  const b = v('ptp-crear'); b.disabled = true;
+  try {
+    let globalid = null;
+    if (doc) {
+      const cl = await supaGet('clientes', { select: 'globalid,nombre_completo', or: `(dni.eq.${doc},cuit.eq.${doc})`, limit: '2' });
+      if (!cl.length) throw new Error('No hay ninguna clienta con ese documento.');
+      if (cl.length > 1) throw new Error('Hay más de una ficha con ese documento: unificalas antes.');
+      globalid = cl[0].globalid;
+    }
+    await ptsPatch('crm_puntos_promos', '', { nombre, multiplicador: Number(v('ptp-mult').value), desde, hasta,
+      locales: locales.length ? locales : null, cliente_globalid: globalid, creado_por: session.email || '' }, 'POST');
+    toast('✅ Momento agregado');
+    await loadPuntosAdmin();
+  } catch (e) { _errAviso('❌ ' + _errTxt(e)); b.disabled = false; }
+}
+async function ptsPromoActivo(id, activo) {
+  try { await ptsPatch('crm_puntos_promos', 'id=eq.' + Number(id), { activo: !!activo }); await loadPuntosAdmin(); }
+  catch (e) { _errAviso('❌ ' + _errTxt(e)); }
+}
+
+// ── Puntos en la ficha de la clienta ──
+async function ptsCargarFicha(globalid) {
+  const [s, movs] = await Promise.all([
+    _rpcBot('crm_puntos_saldo', { p_globalid: globalid }),
+    supaGet('crm_puntos_mov', { select: 'id,creado_at,tipo,puntos,local,motivo,multiplicador,comprobante_id,disponible_desde,vence,creado_por', cliente_globalid: 'eq.' + globalid, es_prueba: 'eq.false', order: 'id.desc', limit: '200' }),
+  ]);
+  return { s: (Array.isArray(s) ? s[0] : s) || {}, movs: movs || [] };
+}
+function ptsFichaSeccion() {
+  const p = clienteDetailCache && clienteDetailCache.puntos;
+  if (!p) return '';
+  const s = p.s || {}, c = clienteDetailCache.c;
+  const ajuste = session && session.isAdmin ? `
+      <div class="pts-parte" id="pts-ajuste" style="margin:8px 0;display:none"><div class="pts-parte-t">✍️ Ajustar puntos a mano</div>
+        <div class="pts-fila">
+          <label class="pts-campo">Puntos <small>(con menos adelante para quitar)</small><input class="pts-in corto" id="pts-aj-n" type="number" step="1" placeholder="500"></label>
+          <label class="pts-campo">Motivo<input class="pts-in largo" id="pts-aj-m" type="text" data-no-upper maxlength="200" placeholder="Por qué se ajusta"></label>
+          <button class="pts-btn" id="pts-aj-ok" onclick="ptsAjustar('${escHtml(c.globalid)}')">Guardar el ajuste</button>
+        </div></div>` : '';
+  return `
+      <div class="cliente-section-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px">⭐ Puntos
+        ${session && session.isAdmin ? `<button class="pts-btn sec" style="padding:4px 13px;font-size:12px" onclick="const a=document.getElementById('pts-ajuste');a.style.display=a.style.display==='none'?'block':'none'">Ajustar</button>` : ''}</div>
+      <div class="pts-cajas">
+        <div class="pts-caja"><b>${ptsNum(s.disponible)}</b><span>Para usar hoy${Number(s.disponible) ? ' · ' + fmtCurrency(Number(s.disponible) * Number(s.valor_punto || 1)) : ''}</span></div>
+        <div class="pts-caja"><b>${ptsNum(s.por_liberar)}</b><span>Todavía en espera</span></div>
+        <div class="pts-caja"><b>${s.proximo_vence ? ptsFecha(s.proximo_vence) : '—'}</b><span>${s.proximo_vence ? 'Vencen ' + ptsNum(s.proximo_vence_puntos) + ' puntos' : 'Próximo vencimiento'}</span></div>
+      </div>${ajuste}
+      ${p.movs.length ? `<div style="overflow-x:auto;margin-bottom:10px"><table class="pts-tabla"><thead><tr><th>Fecha</th><th>Qué</th><th class="num">Puntos</th><th>Local</th><th>Se usan desde</th><th>Vencen</th><th>Detalle</th></tr></thead><tbody>${p.movs.map(m => `<tr>
+          <td data-orden="${escHtml(m.creado_at)}">${formatDate(m.creado_at).split(' ')[0]}</td><td>${PTS_TIPO[m.tipo] || escHtml(m.tipo)}</td>
+          <td class="num" data-orden="${Number(m.puntos)}">${ptsSigno(m.puntos)}</td><td>${escHtml(PTS_LOCALES[m.local] || m.local || '—')}</td>
+          <td>${ptsFecha(m.disponible_desde)}</td><td>${ptsFecha(m.vence)}</td><td>${ptsDetalle(m)}</td></tr>`).join('')}</tbody></table></div>`
+        : '<div class="timeline-empty" style="margin-bottom:10px">Todavía no tiene movimientos de puntos</div>'}`;
+}
+async function ptsAjustar(globalid) {
+  const n = parseInt(document.getElementById('pts-aj-n').value, 10), motivo = document.getElementById('pts-aj-m').value.trim();
+  if (!n) return _errAviso('⚠️ Falta la cantidad de puntos (con menos adelante para quitar)');
+  if (motivo.length < 3) return _errAviso('⚠️ Falta el motivo del ajuste');
+  const b = document.getElementById('pts-aj-ok'); b.disabled = true;
+  try {
+    await _rpcBot('crm_puntos_ajustar', { p_globalid: globalid, p_puntos: n, p_motivo: motivo });
+    toast(n > 0 ? `✅ Se sumaron ${ptsNum(n)} puntos` : `✅ Se quitaron ${ptsNum(-n)} puntos`);
+    clienteDetailCache.puntos = await ptsCargarFicha(globalid);
+    renderClienteDetail();
+  } catch (e) { _errAviso('❌ ' + _errTxt(e)); b.disabled = false; }
 }
 
 function renderAdmin() {
@@ -10865,7 +11126,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v173-clodi-gente-de-adentro';
+const CRM_VERSION = 'crm-adorno-v174-puntos';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -11013,7 +11274,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=101"></script>
+<script src="manual.js?v=102"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
