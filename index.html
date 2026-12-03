@@ -4163,6 +4163,7 @@ const BOT_REGLAS_FIJAS = [
   'Cuando preguntan por un producto lo busca en la web y pasa el link (ahí está el precio, las medidas y las fotos). Si preguntan las medidas, el tamaño, el material o el color, los lee de la página del producto y los contesta (nunca el precio). Si hay muchos modelos, pasa 2 o 3 y suma el link del buscador de la web para ver el resto ("el resto de los modelos los ves acá"). Solo manda links que existen en el catálogo de la web (o que ya le pasó en la misma charla); si escribe otro, la respuesta no sale.',
   'Si la clienta manda una foto de un producto, la compara con las fotos de la web y le pasa el link; si hay dos muy parecidos, le pasa los dos. Si la foto no es un producto (un comprobante, una captura), la pasa al local.',
   'Pide los datos con mucho tacto: solo cuando la clienta quiere comprar, encargar o reservar algo nuevo, una sola vez, al final y con una excusa a favor de ella; primero nombre y apellido, y el DNI como opcional. Nunca si solo consulta, si ya tiene pedido, si cancela, si pide una persona, por una factura ni en una queja (si ya los tenemos, no los pide). Nunca pide datos sensibles ni dice que ya quedó dada de alta: eso lo confirma una vendedora desde Alertas.',
+  'No les contesta a sistemas automáticos, bots de otras empresas ni gente de adentro (la Oficina, el depósito, otro local): no les escribe nada y pasa la charla al local una sola vez. Los celulares del equipo (de RRHH) quedan solos en Números sin Clodi. Si el mensaje es para alguien del equipo por su nombre («Hola Adrián!», «recién hablamos por teléfono»), no resuelve el tema: le dice que se lo pasa a esa persona y el aviso le llega a ella.',
 ];
 async function loadBotTextos() {
   const el = document.getElementById('bot-textos');
@@ -4356,16 +4357,19 @@ async function loadBotExcluidos() {
   const el = document.getElementById('bot-excluidos');
   if (!el) return;
   try {
-    const rows = await supaGet('wa_bot_excluidos', { select: 'id,celular,local_id,nombre', order: 'nombre' });
+    const rows = await supaGet('wa_bot_excluidos', { select: 'id,celular,local_id,nombre,creado_por', order: 'nombre' });
     const pill = 'padding:8px 14px;border:1px solid var(--border);border-radius:999px;font-size:13px;background:var(--surface,#fff)';
     const lista = (rows || []).length ? rows.map(r => `<div style="display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--border)">
         <span style="flex:1;min-width:0;font-size:13px"><strong>${escHtml(r.nombre || 'Sin nombre')}</strong> · ${escHtml(_fmtCel10(r.celular))}
           <span style="font-size:12px;color:var(--muted)">· ${r.local_id ? escHtml((LOCALES[r.local_id] && LOCALES[r.local_id].nombre) || r.local_id) : 'todos los locales'}</span></span>
-        ${_act('bad', `quitarBotExcluido(${Number(r.id)})`, 'Sacarlo de la lista (Clodi le vuelve a contestar)', ICO.cruz)}</div>`).join('')
+        ${r.creado_por === 'RRHH (automático)'
+          // (2-dic-2026) las chicas del equipo se cargan solas desde RRHH (crm_wa_excluidos_rrhh): sin ✕, porque volverían solas
+          ? '<span style="font-size:12px;color:var(--muted)" title="Se carga sola con el celular de su ficha de RRHH y sale sola cuando se da de baja">desde RRHH</span>'
+          : _act('bad', `quitarBotExcluido(${Number(r.id)})`, 'Sacarlo de la lista (Clodi le vuelve a contestar)', ICO.cruz)}</div>`).join('')
       : '<div style="font-size:13px;color:var(--muted)">Todavía no hay ninguno.</div>';
     el.innerHTML = `<div style="font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.5">A estos números Clodi no les
         contesta ni deja sugerencia: el depósito, proveedores, las chicas del equipo, los otros locales. Los mensajes llegan
-        igual a la bandeja y al celular del local.</div>${lista}
+        igual a la bandeja y al celular del local. Las chicas del equipo se cargan solas desde RRHH, con el celular de su ficha.</div>${lista}
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px">
         <input type="text" id="bot-excl-nombre" data-no-upper placeholder="Quién es (ej: Iván, depósito)" style="${pill};flex:1 1 160px;min-width:0">
         <input type="tel" id="bot-excl-cel" data-no-upper placeholder="Celular (ej: 11 6247-6803)" style="${pill};flex:1 1 150px;min-width:0">
@@ -10861,7 +10865,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v172-sena-solo-lo-nuevo';
+const CRM_VERSION = 'crm-adorno-v173-clodi-gente-de-adentro';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -11009,7 +11013,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=100"></script>
+<script src="manual.js?v=101"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
