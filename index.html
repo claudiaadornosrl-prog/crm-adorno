@@ -1130,6 +1130,14 @@ html.dark .sup-caja { background: #1e2434; }
 .timeline-detail-loading { font-size: 12px; color: var(--muted); padding: 6px 0; }
 .detail-line { display: grid; grid-template-columns: 80px 1fr auto 90px; gap: 10px; padding: 6px 0; border-bottom: 1px solid #f0f0f5; font-size: 12px; align-items: center; }
 .detail-line:last-child { border-bottom: none; }
+.detail-quien { display: flex; gap: 8px; flex-wrap: wrap; padding: 2px 0 8px; }
+.detail-quien span { background: #ede9fe; color: #2e1065; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 600; }
+.detail-quien span b { font-weight: 800; }
+.detail-quien span.caja { background: #ccfbf1; color: #134e4a; }
+.detail-quien span.nada { background: #e5e7eb; color: #374151; }
+html.dark .detail-quien span { background: #4c1d95; color: #ede9fe; }
+html.dark .detail-quien span.caja { background: #115e59; color: #ccfbf1; }
+html.dark .detail-quien span.nada { background: #374151; color: #e5e7eb; }
 .detail-sku { font-family: monospace; font-weight: 700; color: var(--accent); font-size: 11px; }
 .detail-desc { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .detail-cant { text-align: center; font-weight: 600; color: var(--muted); }
@@ -9807,7 +9815,11 @@ async function openClienteDetail(globalid) {
     let descuento = null;
     try { descuento = await dtoCargarFicha(c.globalid); } catch (_) { descuento = null; }
 
-    clienteDetailCache = { c, compras, pedidosCrm, waAnalisis, comprasWeb, puntos, descuento };
+    // (4-dic-2026) Ventas del POS de esta clienta, con quién la atendió y quién cobró
+    let comprasPos = [];
+    try { comprasPos = await _rpcBot('crm_cliente_compras_pos', { p_globalid: c.globalid }) || []; } catch (_) { comprasPos = []; }
+
+    clienteDetailCache = { c, compras, pedidosCrm, waAnalisis, comprasWeb, puntos, descuento, comprasPos };
     renderClienteDetail();
   } catch(e) {
     content.innerHTML = `<div class="empty" style="padding:60px"><div class="icon">❌</div><p>Error: ${escHtml(_errTxt(e))}</p></div>`;
@@ -9947,6 +9959,15 @@ function renderClienteDetail() {
     desc: `${p.local_id || ''} · ${escHtml(p.motivo || '')} · vendedora ${escHtml(p.vendedora || '—')}${p.notas ? ' · ' + escHtml(p.notas) : ''}`,
     monto: p.compra_id ? p.factura_monto : null,
   }));
+  const comprasPos = clienteDetailCache.comprasPos || [];
+  comprasPos.forEach(p => timeline.push({
+    fecha: /^\d{4}-\d{2}-\d{2}$/.test(String(p.fecha || '')) ? p.fecha + 'T12:00:00' : p.fecha,   // fecha sola: al mediodía, para que no se corra un día
+    tipo: 'compra',
+    posId: p.id,
+    title: `${p.tipo === 'NC' ? 'Nota de crédito' : p.es_sena ? 'Seña' : 'Factura'} ${escHtml(p.letra || '')} ${String(p.punto_venta || '').padStart(4, '0')}-${String(p.numero || '').padStart(8, '0')} · POS`,
+    desc: `${escHtml(p.local || '')} · atendió ${escHtml(p.vendedor || '—')} · caja ${escHtml(p.caja || '—')} · ${(p.items || []).length} ítems${p.a_nombre ? ' · facturada a ' + escHtml(p.a_nombre) : ''}`,
+    monto: p.total,
+  }));
   comprasWeb.forEach(w => timeline.push({
     fecha: w.fecha,
     tipo: 'web',
@@ -10007,13 +10028,14 @@ function renderClienteDetail() {
         <div class="cfb-dto">${dtoFichaSeccion()}${_cfbDtoBarra()}</div>
         <div class="cfb-pts">${ptsFichaSeccion()}</div>
 
-      <div class="cliente-section-title">Historial (${timeline.length} eventos — ${compras.length} compras + ${pedidosCrm.length} pedidos CRM${comprasWeb.length ? ' + ' + comprasWeb.length + ' web' : ''})</div>
+      <div class="cliente-section-title">Historial (${timeline.length} eventos — ${compras.length + comprasPos.length} compras + ${pedidosCrm.length} pedidos CRM${comprasWeb.length ? ' + ' + comprasWeb.length + ' web' : ''})</div>
       ${timeline.length === 0 ? '<div class="timeline-empty">Sin actividad registrada</div>' :
         timeline.map(t => {
           const isCompra = t.tipo === 'compra';
           const isWeb = t.tipo === 'web';
-          const compraIdAttr = isCompra ? `data-compra-id="${escHtml(t.compraId || '')}"` : (isWeb ? `data-web-nro="${Number(t.webNro)}"` : '');
-          const onclick = isCompra ? `onclick="toggleCompraDetail('${escHtml(t.compraId || '')}', event)"` : (isWeb ? `onclick="toggleWebDetail(${Number(t.webNro)}, event)"` : '');
+          const isPos = isCompra && t.posId != null;
+          const compraIdAttr = isPos ? `data-pos-id="${Number(t.posId)}"` : isCompra ? `data-compra-id="${escHtml(t.compraId || '')}"` : (isWeb ? `data-web-nro="${Number(t.webNro)}"` : '');
+          const onclick = isPos ? `onclick="togglePosDetail(${Number(t.posId)}, event)"` : isCompra ? `onclick="toggleCompraDetail('${escHtml(t.compraId || '')}', event)"` : (isWeb ? `onclick="toggleWebDetail(${Number(t.webNro)}, event)"` : '');
           return `<div class="timeline-item ${t.tipo}${t.cancelado ? ' cancelado' : ''}" ${compraIdAttr} ${onclick}>
             ${t.monto !== null && t.monto !== undefined ? `<span class="timeline-amount">${fmtCurrency(t.monto)}</span>` : ''}
             <div class="timeline-fecha">${formatDate(t.fecha).split(' ')[0]}</div>
@@ -10067,16 +10089,42 @@ async function toggleCompraDetail(compraId, ev) {
     }
   }
   const items = compraDetailCache[compraId];
+  const co = ((clienteDetailCache && clienteDetailCache.compras) || []).find(x => String(x.id) === String(compraId));
+  const quien = _detalleQuien(co && co.vendedora, null, 'no quedó guardada (sistema anterior)');
   if (!items.length) {
-    detailDiv.innerHTML = '<div class="timeline-detail-loading">Sin detalle disponible para esta factura</div>';
+    detailDiv.innerHTML = quien + '<div class="timeline-detail-loading">Sin detalle disponible para esta factura</div>';
     return;
   }
-  detailDiv.innerHTML = items.map(it => `<div class="detail-line">
+  detailDiv.innerHTML = quien + items.map(it => `<div class="detail-line">
     <span class="detail-sku">${escHtml(it.sku || '—')}</span>
     <span class="detail-desc" title="${escHtml(it.descripcion || '')}">${escHtml(it.descripcion || '—')}</span>
     <span class="detail-cant"><strong>${Number(it.cantidad || 0)}</strong> u</span>
     <span class="detail-monto">${fmtCurrency(it.monto_total)}</span>
   </div>`).join('');
+}
+
+// (4-dic-2026, JP) al abrir una venta del historial: quién la atendió (vendedor) y quién cobró (caja)
+function _detalleQuien(vendedor, caja, sinCaja) {
+  const v = String(vendedor || '').trim(), c = String(caja || '').trim();
+  return `<div class="detail-quien"><span${v ? '' : ' class="nada"'}>🧑‍💼 Vendedor: <b>${escHtml(v || 'sin dato')}</b></span>`
+    + `<span class="${c ? 'caja' : 'nada'}">🧾 Caja: <b>${escHtml(c || sinCaja || 'sin dato')}</b></span></div>`;
+}
+// Venta del POS: los renglones ya vienen con la ficha (crm_cliente_compras_pos)
+function togglePosDetail(id, ev) {
+  if (ev) ev.stopPropagation();
+  const item = document.querySelector(`.timeline-item[data-pos-id="${Number(id)}"]`);
+  if (!item) return;
+  const detailDiv = item.querySelector('.timeline-detail');
+  if (!item.classList.toggle('expanded') || !detailDiv) return;
+  const p = ((clienteDetailCache && clienteDetailCache.comprasPos) || []).find(x => Number(x.id) === Number(id));
+  const items = (p && p.items) || [];
+  detailDiv.innerHTML = _detalleQuien(p && p.vendedor, p && p.caja)
+    + (items.length ? items.map(it => `<div class="detail-line">
+    <span class="detail-sku">${escHtml(it.sku || '—')}</span>
+    <span class="detail-desc" title="${escHtml(it.desc || '')}">${escHtml(it.desc || '—')}</span>
+    <span class="detail-cant"><strong>${Number(it.cant || 0)}</strong> u</span>
+    <span class="detail-monto">${fmtCurrency(it.total)}</span>
+  </div>`).join('') : '<div class="timeline-detail-loading">Sin detalle de productos</div>');
 }
 
 // (30-oct-2026) Detalle de un pedido de la tienda online: los renglones ya vienen con la ficha (no hay que ir a buscarlos)
@@ -11730,7 +11778,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v185-cliente-vetado';
+const CRM_VERSION = 'crm-adorno-v186-vendedor-y-caja';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -11878,7 +11926,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=113"></script>
+<script src="manual.js?v=114"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
