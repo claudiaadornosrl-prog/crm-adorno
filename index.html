@@ -1209,7 +1209,7 @@ html.dark .detail-quien span.nada { background: #374151; color: #e5e7eb; }
 /* (v188, 4-dic-2026, JP) Admin en fichas: Bot WhatsApp, Chats, Números y Correo. Cada función una ficha; la explicación detrás de la «i» */
 .adm-sec { font-size: 12.5px; text-transform: uppercase; letter-spacing: .6px; font-weight: 800; color: var(--text); margin: 20px 2px 10px; }
 .adm-sec:first-child { margin-top: 0; }
-.adm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; align-items: start; margin-bottom: 4px; }
+.adm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; align-items: stretch; margin-bottom: 4px; }
 .adm-fi { background: var(--card); border-radius: 18px; overflow: hidden; border: 1.5px solid #cbd5e1; box-shadow: 0 6px 18px -10px rgba(15,23,42,.45); display: flex; flex-direction: column; min-width: 0; }
 .adm-fi.ancha { grid-column: span 2; }
 @media (max-width: 720px) { .adm-fi.ancha { grid-column: auto; } .adm-grid { grid-template-columns: 1fr; } }
@@ -1249,6 +1249,9 @@ html.dark .detail-quien span.nada { background: #374151; color: #e5e7eb; }
 .adm-reglas { font-size: 12.5px; line-height: 1.5; color: var(--text); }
 .adm-reglas div { background: var(--bg); border-radius: 12px; padding: 7px 11px; margin-bottom: 6px; }
 .adm-fi .ana-item:last-child { border-bottom: 0; }
+.adm-fi-cuerpo { flex: 1; }
+.adm-lista { max-height: 132px; overflow-y: auto; padding-right: 6px; scrollbar-width: thin; }
+.adm-lista.alta { max-height: 420px; }
 .adm-fi .cor-adm-grid { margin-bottom: 8px; }
 .cli-tj-top.cum-hoy { background: #be185d; }
 .cli-tj-top.cum-semana { background: #b45309; }
@@ -4537,14 +4540,14 @@ async function loadBotCorrecciones() {
     const ids = cor.map(r => r.responde_a).filter(Boolean);
     const entr = {};
     if (ids.length) (await supaGet('wa_mensajes', { select: 'id,texto', id: 'in.(' + ids.join(',') + ')' }) || []).forEach(x => { entr[x.id] = x.texto; });
-    el.innerHTML = cor.map(r => `<div style="border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:12px;${r.no_ejemplo ? 'opacity:.5' : ''}">
+    el.innerHTML = `<div class="adm-lista">` + cor.map(r => `<div style="border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:12px;${r.no_ejemplo ? 'opacity:.5' : ''}">
         <div><strong>Clienta:</strong> ${escHtml(entr[r.responde_a] || '—')}</div>
         <div style="color:#6d28d9;margin-top:2px"><strong>El bot propuso:</strong> ${escHtml(r.texto_bot)}</div>
         <div style="color:#065f46;margin-top:2px"><strong>Se mandó:</strong> ${escHtml(r.texto)}</div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px">
           <span style="color:var(--muted)">${escHtml((LOCALES[r.local_id] && LOCALES[r.local_id].nombre) || r.local_id || '')} · ${escHtml(String(r.enviado_por || '').replace(/@.*$/, ''))} · ${escHtml(formatDate(r.estado_at))}${r.no_ejemplo ? ' · <em>no se usa</em>' : ''}</span>
           ${r.no_ejemplo ? _act('ok', `botEjemplo(${r.id}, true)`, 'Volver a usarla como ejemplo', ICO.check) : _act('bad', `botEjemplo(${r.id}, false)`, 'No usar esta corrección como ejemplo', ICO.cruz)}
-        </div></div>`).join('');
+        </div></div>`).join('') + `</div>`;
   } catch(e) { el.innerHTML = `<div class="wa-reply-nota">No se pudieron cargar las correcciones: ${escHtml(_errTxt(e))}</div>`; }
 }
 async function botEjemplo(id, usar) {
@@ -4595,7 +4598,7 @@ async function loadBotExcluidos() {
           ? '<span style="font-size:12px;color:var(--muted)" title="Se carga sola con el celular de su ficha de RRHH y sale sola cuando se da de baja">desde RRHH</span>'
           : _act('bad', `quitarBotExcluido(${Number(r.id)})`, 'Sacarlo de la lista (Clodi le vuelve a contestar)', ICO.cruz)}</div>`).join('')
       : '<div style="font-size:13px;color:var(--muted)">Todavía no hay ninguno.</div>';
-    el.innerHTML = `${lista}
+    el.innerHTML = `<div class="adm-lbl">${(rows || []).length} números</div><div class="adm-lista">${lista}</div>
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px">
         <input type="text" id="bot-excl-nombre" data-no-upper placeholder="Quién es (ej: Iván, depósito)" style="${pill};flex:1 1 160px;min-width:0">
         <input type="tel" id="bot-excl-cel" data-no-upper placeholder="Celular (ej: 11 6247-6803)" style="${pill};flex:1 1 150px;min-width:0">
@@ -8967,7 +8970,7 @@ async function loadChatsAdmin() {
     const conversaciones = _admFicha({
       ancha: true, ico: '🗂', tit: 'Conversaciones analizadas', sub: `las ${ana.length} últimas`,
       ayuda: 'Cada renglón es una charla analizada: tocándola se abre el detalle (qué le gusta, productos, fechas, preguntas sin responder). Las de los números del local se analizan solas cuando la charla queda quieta 6 horas.',
-      cuerpo: `<div style="margin:-12px -14px -14px">${lista}</div>`,
+      cuerpo: `<div class="adm-lista alta" style="margin:-12px -14px -14px;padding-right:0">${lista}</div>`,
     });
     el.innerHTML = `<div class="adm-grid">${subir}${informe}${conversaciones}</div>`;
   } catch (e) {
@@ -11865,7 +11868,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v189-etiqueta-decoradora';
+const CRM_VERSION = 'crm-adorno-v190-fichas-sin-huecos';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12013,7 +12016,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=117"></script>
+<script src="manual.js?v=118"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
