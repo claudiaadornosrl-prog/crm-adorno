@@ -9087,6 +9087,7 @@ function setAdminView(v) {
     loadClientes(((document.getElementById('clientes-search') || {}).value || '').trim());
   }
   if (v === 'cumple') {
+    cumpleFiltro = 'con';   // (v193) cada vez que se entra, arranca en los que compraron
     loadCumpleanos();
   }
 }
@@ -9105,7 +9106,7 @@ function fmtCurrency(n) {
 //  Vista Cumpleaños (admin)
 // ═══════════════════════════════════════════════════════
 // (v191, 4-dic-2026, JP) filtro de cumpleaños según si compró o no en el último año (clientes.compras_360)
-let cumpleCache = [], cumpleFiltro = 'todos';
+let cumpleCache = [], cumpleFiltro = 'con';   // (v193, JP) arranca en los que compraron; ya no hay «Todos»
 function setCumpleFiltro(f) { cumpleFiltro = f; renderCumpleanos(cumpleCache); }
 async function loadCumpleanos() {
   const list = document.getElementById('cumple-list');
@@ -9172,11 +9173,11 @@ function renderCumpleanos(clientes) {
   const nCon = conDias.filter(c => Number(c.compras_360 || 0) > 0).length;
   const pastilla = (f, txt, n) => `<button type="button" class="adm-btn${cumpleFiltro === f ? '' : ' sec'}" style="${cumpleFiltro === f ? 'background:#4c1d95' : ''}" onclick="setCumpleFiltro('${f}')">${txt} (${n.toLocaleString('es-AR')})</button>`;
   const filtros = hayDato ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px">
-    ${pastilla('todos', 'Todos', conDias.length)}${pastilla('con', '🛍️ Compraron en el último año', nCon)}${pastilla('sin', 'Sin compras en el último año', conDias.length - nCon)}</div>` : '';
-  const vis = !hayDato || cumpleFiltro === 'todos' ? conDias
+    ${pastilla('con', '🛍️ Compraron en el último año', nCon)}${pastilla('sin', 'Sin compras en el último año', conDias.length - nCon)}</div>` : '';
+  const vis = !hayDato ? conDias
     : conDias.filter(c => (Number(c.compras_360 || 0) > 0) === (cumpleFiltro === 'con'));
   if (!vis.length) {
-    list.innerHTML = filtros + `<div class="cumple-empty"><div class="icon">🎂</div><p>No hay cumpleaños con ese filtro en los próximos 60 días.</p></div>`;
+    list.innerHTML = filtros + `<div class="cumple-empty"><div class="icon">🎂</div><p>${cumpleFiltro === 'con' ? 'Nadie que haya comprado en el último año cumple en los próximos 60 días' : 'No hay cumpleaños de clientes sin compras en los próximos 60 días'}${adminLocalFilter !== 'todos' ? ' en ' + escHtml((LOCALES[adminLocalFilter] && LOCALES[adminLocalFilter].nombre) || adminLocalFilter) : ''}.</p></div>`;
     return;
   }
 
@@ -11895,7 +11896,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v192-filtro-por-local';
+const CRM_VERSION = 'crm-adorno-v193-cumples-solo-personas';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12043,7 +12044,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=120"></script>
+<script src="manual.js?v=121"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
