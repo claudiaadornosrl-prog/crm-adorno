@@ -9083,8 +9083,8 @@ function setAdminView(v) {
   if (v === 'numeros') loadNumerosAdmin();
   if (v === 'metricas') loadMetricas();
   if (v === 'bot') loadBotConfig();
-  if (v === 'clientes' && clientesCache.length === 0) {
-    loadClientes('');
+  if (v === 'clientes' && (clientesCache.length === 0 || _cliLocalCargado !== adminLocalFilter)) {
+    loadClientes(((document.getElementById('clientes-search') || {}).value || '').trim());
   }
   if (v === 'cumple') {
     loadCumpleanos();
@@ -9162,7 +9162,7 @@ function renderCumpleanos(clientes) {
   if (!conDias.length) {
     list.innerHTML = `<div class="cumple-empty">
       <div class="icon">🎂</div>
-      <p>No hay cumpleaños registrados en los próximos 60 días.</p>
+      <p>No hay cumpleaños registrados en los próximos 60 días${adminLocalFilter !== 'todos' ? ' para ' + escHtml((LOCALES[adminLocalFilter] && LOCALES[adminLocalFilter].nombre) || adminLocalFilter) : ''}.</p>
       <p style="font-size:11px;margin-top:8px">A medida que se cargue fecha de nacimiento en Dragonfish o en los pedidos, los cumpleaños van a aparecer acá.</p>
     </div>`;
     return;
@@ -9835,7 +9835,9 @@ setTimeout(() => {
   });
 }, 0);
 
+let _cliLocalCargado = 'todos';   // (v192) con qué local se cargó la lista de Clientes 360
 async function loadClientes(q) {
+  _cliLocalCargado = adminLocalFilter;
   const list = document.getElementById('clientes-list');
   list.innerHTML = '<div class="loading"><span class="spinner"></span> Cargando...</div>';
   try {
@@ -9846,10 +9848,11 @@ async function loadClientes(q) {
     };
     if (q) {
       // (25-nov-2026) buscar por texto va por crm_buscar_clientes (usa los índices; mismo resultado que el filtro de antes)
-      clientesCache = await _buscarClientes({ p_texto: q, p_tag: currentTagFilter || null, p_orden: 'total', p_limite: 100 });
+      clientesCache = await _buscarClientes({ p_texto: q, p_sucursal: adminLocalFilter !== 'todos' ? adminLocalFilter : null, p_tag: currentTagFilter || null, p_orden: 'total', p_limite: 100 });
     } else {
       if (!currentTagFilter) params['cantidad_compras'] = 'gt.0';
       if (currentTagFilter) params['tags'] = 'cs.{' + currentTagFilter + '}';
+      if (adminLocalFilter !== 'todos') params['sucursal_favorita'] = 'eq.' + adminLocalFilter;   // (v192) el local elegido arriba
       clientesCache = await supaGet('clientes', params);
     }
     _cliOrdenar(clientesCache);
@@ -11195,6 +11198,13 @@ function renderAdmin() {
 function setAdminLocal(lid) {
   adminLocalFilter = lid;
   renderAdmin();
+  _adminLocalRefrescar();
+}
+// (v192, 4-dic-2026, JP: «pongo Unicenter y me siguen mostrando todos») las pastillas Todos / Unicenter / Alcorta / Oficina
+// solo redibujaban el Resumen: Cumpleaños quedaba como estaba y Clientes 360 nunca filtraba por local.
+function _adminLocalRefrescar() {
+  if (adminView === 'cumple') { if (cumpleCache.length) renderCumpleanos(cumpleCache); else loadCumpleanos(); }
+  if (adminView === 'clientes') loadClientes(((document.getElementById('clientes-search') || {}).value || '').trim());
 }
 
 // ═══════════════════════════════════════════════════════
@@ -11885,7 +11895,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v191-cumples-filtro-compras';
+const CRM_VERSION = 'crm-adorno-v192-filtro-por-local';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12033,7 +12043,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=119"></script>
+<script src="manual.js?v=120"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
