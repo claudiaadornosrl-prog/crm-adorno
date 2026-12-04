@@ -1197,6 +1197,12 @@ html.dark .sup-caja { background: #1e2434; }
 .cliente-sucursal.alcorta { background: #fce7f3; color: #be185d; }
 .cliente-sucursal.oficina { background: #dcfce7; color: #166534; }
 /* (4-dic-2026, JP) lista en tarjetas (como Colaboradores) y ficha en dos columnas: «opción B» de la maqueta */
+.cli-ord { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; font-size: 12.5px; font-weight: 700; color: #1f2937; }
+.cli-ord button { border: 2px solid #4c1d95; background: #fff; color: #4c1d95; border-radius: 999px; padding: 5px 13px; font: inherit; font-weight: 700; cursor: pointer; }
+.cli-ord button.on { background: #4c1d95; color: #fff; }
+html.dark .cli-ord { color: #e5e7eb; }
+html.dark .cli-ord button { background: transparent; color: #ddd6fe; border-color: #a78bfa; }
+html.dark .cli-ord button.on { background: #7c3aed; color: #fff; border-color: #7c3aed; }
 .cli-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
 .cli-tj { background: var(--card); border-radius: 20px; overflow: hidden; border: 1.5px solid #d5dbe3; cursor: pointer; transition: transform .12s, box-shadow .12s; display: flex; flex-direction: column; }
 .cli-tj:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.12); }
@@ -9127,6 +9133,7 @@ function exportClientes() {
     'Email':             c.email || '',
     'Total comprado':    c.total_compras || 0,
     'Cantidad compras':  c.cantidad_compras || 0,
+    'Compras último año': c.compras_360 || 0,
     'Ticket promedio':   c.ticket_promedio || 0,
     'Sucursal favorita': c.sucursal_favorita || '',
     'Última compra':     formatDateOnlyForXLSX(c.ultima_compra_fecha),
@@ -9568,7 +9575,7 @@ function renderTagFilters() {
   const html = TAG_PRESETS.map(t =>
     `<span class="tag-chip ${tagClass(t)} ${currentTagFilter===t?'active':''}" data-tag="${escHtml(t)}" onclick="setTagFilter('${escHtml(t)}')">${escHtml(t)}</span>`
   ).join('');
-  row.innerHTML = (currentTagFilter ? `<span class="tag-chip" style="background:#f3f4f6;color:var(--muted)" onclick="setTagFilter('${escHtml(currentTagFilter)}')">✕ Quitar filtro</span>` : '') + html;
+  row.innerHTML = _cliOrdenPastillas('a') + (currentTagFilter ? `<span class="tag-chip" style="background:#f3f4f6;color:var(--muted)" onclick="setTagFilter('${escHtml(currentTagFilter)}')">✕ Quitar filtro</span>` : '') + html;
 }
 
 // ═══════════════════════════════════════════════════════
@@ -9584,8 +9591,8 @@ async function loadClientesVendedora(q) {
   list.innerHTML = '<div class="loading"><span class="spinner"></span> Cargando...</div>';
   try {
     const params = {
-      select: 'globalid,nombre_completo,celular,dni,cuit,email,total_compras,cantidad_compras,ticket_promedio,sucursal_favorita,ultima_compra_fecha,tags',
-      order: 'total_compras.desc.nullslast',
+      select: 'globalid,nombre_completo,celular,dni,cuit,email,total_compras,cantidad_compras,ticket_promedio,sucursal_favorita,ultima_compra_fecha,tags,compras_360',
+      order: _cliOrdenParam(),
       limit: '100',
     };
     // FILTRO CLAVE: solo clientes cuya sucursal_favorita = local de la vendedora
@@ -9602,11 +9609,30 @@ async function loadClientesVendedora(q) {
       if (currentTagFilterVendedora) params['tags'] = 'cs.{' + currentTagFilterVendedora + '}';
       clientesVendedoraCache = await supaGet('clientes', params);
     }
+    _cliOrdenar(clientesVendedoraCache);
     renderClientesVendedora();
     renderTagFiltersVendedora();
   } catch(e) {
     list.innerHTML = `<div class="empty"><div class="icon">❌</div><p>Error: ${escHtml(_errTxt(e))}</p></div>`;
   }
+}
+
+// (4-dic-2026, JP) orden de la lista: por importe o por cantidad de compras del último año (clientes.compras_360, lo recalcula crm_frecuentes_recalcular cada madrugada)
+let cliOrden = 'total';
+function _cliOrdenParam() { return cliOrden === 'cantidad' ? 'compras_360.desc,total_compras.desc.nullslast' : 'total_compras.desc.nullslast'; }
+function _cliOrdenar(lista) {
+  if (cliOrden !== 'cantidad' || !Array.isArray(lista)) return;
+  lista.sort((a, b) => (Number(b.compras_360) || 0) - (Number(a.compras_360) || 0) || (Number(b.total_compras) || 0) - (Number(a.total_compras) || 0));
+}
+function _cliOrdenPastillas(vista) {
+  const b = (o, txt) => `<button type="button" class="${cliOrden === o ? 'on' : ''}" onclick="setCliOrden('${o}','${vista}')">${txt}</button>`;
+  return `<span class="cli-ord">Ordenar por ${b('total', '💰 Importe')}${b('cantidad', '🛍️ Cantidad de compras')}</span>`;
+}
+function setCliOrden(o, vista) {
+  if (cliOrden === o) return;
+  cliOrden = o;
+  if (vista === 'v') { const i = document.getElementById('vendedora-clientes-search'); loadClientesVendedora(i ? i.value.trim() : ''); }
+  else { const i = document.getElementById('clientes-search'); loadClientes(i ? i.value.trim() : ''); }
 }
 
 // (4-dic-2026, JP) tarjeta de la lista de clientes: cabecera de color (violeta persona, verde azulado empresa), total y datos
@@ -9623,7 +9649,8 @@ function _cliTarjeta(c, conLocal) {
   return `<div class="cli-tj" onclick="openClienteDetail('${escHtml(c.globalid)}')">
       <div class="cli-tj-top${_cliEsEmpresa(c) ? ' emp' : ''}"><div class="cli-tj-ini">${escHtml(_cliIniciales(c))}</div><b>${escHtml(c.nombre_completo || 'Sin nombre')}</b></div>
       <div class="cli-tj-med"><div class="m">${fmtCurrency(c.total_compras)}</div><div class="s">total del año</div></div>
-      <div class="cli-tj-fila"><span>Compras</span><b>${c.cantidad_compras || 0}</b></div>
+      <div class="cli-tj-fila"><span>Compras del último año</span><b>${c.compras_360 || 0}</b></div>
+      <div class="cli-tj-fila"><span>Compras en total</span><b>${c.cantidad_compras || 0}</b></div>
       <div class="cli-tj-fila"><span>Última</span><b>${ult}</b></div>
       ${doc ? `<div class="cli-tj-fila"><span>${doc[0]}</span><b>${escHtml(doc[1])}</b></div>` : ''}
       ${c.celular ? `<div class="cli-tj-fila"><span>Celular</span><b>${escHtml(c.celular)}</b></div>` : ''}
@@ -9651,7 +9678,7 @@ function renderTagFiltersVendedora() {
   const html = TAG_PRESETS.map(t =>
     `<span class="tag-chip ${tagClass(t)} ${currentTagFilterVendedora===t?'active':''}" data-tag="${escHtml(t)}" onclick="setTagFilterVendedora('${escHtml(t)}')">${escHtml(t)}</span>`
   ).join('');
-  row.innerHTML = (currentTagFilterVendedora ? `<span class="tag-chip" style="background:#f3f4f6;color:var(--muted)" onclick="setTagFilterVendedora('${escHtml(currentTagFilterVendedora)}')">✕ Quitar filtro</span>` : '') + html;
+  row.innerHTML = _cliOrdenPastillas('v') + (currentTagFilterVendedora ? `<span class="tag-chip" style="background:#f3f4f6;color:var(--muted)" onclick="setTagFilterVendedora('${escHtml(currentTagFilterVendedora)}')">✕ Quitar filtro</span>` : '') + html;
 }
 
 function exportClientesVendedora() {
@@ -9664,6 +9691,7 @@ function exportClientesVendedora() {
     'Email':             c.email || '',
     'Total comprado':    c.total_compras || 0,
     'Cantidad compras':  c.cantidad_compras || 0,
+    'Compras último año': c.compras_360 || 0,
     'Ticket promedio':   c.ticket_promedio || 0,
     'Última compra':     c.ultima_compra_fecha ? new Date(c.ultima_compra_fecha).toLocaleDateString('es-AR') : '',
     'Tags':              (c.tags || []).join(', '),
@@ -9685,8 +9713,8 @@ async function loadClientes(q) {
   list.innerHTML = '<div class="loading"><span class="spinner"></span> Cargando...</div>';
   try {
     const params = {
-      select: 'globalid,nombre_completo,celular,dni,cuit,email,total_compras,cantidad_compras,ticket_promedio,sucursal_favorita,ultima_compra_fecha,tags',
-      order: 'total_compras.desc.nullslast',
+      select: 'globalid,nombre_completo,celular,dni,cuit,email,total_compras,cantidad_compras,ticket_promedio,sucursal_favorita,ultima_compra_fecha,tags,compras_360',
+      order: _cliOrdenParam(),
       limit: '100',
     };
     if (q) {
@@ -9697,6 +9725,7 @@ async function loadClientes(q) {
       if (currentTagFilter) params['tags'] = 'cs.{' + currentTagFilter + '}';
       clientesCache = await supaGet('clientes', params);
     }
+    _cliOrdenar(clientesCache);
     renderClientesList();
     renderTagFilters();
   } catch(e) {
@@ -11616,7 +11645,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v182-manual-salto-de-modulos';
+const CRM_VERSION = 'crm-adorno-v184-orden-y-frecuentes';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -11764,7 +11793,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=110"></script>
+<script src="manual.js?v=112"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
