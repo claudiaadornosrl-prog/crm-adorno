@@ -1542,6 +1542,8 @@ textarea.wab-nota-in { border-radius: 16px; resize: vertical; min-height: 70px; 
 .wab-it-nota { margin-top: 3px; font-size: 11px; color: #92400e; background: #fef3c7; border-radius: 999px; padding: 1px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: inline-block; }
 html.dark .wab-it-nota { color: #fcd34d; background: rgba(180, 83, 9, .28); }
 @media (max-width: 700px) { .wab-nota-btn { max-width: 110px; } }
+.wab-ag-i { margin-left: auto; border: 0; background: none; color: #5b21b6; font-size: 16px; line-height: 1; cursor: pointer; padding: 2px 6px; border-radius: 999px; }
+.wab-ag-i:hover { background: #ede9fe; }
 .wab-ag-btn { border-color: #86efac; color: #166534; }
 .wab-ag-btn:hover { background: #dcfce7; }
 html.dark .wab-ag-btn { color: #86efac; border-color: #16a34a; }
@@ -4979,43 +4981,119 @@ function _wabAgendarBtn(c) {
   if (!puedeOperarLocal(c.local_id) || !permVe('crm.wa_responder', c.local_id)) return '';
   return `<button type="button" class="wab-sug-btn wab-ag-btn" onclick="waAgendar()" title="Guardarlo con nombre en la agenda del celular de ${escHtml(_wabLocalNom(c.local_id))}: el WhatsApp del celular lo va a mostrar con ese nombre">📇 Agendar</button>`;
 }
+// (4-dic-2026, JP, v178) Agendar con DNI: si el DNI ya es una ficha, el nombre lo pone la ficha (y se le guarda este
+// WhatsApp solo si no tenía celular; si tenía otro, no se pisa y se avisa). Si no hay ficha, se pide el alta con el
+// WhatsApp de la charla, el DNI y el nombre y apellido escritos (función crm_wa_ficha_por_dni). Sin DNI: como antes.
+// También deja cargar la nota de la charla; las explicaciones van ocultas detrás de la ⓘ de cada parte (pedido de JP).
 function waAgendar() {
   if (_vcFrena() || !wabSel) return;
   const local = wabSel.local_id, celular = wabSel.celular;
   const c = _wabConvSel() || {};
+  const notaAntes = _wabNota({ local_id: local, celular });
   const f = document.createElement('div');
   f.className = 'wab-sug-fondo';
   f.setAttribute('data-adorno-superior', '1');
   f.innerHTML = `<div class="wab-sug-caja" role="dialog" aria-modal="true" aria-label="Agendar el contacto">
     <div class="wab-sug-cab"><b>📇 Agendar en el celular de ${escHtml(_wabLocalNom(local))}</b><button type="button" class="wab-sug-x" data-x title="Cerrar" aria-label="Cerrar">✕</button></div>
     <div class="wab-sug-cuerpo">
-      <div class="wab-sug-sec"><div class="wab-sug-tit"><i>1</i>¿Con qué nombre lo agendamos?</div>
-        <input type="text" data-no-upper maxlength="80" class="wab-ag-in" placeholder="Ej.: Martín Pérez" value="${escHtml(String(c.nombre || '').trim())}">
-        <p class="wab-sug-ayuda">Número: <b>${escHtml(_wabFmtCel(celular))}</b>. Queda en la agenda del celular de ${escHtml(_wabLocalNom(local))} y, en uno o dos minutos, el WhatsApp de ese celular lo muestra con este nombre. Los otros locales no lo ven. Si el número ya estaba agendado en el celular, no se cambia.</p>
+      <div class="wab-sug-sec"><div class="wab-sug-tit"><i>1</i>DNI (si te lo pasó)<button type="button" class="wab-ag-i" data-i title="Ver la explicación" aria-label="Ver la explicación">ⓘ</button></div>
+        <input type="text" data-dni data-no-upper inputmode="numeric" maxlength="10" class="wab-ag-in" placeholder="Ej.: 28123456">
+        <p class="wab-sug-ayuda" data-oc hidden>Con el DNI, si ya es cliente te trae el nombre de la ficha; si no, se da de alta con este WhatsApp. Sin DNI solo se agenda.</p>
+        <p class="wab-sug-ayuda" data-fi hidden></p>
+      </div>
+      <div class="wab-sug-sec"><div class="wab-sug-tit"><i>2</i>Nombre y apellido<button type="button" class="wab-ag-i" data-i title="Ver la explicación" aria-label="Ver la explicación">ⓘ</button></div>
+        <input type="text" data-nom data-no-upper maxlength="80" class="wab-ag-in" placeholder="Ej.: Martín Pérez" value="${escHtml(String(c.nombre || '').trim())}">
+        <p class="wab-sug-ayuda" data-oc hidden>Número: <b>${escHtml(_wabFmtCel(celular))}</b>. Queda en la agenda del celular de ${escHtml(_wabLocalNom(local))} y, en uno o dos minutos, el WhatsApp de ese celular lo muestra con este nombre. Los otros locales no lo ven.</p>
+      </div>
+      <div class="wab-sug-sec"><div class="wab-sug-tit"><i>3</i>Nota (si hace falta)<button type="button" class="wab-ag-i" data-i title="Ver la explicación" aria-label="Ver la explicación">ⓘ</button></div>
+        <textarea data-nota data-no-upper maxlength="300" rows="2" class="wab-ag-in wab-nota-in" placeholder="Ej.: mandarle la SMINI cuando entre">${escHtml(notaAntes)}</textarea>
+        <p class="wab-sug-ayuda" data-oc hidden>Lo que hay que recordar de esta persona va acá y no en el nombre. Queda en la charla, la ve todo ${escHtml(_wabLocalNom(local))} y la clienta no la ve. Es la misma nota del botón «📝 Nota».</p>
       </div>
     </div>
     <div class="wab-sug-pie"><button type="button" class="wab-sug-b" data-x>Cancelar</button><button type="button" class="wab-sug-b ok" data-ok>Agendar</button></div>
   </div>`;
   document.body.appendChild(f);
-  const inp = f.querySelector('input'), ok = f.querySelector('[data-ok]');
-  const tecla = e => { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); } else if (e.key === 'Enter' && e.target === inp) { e.preventDefault(); ok.click(); } };
-  const cerrar = () => { document.removeEventListener('keydown', tecla, true); f.remove(); };
+  const inp = f.querySelector('[data-nom]'), dniIn = f.querySelector('[data-dni]'), fi = f.querySelector('[data-fi]'), ok = f.querySelector('[data-ok]');
+  const notaIn = f.querySelector('[data-nota]'), nomAntes = inp.value;
+  f.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => { const p = b.closest('.wab-sug-sec').querySelector('[data-oc]'); if (p) p.hidden = !p.hidden; }; });
+  const dice = (t, html) => { if (html) fi.innerHTML = t; else fi.textContent = t; fi.hidden = !t; };
+  let ficha = null, fichaDni = '', reloj = null, pedido = null;
+  const dniVal = () => dniIn.value.replace(/\D/g, '');
+  const soltar = () => { if (inp.readOnly) { inp.readOnly = false; inp.style.opacity = ''; inp.value = nomAntes; } };
+  const consultar = async () => {
+    const d = dniVal();
+    if (d.length < 7 || d.length > 8) { ficha = null; fichaDni = ''; soltar(); dice(d ? 'El DNI tiene 7 u 8 números.' : ''); return null; }
+    if (fichaDni === d && ficha) return ficha;
+    dice('Buscando la ficha…');
+    try {
+      const j = await _rpcBot('crm_wa_ficha_por_dni', { p_local: local, p_celular: celular, p_dni: d });
+      if (dniVal() !== d) return null;   // cambió el DNI mientras buscaba
+      ficha = j || {}; fichaDni = d;
+      const nomFicha = [ficha.nombre, ficha.apellido].filter(Boolean).join(' ');
+      if (ficha.existe && ficha.nombre && ficha.apellido) {
+        inp.value = nomFicha; inp.readOnly = true; inp.style.opacity = '.75';
+        dice(`✅ Ya es cliente: <b>${escHtml(nomFicha)}</b>. Se agenda con el nombre de la ficha.`
+          + (ficha.celular_distinto ? ' <b>⚠️ La ficha tiene cargado otro celular: no se cambia.</b>' : (ficha.celular_ficha ? '' : ' Se le guarda este WhatsApp en la ficha.')), true);
+      } else if (ficha.existe) {
+        soltar();
+        dice('✅ Hay una ficha con ese DNI, pero sin el nombre completo: se agenda con el que escribas abajo.'
+          + (ficha.celular_distinto ? ' <b>⚠️ La ficha tiene cargado otro celular: no se cambia.</b>' : (ficha.celular_ficha ? '' : ' Se le guarda este WhatsApp en la ficha.')), true);
+      } else {
+        soltar();
+        dice('🆕 No está en el sistema: se da de alta con este WhatsApp, el DNI y el <b>nombre y apellido</b> que escribas abajo.', true);
+      }
+      return ficha;
+    } catch (e) { ficha = null; fichaDni = ''; soltar(); dice('❌ ' + e.message); return null; }
+  };
+  dniIn.addEventListener('input', () => { clearTimeout(reloj); ficha = null; fichaDni = ''; reloj = setTimeout(() => { pedido = consultar(); }, 450); });
+  const tecla = e => { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); } else if (e.key === 'Enter' && !e.shiftKey && (e.target === inp || e.target === dniIn || e.target === notaIn)) { e.preventDefault(); ok.click(); } };
+  const cerrar = () => { clearTimeout(reloj); document.removeEventListener('keydown', tecla, true); f.remove(); };
   document.addEventListener('keydown', tecla, true);
   f.querySelectorAll('[data-x]').forEach(b => { b.onclick = cerrar; });
   ok.onclick = async () => {
-    const nombre = inp.value.replace(/\s+/g, ' ').trim();
-    if (nombre.length < 2) { toast('✏️ Escribí el nombre'); inp.focus(); return; }
+    const libre = () => { ok.disabled = false; ok.textContent = 'Agendar'; };
+    const d = dniVal();
+    if (d && (d.length < 7 || d.length > 8)) { toast('✏️ El DNI tiene 7 u 8 números (o dejalo vacío)'); dniIn.focus(); return; }
     ok.disabled = true; ok.textContent = 'Agendando…';
     try {
-      if (!(await _wabRegistra('crm.wa_responder', local, { celular, que: 'agendar el contacto' }, 'charla:' + celular))) { ok.disabled = false; ok.textContent = 'Agendar'; return; }
-      const j = await _agFetch({ accion: 'agendar', local_id: local, celular, nombre });
+      let fic = null;
+      if (d) {
+        clearTimeout(reloj);
+        fic = await consultar();
+        if (!fic) { libre(); return; }
+      }
+      const nombre = inp.value.replace(/\s+/g, ' ').trim();
+      if (nombre.length < 2) { toast('✏️ Escribí el nombre'); libre(); inp.focus(); return; }
+      const partes = nombre.split(' ');
+      const alta = !!fic && !fic.existe;
+      if (alta && partes.length < 2) { toast('✏️ Para darlo de alta hacen falta nombre y apellido'); libre(); inp.focus(); return; }
+      if (!(await _wabRegistra('crm.wa_responder', local, { celular, que: 'agendar el contacto' }, 'charla:' + celular))) { libre(); return; }
+      let extra = '';
+      if (fic) {
+        const r = await _rpcBot('crm_wa_ficha_por_dni', { p_local: local, p_celular: celular, p_dni: d,
+          p_nombre: alta ? partes.slice(0, -1).join(' ') : null, p_apellido: alta ? partes[partes.length - 1] : null, p_confirmar: true }) || {};
+        extra = r.alta ? ' · se pidió el alta de la ficha' : r.celular_guardado ? ' · se guardó este WhatsApp en la ficha' : r.celular_distinto ? ' · ⚠️ la ficha tiene otro celular: no se cambió' : '';
+      }
+      const body = { accion: 'agendar', local_id: local, celular, nombre };
+      if (fic && fic.existe && fic.globalid) body.globalid = fic.globalid;
+      const j = await _agFetch(body);
+      const nota = notaIn.value.replace(/\s+/g, ' ').trim();
+      if (nota !== notaAntes) {
+        try {
+          await _rpcBot('crm_wa_nota_guardar', { p_local: local, p_celular: celular, p_nota: nota });
+          const k = _wabKey(local, celular);
+          if (nota) wabNotas[k] = nota; else delete wabNotas[k];
+          try { waBandejaRenderHead(); waBandejaRenderLista(); } catch (_) {}
+          extra += nota ? ' · 📝 nota guardada' : ' · 📝 nota sacada';
+        } catch (e) { extra += ' · ❌ la nota no se guardó: ' + e.message; }
+      }
       cerrar();
-      toast(j.hecho === 'creado' ? `📇 ${j.nombre} quedó agendado en el celular de ${_wabLocalNom(local)}`
-        : j.hecho === 'renombrado' ? `📇 Listo: ahora figura como ${j.nombre}`
-        : `📇 Ese número ya estaba agendado en el celular como ${j.nombre}`);
-    } catch (e) { ok.disabled = false; ok.textContent = 'Agendar'; toast('❌ ' + e.message); }
+      toast((j.hecho === 'creado' ? `📇 ${j.nombre} quedó agendado en el celular de ${_wabLocalNom(local)}`
+        : (j.hecho === 'renombrado' || j.hecho === 'corregido') ? `📇 Listo: ahora figura como ${j.nombre}`
+        : `📇 Ese número ya estaba agendado en el celular como ${j.nombre}`) + extra);
+    } catch (e) { libre(); toast('❌ ' + e.message); }
   };
-  setTimeout(() => { inp.focus(); inp.select(); }, 50);
+  setTimeout(() => { dniIn.focus(); }, 50);
 }
 // Admin › Bot WhatsApp: cada local autoriza UNA vez su cuenta de Google (la que usa el celular del local). Se abre la página
 // de Google; hay que entrar con la cuenta del local y TILDAR el permiso de contactos (viene destildado). La función
@@ -11428,7 +11506,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v177-nota-de-la-charla';
+const CRM_VERSION = 'crm-adorno-v178-agendar-con-dni';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -11576,7 +11654,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=105"></script>
+<script src="manual.js?v=106"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
