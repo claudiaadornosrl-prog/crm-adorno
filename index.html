@@ -1209,6 +1209,39 @@ html.dark .detail-quien span.nada { background: #374151; color: #e5e7eb; }
 /* (v188, 4-dic-2026, JP) Admin en fichas: Bot WhatsApp, Chats, Números y Correo. Cada función una ficha; la explicación detrás de la «i» */
 .adm-sec { font-size: 12.5px; text-transform: uppercase; letter-spacing: .6px; font-weight: 800; color: var(--text); margin: 20px 2px 10px; }
 .adm-sec:first-child { margin-top: 0; }
+/* ── Competencia entre locales (Admin › Resumen) ── */
+#comp-box { margin: 0 0 18px; }
+.comp-tit { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 10px; }
+.comp-tit b { font-size: 16px; }
+.comp-tit .comp-corte { margin-left: auto; font-size: 12.5px; font-weight: 700; color: #1e293b; }
+.comp-nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.comp-nav button { border: 2px solid #4c1d95; background: #fff; color: #4c1d95; border-radius: 999px; padding: 7px 16px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.comp-nav button.on { background: #4c1d95; color: #fff; }
+.comp-h { font-size: 12.5px; text-transform: uppercase; letter-spacing: .08em; color: #1e293b; font-weight: 700; margin: 18px 0 9px; }
+.comp-fi.lider { border: 3px solid #f59e0b; }
+.comp-top-alcorta { background: #be185d !important; } .comp-top-unicenter { background: #1d4ed8 !important; } .comp-top-libertador { background: #0f766e !important; }
+.comp-puesto { width: 32px; height: 32px; border-radius: 50%; background: #fff; color: #0f172a; font-weight: 800; font-size: 15px; display: flex; align-items: center; justify-content: center; flex: none; }
+.comp-chip-oro { background: #fde047 !important; color: #422006 !important; }
+.comp-total { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.comp-total b { font-size: 38px; line-height: 1; } .comp-total span { font-size: 13px; color: #334155; font-weight: 700; }
+.comp-rubro { margin-bottom: 11px; }
+.comp-rubro .l1 { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+.comp-rubro .l2 { font-size: 12px; color: #334155; margin-top: 4px; }
+.comp-barra { height: 12px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+.comp-barra i { display: block; height: 100%; border-radius: 999px; }
+.comp-b1 { background: #7c3aed; } .comp-b2 { background: #ea580c; } .comp-b3 { background: #ca8a04; }
+.comp-premio { display: flex; gap: 12px; align-items: flex-start; }
+.comp-premio .ico { font-size: 26px; line-height: 1; }
+.comp-premio b { display: block; font-size: 14px; } .comp-premio span { font-size: 12.5px; color: #334155; line-height: 1.45; }
+.comp-tabla { width: 100%; border-collapse: collapse; font-size: 13px; }
+.comp-tabla th { text-align: left; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: #fff; background: #334155; padding: 8px 10px; }
+.comp-tabla td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; }
+.comp-tabla .num { text-align: right; }
+.comp-tabla tr.gana td { background: #fef9c3; font-weight: 700; }
+.comp-tabla tr.fuera td { color: #64748b; }
+.comp-regla { font-size: 13px; line-height: 1.55; margin: 0 0 0 18px; padding: 0; }
+.comp-regla li { margin-bottom: 6px; }
+.comp-nota { font-size: 12.5px; color: #334155; margin: 8px 0 0; }
 .adm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; align-items: stretch; margin-bottom: 4px; }
 .adm-fi { background: var(--card); border-radius: 18px; overflow: hidden; border: 1.5px solid #cbd5e1; box-shadow: 0 6px 18px -10px rgba(15,23,42,.45); display: flex; flex-direction: column; min-width: 0; }
 .adm-fi.ancha { grid-column: span 2; }
@@ -2436,6 +2469,7 @@ html.dark .wab-vacio { background: #111b21; }
         <div id="met-tablas"><div class="loading"><span class="spinner"></span> Cargando...</div></div>
       </div>
       <div id="admin-view-resumen">
+        <div id="comp-box"></div>
         <div class="stats-grid" id="admin-stats"></div>
         <div id="admin-list"><div class="loading"><span class="spinner"></span> Cargando...</div></div>
       </div>
@@ -4309,6 +4343,118 @@ function admAyuda(b) { b.classList.toggle('on'); const a = b.closest('.adm-fi').
 function admMas(b) { const o = b.nextElementSibling; if (!o) return; const ab = o.classList.toggle('on'); b.textContent = (ab ? '－ ' : '＋ ') + b.dataset.t; }
 function _admMas(t, html, abierto) {
   return `<button type="button" class="adm-mas" data-t="${escHtml(t)}" onclick="admMas(this)">${abierto ? '－' : '＋'} ${escHtml(t)}</button><div class="adm-oculto${abierto ? ' on' : ''}">${html}</div>`;
+}
+// ── Competencia entre locales (JP, 4-dic-2026): tablero en Admin › Resumen. Solo lectura: crm_competencia(anio, semestre) ──
+// Semestre: 50 clientes agendados + 30 reseñas (cantidad) + 20 reseñas (estrellas). Anual: 50 venta + 25 vuelven + 25 satisfacción.
+const compCache = {};
+let compVista = null;      // 's1' | 's2' | 'anual' | 'reglas'
+let compLocalVend = null;  // local del que se ven las vendedoras
+function _compHoy() { return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }); }
+function _compAnio() { return Math.max(2027, +_compHoy().slice(0, 4)); }   // la competencia arranca el 1-ene-2027
+function _compN(n, d) { return (n == null || isNaN(n)) ? '—' : Number(n).toLocaleString('es-AR', { minimumFractionDigits: d == null ? 1 : d, maximumFractionDigits: d == null ? 1 : d }); }
+function _compMil(n) { return (n == null || isNaN(n)) ? '—' : Math.round(Number(n)).toLocaleString('es-AR'); }
+function _compF(iso) { return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : ''; }
+function _compSigno(n) { return n == null ? '—' : (n > 0 ? '+' : '') + _compN(n) + ' %'; }
+function _compRubro(tit, pts, max, cls, det) {
+  const p = Math.max(0, Math.min(100, 100 * (pts || 0) / max));
+  return `<div class="comp-rubro"><div class="l1"><span>${tit}</span><span>${pts == null ? 'No compite' : _compN(pts) + ' de ' + max}</span></div>
+    <div class="comp-barra"><i class="${cls}" style="width:${p}%"></i></div><div class="l2">${det}</div></div>`;
+}
+function _compFicha(l, puesto, lider, cuerpo, chip) {
+  return `<div class="adm-fi comp-fi${lider ? ' lider' : ''}"><div class="adm-fi-top comp-top-${escHtml(l.id)}"><span class="comp-puesto">${puesto}</span><b>${escHtml(l.nombre)}</b>${lider ? '<span class="adm-chip comp-chip-oro">Va ganando</span>' : (chip || '')}</div>
+    <div class="adm-fi-cuerpo">${cuerpo}</div></div>`;
+}
+async function compCargar(forzar) {
+  const box = document.getElementById('comp-box');
+  if (!box || !session || !session.isAdmin) { if (box) box.innerHTML = ''; return; }
+  if (!compVista) compVista = (_compHoy() >= '2027-07-01' && +_compHoy().slice(5, 7) > 6) ? 's2' : 's1';
+  const sem = compVista === 's1' ? 1 : compVista === 's2' ? 2 : compVista === 'anual' ? 0 : null;
+  if (sem == null) { compPintar(); return; }
+  const k = _compAnio() + '-' + sem;
+  if (compCache[k] && !forzar) { compPintar(); return; }
+  if (!box.innerHTML) box.innerHTML = '<div class="loading"><span class="spinner"></span> Cargando la competencia...</div>';
+  try {
+    compCache[k] = await _rpcBot('crm_competencia', { p_anio: _compAnio(), p_semestre: sem }) || { permiso: false };
+  } catch (e) { compCache[k] = { error: true }; }
+  compPintar();
+}
+function setCompVista(v) { compVista = v; compCargar(); }
+function setCompLocalVend(l) { compLocalVend = l; compPintar(); }
+function compPintar() {
+  const box = document.getElementById('comp-box');
+  if (!box) return;
+  const anio = _compAnio();
+  const sem = compVista === 's1' ? 1 : compVista === 's2' ? 2 : compVista === 'anual' ? 0 : null;
+  const d = sem == null ? null : compCache[anio + '-' + sem];
+  if (d && d.permiso === false) { box.innerHTML = ''; return; }   // la base decide quién la ve
+  const nav = [['s1', '1.º semestre ' + anio], ['s2', '2.º semestre ' + anio], ['anual', 'Anual ' + anio], ['reglas', 'Cómo se puntúa']]
+    .map(([k, t]) => `<button type="button" class="${compVista === k ? 'on' : ''}" onclick="setCompVista('${k}')">${t}</button>`).join('');
+  let corte = '', cuerpo = '';
+  if (compVista === 'reglas') cuerpo = _compReglas();
+  else if (!d || d.error) cuerpo = `<div class="comp-nota">No se pudo cargar la competencia. Probá de nuevo en un rato.</div>`;
+  else {
+    corte = !d.empezo ? 'Arranca el ' + _compF(d.desde) : d.cerrado ? 'Cerrado el ' + _compF(d.hasta) : 'Datos al ' + _compF(d.corte) + ' · cierra el ' + _compF(d.hasta);
+    cuerpo = sem === 0 ? _compAnual(d) : _compSemestre(d);
+  }
+  box.innerHTML = `<div class="comp-tit"><b>🏆 Competencia entre locales</b><span class="comp-corte">${corte}</span></div>
+    <div class="comp-nav">${nav}</div>${cuerpo}`;
+}
+function _compSemestre(d) {
+  const locs = d.locales || [];
+  const lider = d.empezo ? locs.find(l => l.completo && l.total > 0) : null;
+  let puesto = 0;
+  const fichas = locs.map(l => {
+    const ag = _compRubro('Clientes agendados', l.pt_ag, 50, 'comp-b1', l.facturas ? `${_compN(l.pct_ag)} % · ${_compMil(l.agendadas)} de ${_compMil(l.facturas)} facturas` : 'Todavía sin facturas en el período');
+    const re = _compRubro('Reseñas · cantidad', l.pt_res, 30, 'comp-b2', l.completo ? `${_compSigno(l.var_res)} · de ${_compMil(l.r0)} a ${_compMil(l.r1)} reseñas` : 'Entra el semestre siguiente a tener 20 reseñas en Google');
+    const es = _compRubro('Reseñas · estrellas', l.pt_est, 20, 'comp-b3', !l.completo ? 'Entra junto con las reseñas' :
+      `de ${_compN(l.e0)} a ${_compN(l.e1)} ★ · ` + (l.var_est < 0 ? '<span class="adm-chip mal">Bajó: no suma</span>' : l.var_est < 10 ? '<span class="adm-chip ok">Se mantuvo: cuenta como +10 %</span>' : _compSigno(l.var_est)));
+    return _compFicha(l, l.completo ? ++puesto : '·', lider && lider.id === l.id,
+      `<div class="comp-total"><b>${_compN(l.total)}</b><span>puntos</span></div>${ag}${re}${es}`,
+      l.completo ? '' : '<span class="adm-chip">Solo agendados</span>');
+  }).join('');
+  const vendLocal = compLocalVend && locs.some(l => l.id === compLocalVend) ? compLocalVend : (lider ? lider.id : (locs[0] || {}).id);
+  const vend = (d.vendedoras || []).filter(v => v.local === vendLocal);
+  const gana = lider && lider.id === vendLocal ? vend.find(v => v.entra) : null;
+  const min = d.minimo_individual || 150;
+  let n = 0;
+  const filas = vend.map(v => `<tr class="${gana === v ? 'gana' : v.entra ? '' : 'fuera'}"><td>${v.entra ? ++n : '·'}</td><td>${escHtml(v.nombre || 'Sin nombre')}</td>
+    <td class="num">${_compMil(v.facturas)}</td><td class="num">${_compMil(v.agendadas)}</td><td class="num">${_compN(v.pct_ag)} %</td>
+    <td><span class="adm-chip">Esperando a Google</span></td>
+    <td>${gana === v ? '<span class="adm-chip comp-chip-oro">Franco en fin de semana</span>' : v.entra ? '' : `<span class="adm-chip no">Menos de ${min} facturas</span>`}</td></tr>`).join('');
+  const pastLoc = locs.map(l => `<button type="button" class="${l.id === vendLocal ? 'on' : ''}" onclick="setCompLocalVend('${escHtml(l.id)}')">${escHtml(l.nombre)}</button>`).join('');
+  return `<div class="comp-h">Tabla de posiciones · puntaje sobre 100</div><div class="adm-grid">${fichas}</div>
+    <div class="comp-h">Premios del semestre</div><div class="adm-grid">
+      ${_admFicha({ tit: 'Premio del local', sub: 'para todas las del local ganador, encargada incluida', cuerpo: `<div class="comp-premio"><div class="ico">🗓️</div><div><b>Un franco más, en día de semana</b><span>${lider ? 'Hoy lo va ganando <b style="display:inline">' + escHtml(lider.nombre) + '</b> con ' + _compN(lider.total) + ' puntos.' : 'Todavía no hay un local adelante.'}</span></div></div>` })}
+      ${_admFicha({ color: 'naranja', tit: 'Premio individual', sub: 'la de mayor puntaje dentro del local ganador', cuerpo: `<div class="comp-premio"><div class="ico">⭐</div><div><b>Su franco pasa a ser en fin de semana</b><span>${gana ? 'Hoy lo va ganando <b style="display:inline">' + escHtml(gana.nombre || '') + '</b> con ' + _compN(gana.pct_ag) + ' % de agendados.' : lider ? 'Mirá el local que va ganando para ver quién lo lleva.' : 'Se define dentro del local que gane.'}</span></div></div>` })}
+    </div>
+    <div class="comp-h">Vendedoras</div><div class="comp-nav">${pastLoc}</div>
+    ${vend.length ? `<div class="adm-fi"><table class="comp-tabla"><thead><tr><th>#</th><th>Vendedora</th><th class="num">Facturas que atendió</th><th class="num">Con cliente agendado</th><th class="num">% agendados</th><th>Reseñas que la nombran</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>` : '<div class="comp-nota">Todavía no hay facturas atendidas en este local en el período.</div>'}
+    <p class="comp-nota">Para el premio individual hay que haber atendido al menos ${min} facturas en el semestre. La factura cuenta para la que atendió.${d.sin_atender ? ' Hay ' + _compMil(d.sin_atender) + ' facturas sin vendedora asignada: suman para el local pero para ninguna vendedora.' : ''} «Reseñas que la nombran» se suma cuando Google habilite leer todas las reseñas.</p>`;
+}
+function _compAnual(d) {
+  const locs = d.locales || [];
+  const lider = d.empezo ? locs.find(l => l.completo && l.total > 0) : null;
+  let puesto = 0;
+  const fichas = locs.map(l => {
+    if (!l.completo) return _compFicha(l, '·', false, '<div class="comp-nota" style="margin:0">Entra en el anual cuando tenga un año completo de historia para comparar.</div>', '<span class="adm-chip">Todavía no compite</span>');
+    const sat = [l.var_est != null ? `estrellas de ${_compN(l.e0)} a ${_compN(l.e1)}` : '', l.var_enc != null ? `encuestas de ${_compN(l.enc0, 2)} a ${_compN(l.enc1, 2)}` : ''].filter(Boolean).join(' · ');
+    return _compFicha(l, ++puesto, lider && lider.id === l.id, `<div class="comp-total"><b>${_compN(l.total)}</b><span>puntos</span></div>
+      ${_compRubro('Venta contra el año anterior', l.pt_venta, 50, 'comp-b1', `${_compSigno(l.var_venta)} · de $ ${_compMil(l.venta0)} a $ ${_compMil(l.venta1)}`)}
+      ${_compRubro('Clientas que vuelven', l.pt_vuelven, 25, 'comp-b2', l.var_vuelven == null ? 'Todavía sin datos para comparar' : `${_compSigno(l.var_vuelven)} · volvió a comprar el ${_compN(l.vuelven0)} % el año anterior y el ${_compN(l.vuelven1)} % este año`)}
+      ${_compRubro('Satisfacción', l.pt_sat, 25, 'comp-b3', l.var_sat == null ? 'Todavía sin datos para comparar' : `${_compSigno(l.var_sat)} · ${sat}`)}`);
+  }).join('');
+  return `<div class="comp-h">Premio anual por local · contra el año anterior, al mismo día · puntaje sobre 100</div><div class="adm-grid">${fichas}</div>
+    <div class="comp-h">Premio</div><div class="adm-grid">${_admFicha({ color: 'gris', tit: 'Premio anual', sub: 'para el local', chip: 'A definir', chipCls: 'no', cuerpo: `<div class="comp-premio"><div class="ico">🎁</div><div><b>Todavía sin definir</b><span>Gana el local con más puntos del año. La venta contra el año anterior es lo que más pesa.</span></div></div>` })}</div>`;
+}
+function _compReglas() {
+  const f = (color, tit, items) => _admFicha({ color, tit, cuerpo: `<ul class="comp-regla">${items.map(i => `<li>${i}</li>`).join('')}</ul>` });
+  return `<div class="adm-grid">
+    ${f('', 'Clientes agendados · 50 puntos', ['De todas las facturas del local, qué porcentaje tiene un cliente cargado <b>con celular o mail</b>.', 'El local con mejor porcentaje se lleva los 50 puntos; los demás, en proporción.', 'En lo individual, la factura cuenta para <b>la que atendió</b>.'])}
+    ${f('naranja', 'Reseñas de Google · cantidad · 30 puntos', ['Cuánto creció la cantidad de reseñas contra el cierre del semestre anterior. De 100 a 160 = <b>+60 %</b>.', 'Se compara ese porcentaje, no la cantidad: así el local con más gente no corre con ventaja.', 'El que más creció se lleva los 30 puntos; los demás, en proporción.'])}
+    ${f('naranja', 'Reseñas de Google · estrellas · 20 puntos', ['Cuánto subió el promedio de estrellas contra el cierre del semestre anterior.', '<b>Mantener el promedio vale igual que haberlo subido un 10 %</b>, para no castigar al que ya está cerca de 5.', 'Si el promedio baja, ese local saca 0 en estrellas (no resta).'])}
+    ${f('gris', 'Fechas y premios del semestre', ['Compiten Alcorta, Unicenter y el Atelier Libertador desde el <b>01/01/2027</b>. El Atelier suma por agendados desde el primer día y entra en reseñas el semestre siguiente a tener 20.', 'Dos semestres: enero a junio y julio a diciembre.', 'Un franco más de semana para todo el local ganador, encargada incluida; la mejor vendedora de ese local (con 150 facturas atendidas o más) lo tiene en fin de semana.'])}
+    ${f('verde', 'Premio anual · por local', ['Variación contra el año anterior: <b>venta 50 puntos</b>, clientas que vuelven 25 y satisfacción (estrellas de Google y encuestas) 25.', 'En cada medida, el local que más mejoró se lleva todos los puntos y el otro en proporción.', 'El premio todavía no está definido.'])}
+  </div>`;
 }
 const _admCargando = '<div class="loading"><span class="spinner"></span> Cargando...</div>';
 async function loadBotConfig() {
@@ -11027,6 +11173,7 @@ async function dtoGuardar() {
 }
 
 function renderAdmin() {
+  compCargar();   // competencia entre locales (solo la ve quien la base deja)
   if (adminView === 'metricas' && metricasCache) renderMetricas();
   // Cargar cache de logs en background y re-renderear el ranking cuando lleguen
   if (!window._pedidosLogCache) {
@@ -11896,7 +12043,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v193-cumples-solo-personas';
+const CRM_VERSION = 'crm-adorno-v194-competencia-locales';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12044,7 +12191,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=121"></script>
+<script src="manual.js?v=122"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
