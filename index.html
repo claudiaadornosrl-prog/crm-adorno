@@ -1531,6 +1531,17 @@ html.dark .wa-msg .wa-reac { background: #1f2c34; border-color: #2a3942; }
 /* (v164, 1-dic-2026, JP: «al lado de ese bot en pausa otro botoncito para que diga sugerencias») */
 .wab-sug-btn { display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1.5px solid #c4b5fd; background: #fff; color: #5b21b6; cursor: pointer; white-space: nowrap; }
 .wab-sug-btn:hover { background: #ede9fe; }
+.wab-nota-btn { border-color: #fcd34d; color: #92400e; max-width: 240px; }
+.wab-nota-btn span { overflow: hidden; text-overflow: ellipsis; }
+.wab-nota-btn.con { background: #fef3c7; }
+.wab-nota-btn:hover { background: #fde68a; }
+.wab-nota-btn:disabled { cursor: default; }
+html.dark .wab-nota-btn { color: #fcd34d; border-color: #b45309; }
+html.dark .wab-nota-btn.con { background: rgba(180, 83, 9, .28); }
+textarea.wab-nota-in { border-radius: 16px; resize: vertical; min-height: 70px; font: inherit; }
+.wab-it-nota { margin-top: 3px; font-size: 11px; color: #92400e; background: #fef3c7; border-radius: 999px; padding: 1px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: inline-block; }
+html.dark .wab-it-nota { color: #fcd34d; background: rgba(180, 83, 9, .28); }
+@media (max-width: 700px) { .wab-nota-btn { max-width: 110px; } }
 .wab-ag-btn { border-color: #86efac; color: #166534; }
 .wab-ag-btn:hover { background: #dcfce7; }
 html.dark .wab-ag-btn { color: #86efac; border-color: #16a34a; }
@@ -4535,6 +4546,7 @@ async function waBandejaCargar() {
     // (12-nov-2026) la Oficina, como el admin, trae las charlas de todos los locales (para mirar)
     // (14-nov) Hub: todos los locales si tiene «Ver otros locales» habilitado; si no, el suyo
     wabConvs = await _rpcBot('crm_wa_bandeja', { p_local: (session.isAdmin || perm('crm.ver_otros_locales') === 'h') ? null : session.local_id, p_dias: 60 }) || [];
+    await waNotasCargar();
   } catch(e) {
     console.warn('crm_wa_bandeja:', e);
     const el = document.getElementById('wab-items');
@@ -4670,7 +4682,7 @@ function waBandejaRenderLista() {
   if (!document.getElementById('wab-items')) {
     el.innerHTML = `<div class="wab-lista-top">
         <div class="wab-filtros" id="wab-filtros"></div>
-        <input type="search" class="wab-busca" id="wab-busca" data-no-upper placeholder="Buscar por nombre o celular" oninput="wabBusca = this.value; waBandejaRenderLista()" onkeydown="if (event.key === 'Enter' && _wabNuevaCel(this.value)) { event.preventDefault(); waBandejaNuevaAbrir(); }">
+        <input type="search" class="wab-busca" id="wab-busca" data-no-upper placeholder="Buscar por nombre, celular o nota" oninput="wabBusca = this.value; waBandejaRenderLista()" onkeydown="if (event.key === 'Enter' && _wabNuevaCel(this.value)) { event.preventDefault(); waBandejaNuevaAbrir(); }">
         <div class="wab-num" id="wab-num"></div>
       </div>
       <div class="wab-items" id="wab-items"><div class="loading"><span class="spinner"></span> Cargando...</div></div>`;
@@ -4680,7 +4692,7 @@ function waBandejaRenderLista() {
   if (wabFiltro === 'atender') rows = rows.filter(c => c.atender);
   if (wabFiltro === 'sinleer') rows = rows.filter(c => c.sin_leer > 0);
   const q = wabBusca.trim().toLowerCase(), qd = q.replace(/\D/g, '');
-  if (q) rows = rows.filter(c => String(c.nombre || '').toLowerCase().includes(q) || (qd.length >= 3 && String(c.celular || '').includes(qd)));
+  if (q) rows = rows.filter(c => String(c.nombre || '').toLowerCase().includes(q) || _wabNota(c).toLowerCase().includes(q) || (qd.length >= 3 && String(c.celular || '').includes(qd)));
   rows.sort((a, b) => (Number(!!b.atender) - Number(!!a.atender)) || (new Date(b.ult_at || 0) - new Date(a.ult_at || 0)));
 
   const chip = (v, t) => `<button class="wab-chipf${wabFiltro === v ? ' on' : ''}" onclick="wabFiltro='${v}'; waBandejaRenderLista()">${t}</button>`;
@@ -4714,7 +4726,7 @@ function waBandejaRenderLista() {
       <div class="wab-av">${escHtml(_wabInicial(c))}</div>
       <div class="wab-it-body">
         <div class="wab-it-top"><span class="wab-it-nom">${escHtml(_wabNombre(c))}</span><span class="wab-it-hora">${escHtml(_wabHora(c.ult_at))}</span></div>
-        <div class="wab-it-bot"><span class="wab-it-prev">${escHtml(quien + _wabTextoCorto(c.ult_texto, c.ult_tipo))}</span>${tags}</div>
+        <div class="wab-it-bot"><span class="wab-it-prev">${escHtml(quien + _wabTextoCorto(c.ult_texto, c.ult_tipo))}</span>${tags}</div>${_wabNota(c) ? `<div class="wab-it-nota" title="${escHtml(_wabNota(c))}">📝 ${escHtml(_wabNota(c))}</div>` : ''}
       </div></div>`;
   }).join('') : celNuevo ? '' : `<div class="wab-lista-vacia">${wabConvs.length ? 'No hay charlas con ese filtro.' : 'Todavía no hay charlas.<br>Aparecen acá cuando un cliente le escribe al número del local en el sistema (el del bot).'}</div>`);
 }
@@ -4765,7 +4777,7 @@ function waBandejaRenderHead() {
   const html = `${_act('wab-volver', 'waBandejaVolver()', 'Volver a la lista', WAB_ICO_VOLVER)}
     <div class="wab-av">${escHtml(_wabInicial(c))}</div>
     <div class="wab-chat-tit"><b>${escHtml(_wabNombre(c))}</b><span>${escHtml(sub)}</span></div>
-    ${_wabBotChip(c)}${_wabAgendarBtn(c)}${_wabSugBtn(c)}`;
+    ${_wabBotChip(c)}${_wabNotaBtn(c)}${_wabAgendarBtn(c)}${_wabSugBtn(c)}`;
   if (h._html !== html) { h._html = html; h.innerHTML = html; }   // solo si cambió: si no, el botón se rehace bajo el mouse
 }
 function waBandejaRenderChat() {
@@ -4902,6 +4914,64 @@ async function agendaEstado(forzar) {
   } catch (_) { if (!_agEstado) { _agEstado = {}; _agEstadoAt = Date.now(); } }
   _agPidiendo = false;
   return _agEstado;
+}
+// (4-dic-2026, JP) Nota de la charla: lo que antes se escribía pegado al nombre del contacto («Sofía SMINI») va acá.
+// Una nota por local y número (tabla wa_notas); la ve y la cambia el local de la charla. Si la tabla no está, no se muestra nada.
+let wabNotas = {};
+function _wabNota(c) { return (c && wabNotas[_wabKey(c.local_id, c.celular)]) || ''; }
+async function waNotasCargar() {
+  try {
+    const ns = await supaGet('wa_notas', { select: 'local_id,c10,nota', limit: '5000' }) || [];
+    const m = {};
+    ns.forEach(n => { if (n.nota) m[_wabKey(n.local_id, n.c10)] = n.nota; });
+    wabNotas = m;
+  } catch (_) { /* sin tabla o sin permiso: sin notas */ }
+}
+function _wabNotaBtn(c) {
+  const n = _wabNota(c);
+  const puede = puedeOperarLocal(c.local_id) && permVe('crm.wa_responder', c.local_id);
+  if (!n && !puede) return '';
+  const tit = n ? escHtml(n) + (puede ? ' — tocá para cambiarla' : '') : 'Anotá acá lo que hay que recordar de esta charla (qué mandarle, qué pidió…), en vez de ponerlo en el nombre';
+  return `<button type="button" class="wab-sug-btn wab-nota-btn${n ? ' con' : ''}" ${puede ? 'onclick="waNota()"' : 'disabled'} title="${tit}">📝 <span>${n ? escHtml(n) : 'Nota'}</span></button>`;
+}
+function waNota() {
+  if (_vcFrena() || !wabSel) return;
+  const local = wabSel.local_id, celular = wabSel.celular;
+  const c = _wabConvSel() || { local_id: local, celular };
+  const antes = _wabNota(c);
+  const f = document.createElement('div');
+  f.className = 'wab-sug-fondo';
+  f.setAttribute('data-adorno-superior', '1');
+  f.innerHTML = `<div class="wab-sug-caja" role="dialog" aria-modal="true" aria-label="Nota de la charla">
+    <div class="wab-sug-cab"><b>📝 Nota de la charla con ${escHtml(_wabNombre(c))}</b><button type="button" class="wab-sug-x" data-x title="Cerrar" aria-label="Cerrar">✕</button></div>
+    <div class="wab-sug-cuerpo">
+      <div class="wab-sug-sec"><div class="wab-sug-tit"><i>1</i>¿Qué hay que recordar?</div>
+        <textarea data-no-upper maxlength="300" rows="3" class="wab-ag-in wab-nota-in" placeholder="Ej.: mandarle la SMINI cuando entre · butaca para el estudio">${escHtml(antes)}</textarea>
+        <p class="wab-sug-ayuda">La nota queda en esta charla y la ve todo ${escHtml(_wabLocalNom(local))}; la clienta no la ve. Así el nombre del contacto queda limpio (solo nombre y apellido). Para sacarla, dejá el cuadro vacío y guardá.</p>
+      </div>
+    </div>
+    <div class="wab-sug-pie"><button type="button" class="wab-sug-b" data-x>Cancelar</button><button type="button" class="wab-sug-b ok" data-ok>Guardar</button></div>
+  </div>`;
+  document.body.appendChild(f);
+  const inp = f.querySelector('textarea'), ok = f.querySelector('[data-ok]');
+  const tecla = e => { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); } else if (e.key === 'Enter' && !e.shiftKey && e.target === inp) { e.preventDefault(); ok.click(); } };
+  const cerrar = () => { document.removeEventListener('keydown', tecla, true); f.remove(); };
+  document.addEventListener('keydown', tecla, true);
+  f.querySelectorAll('[data-x]').forEach(b => { b.onclick = cerrar; });
+  ok.onclick = async () => {
+    const nota = inp.value.replace(/\s+/g, ' ').trim();
+    if (nota === antes) { cerrar(); return; }
+    ok.disabled = true; ok.textContent = 'Guardando…';
+    try {
+      await _rpcBot('crm_wa_nota_guardar', { p_local: local, p_celular: celular, p_nota: nota });
+      const k = _wabKey(local, celular);
+      if (nota) wabNotas[k] = nota; else delete wabNotas[k];
+      cerrar();
+      waBandejaRenderHead(); waBandejaRenderLista();
+      toast(nota ? '📝 Nota guardada' : '📝 Nota sacada');
+    } catch (e) { ok.disabled = false; ok.textContent = 'Guardar'; toast('❌ ' + e.message); }
+  };
+  setTimeout(() => { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }, 50);
 }
 function _wabAgendarBtn(c) {
   if (!_agEstado || Date.now() - _agEstadoAt > 5 * 60000) agendaEstado();
@@ -11358,7 +11428,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v176-agendar';
+const CRM_VERSION = 'crm-adorno-v177-nota-de-la-charla';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -11506,7 +11576,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=104"></script>
+<script src="manual.js?v=105"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
