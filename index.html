@@ -765,6 +765,7 @@ html.dark .ofi-chip { background: #1e2434; }
 .tag-chip.vip       { background: #fef3c7; color: #92400e; }
 .tag-chip.mayorista { background: #dbeafe; color: #1e40af; }
 .tag-chip.frecuente { background: #d1fae5; color: #065f46; }
+.tag-chip.decoradora { background: #6d28d9; color: #fff; }
 .tag-chip.problematico { background: #fee2e2; color: #991b1b; }
 .tag-chip.lista-negra  { background: #1f2937; color: white; }
 .tag-chip.reposicion   { background: #ede9fe; color: #6d28d9; }
@@ -9534,7 +9535,7 @@ function renderAuditLog(logs) {
 // ═══════════════════════════════════════════════════════
 //  Tags / Etiquetas de clientes
 // ═══════════════════════════════════════════════════════
-const TAG_PRESETS = ['VIP', 'Mayorista', 'Frecuente', 'Problemático', 'Lista negra', 'Reposición', 'Cumple este mes'];
+const TAG_PRESETS = ['VIP', 'Mayorista', 'Frecuente', 'Decoradora', 'Problemático', 'Lista negra', 'Reposición', 'Cumple este mes'];
 let currentTagFilter = null;  // tag activo para filtrar la lista de clientes
 
 function tagClass(tag) {
@@ -9542,6 +9543,7 @@ function tagClass(tag) {
   if (t.includes('vip')) return 'vip';
   if (t.includes('mayor')) return 'mayorista';
   if (t.includes('frec')) return 'frecuente';
+  if (t.includes('decora')) return 'decoradora';   // (v189, 4-dic-2026, JP)
   if (t.includes('proble')) return 'problematico';
   if (t.includes('lista negra') || t.includes('negra')) return 'lista-negra';
   if (t.includes('repos')) return 'reposicion';
@@ -11863,7 +11865,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v188-admin-en-fichas';
+const CRM_VERSION = 'crm-adorno-v189-etiqueta-decoradora';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12011,7 +12013,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=116"></script>
+<script src="manual.js?v=117"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
