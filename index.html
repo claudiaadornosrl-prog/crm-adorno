@@ -1235,6 +1235,16 @@ html.dark .cli-tj-med .s { color: #94a3b8; }
 .cfb-dl { display: grid; gap: 9px; font-size: 13px; margin: 0; }
 .cfb-dl dt { font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: #c4b5fd; }
 .cfb-dl dd { color: #fff; overflow-wrap: anywhere; margin: 0; }
+.cfb-veto { background: #b91c1c; color: #fff; border: 2px solid #fecaca; border-radius: 16px; padding: 11px 13px; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.cfb-veto b { display: block; font-size: 14px; letter-spacing: .3px; margin-bottom: 4px; }
+.cfb-veto small { display: block; margin-top: 5px; font-size: 11.5px; color: #fee2e2; }
+.cfb-veto-b { align-self: flex-start; border: 2px solid #fca5a5; background: transparent; color: #fecaca; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.cfb-veto-b:hover { background: #b91c1c; color: #fff; border-color: #b91c1c; }
+.cfb-veto-b.sacar { border-color: #86efac; color: #bbf7d0; }
+.cfb-veto-b.sacar:hover { background: #15803d; color: #fff; border-color: #15803d; }
+.cli-tj-veto { background: #b91c1c; color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .3px; padding: 5px 14px; }
+.cli-veto-cab { background: #b91c1c !important; }
+.cli-veto-cab.sacar { background: #15803d !important; }
 .cfb-obs { background: rgba(253,186,116,.16); border: 1.5px solid #fdba74; border-radius: 14px; padding: 10px 12px; font-size: 12.5px; line-height: 1.45; color: #ffedd5; overflow-wrap: anywhere; }
 .cfb-der { padding: 16px 20px 22px; position: relative; min-width: 0; color: var(--text); }
 .cfb-x { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid #94a3b8; background: var(--card); color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; }
@@ -2844,7 +2854,7 @@ const CRM_FUNC = {
   'crm.pedido_gestionar': 'Cambiar el estado, avisar a la clienta o editar un pedido', 'crm.pedido_borrar': 'Borrar un pedido',
   'crm.wa_ver': 'Ver las charlas de WhatsApp', 'crm.wa_responder': 'Responder por WhatsApp', 'crm.wa_bot': 'Configurar el bot',
   'crm.correo_ver': 'Leer el correo', 'crm.correo_enviar': 'Contestar y escribir mails',   // (24-nov-2026)
-  'crm.clientes_ver': 'Buscar clientas y ver la ficha', 'crm.clientes_editar': 'Corregir la ficha (celular, etiquetas)',
+  'crm.clientes_ver': 'Buscar clientas y ver la ficha', 'crm.clientes_editar': 'Corregir la ficha (celular, etiquetas)', 'crm.clientes_vetar': 'Vetar a un cliente o sacarle el veto',   // (4-dic-2026)
   'crm.datos_sugeridos': 'Aceptar o rechazar datos sacados de los chats', 'crm.satisfaccion': 'Ver las encuestas de satisfacción',
   'crm.ver_otros_locales': 'Ver pedidos y charlas de los otros locales', 'crm.operar_otros_locales': 'Operar en nombre de otro local',
   'crm.admin': 'Panel Admin', 'crm.wa_numeros': 'Administrar los números de WhatsApp', 'crm.wa_alta': 'Conectar un número de WhatsApp',
@@ -2871,6 +2881,7 @@ function _permBase(f) {
   if (f === 'crm.ver_otros_locales') return ofi ? 'h' : 'o';
   if (f === 'crm.wa_responder') return ofi ? 'o' : 'h';
   if (f === 'crm.pedido_borrar') return 'a';
+  if (f === 'crm.clientes_vetar') return 'a';
   return 'h';
 }
 // Permiso para una función sobre un local: si el local no es suyo, cuenta también «operar en nombre de otro local» (el más cerrado)
@@ -9591,7 +9602,7 @@ async function loadClientesVendedora(q) {
   list.innerHTML = '<div class="loading"><span class="spinner"></span> Cargando...</div>';
   try {
     const params = {
-      select: 'globalid,nombre_completo,celular,dni,cuit,email,total_compras,cantidad_compras,ticket_promedio,sucursal_favorita,ultima_compra_fecha,tags,compras_360',
+      select: 'globalid,nombre_completo,celular,dni,cuit,email,total_compras,cantidad_compras,ticket_promedio,sucursal_favorita,ultima_compra_fecha,tags,compras_360,vetado',
       order: _cliOrdenParam(),
       limit: '100',
     };
@@ -9648,6 +9659,7 @@ function _cliTarjeta(c, conLocal) {
   const doc = c.cuit ? ['CUIT', c.cuit] : c.dni ? ['DNI', c.dni] : null;
   return `<div class="cli-tj" onclick="openClienteDetail('${escHtml(c.globalid)}')">
       <div class="cli-tj-top${_cliEsEmpresa(c) ? ' emp' : ''}"><div class="cli-tj-ini">${escHtml(_cliIniciales(c))}</div><b>${escHtml(c.nombre_completo || 'Sin nombre')}</b></div>
+      ${c.vetado ? '<div class="cli-tj-veto">🚫 VETADO · no se le factura</div>' : ''}
       <div class="cli-tj-med"><div class="m">${fmtCurrency(c.total_compras)}</div><div class="s">total del año</div></div>
       <div class="cli-tj-fila"><span>Compras del último año</span><b>${c.compras_360 || 0}</b></div>
       <div class="cli-tj-fila"><span>Compras en total</span><b>${c.cantidad_compras || 0}</b></div>
@@ -9713,7 +9725,7 @@ async function loadClientes(q) {
   list.innerHTML = '<div class="loading"><span class="spinner"></span> Cargando...</div>';
   try {
     const params = {
-      select: 'globalid,nombre_completo,celular,dni,cuit,email,total_compras,cantidad_compras,ticket_promedio,sucursal_favorita,ultima_compra_fecha,tags,compras_360',
+      select: 'globalid,nombre_completo,celular,dni,cuit,email,total_compras,cantidad_compras,ticket_promedio,sucursal_favorita,ultima_compra_fecha,tags,compras_360,vetado',
       order: _cliOrdenParam(),
       limit: '100',
     };
@@ -9843,6 +9855,77 @@ function clienteMailUrl(email, nombre_completo) {
   return `mailto:${email}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
 }
 
+// ── (4-dic-2026, JP) Cliente vetado: no se le factura. El motivo es obligatorio y lo ve quien carga al cliente. ──
+// Vetar y sacar el veto: admin y encargadas (Hub: crm.clientes_vetar; la cuenta del local pide permiso). La base lo
+// controla igual (crm_cliente_vetar / crm_cliente_veto_sacar) y no deja cambiar el veto con un cambio directo de la ficha.
+function _cliVetoCartel(c) {
+  if (!c || !c.vetado) return '';
+  const desde = c.veto_at ? formatDate(c.veto_at).split(' ')[0] : '';
+  return `<div class="cfb-veto"><b>🚫 CLIENTE VETADO · no se le factura</b>${escHtml(c.veto_motivo || 'Sin motivo cargado')}
+    <small>${[desde ? 'Desde el ' + desde : '', c.veto_por ? 'lo vetó ' + escHtml(c.veto_por) : ''].filter(Boolean).join(' · ')}</small></div>`;
+}
+function _cliVetoBoton(c) {
+  if (!c || !permVe('crm.clientes_vetar')) return '';
+  return c.vetado
+    ? `<button type="button" class="cfb-veto-b sacar" onclick="cliVeto(true)">✅ Sacar el veto</button>`
+    : `<button type="button" class="cfb-veto-b" onclick="cliVeto(false)">🚫 Vetar cliente</button>`;
+}
+function cliVeto(sacar) {
+  if (_vcFrena() || !clienteDetailCache || !clienteDetailCache.c) return;
+  const c = clienteDetailCache.c, gid = c.globalid, nombre = c.nombre_completo || 'Sin nombre';
+  if (perm('crm.clientes_vetar', session && session.local_id) === 'o') { toast('🔒 No tenés permiso para esto: Vetar a un cliente o sacarle el veto (Hub → Permisos)'); return; }
+  const f = document.createElement('div');
+  f.className = 'wab-sug-fondo';
+  f.setAttribute('data-adorno-superior', '1');
+  f.innerHTML = `<div class="wab-sug-caja" role="dialog" aria-modal="true" aria-label="${sacar ? 'Sacar el veto' : 'Vetar cliente'}">
+    <div class="wab-sug-cab cli-veto-cab${sacar ? ' sacar' : ''}"><b>${sacar ? '✅ Sacar el veto a' : '🚫 Vetar a'} ${escHtml(nombre)}</b><button type="button" class="wab-sug-x" data-x title="Cerrar" aria-label="Cerrar">✕</button></div>
+    <div class="wab-sug-cuerpo">
+      <div class="wab-sug-sec"><div class="wab-sug-tit"><i>1</i>${sacar ? '¿Por qué se le saca el veto?' : '¿Por qué se lo veta?'}</div>
+        <textarea data-no-upper maxlength="500" rows="4" class="wab-ag-in" placeholder="${sacar ? 'Ej.: pagó lo que debía y se aclaró el tema' : 'Ej.: desconoció una compra con tarjeta y no devolvió la mercadería'}"></textarea>
+        <p class="wab-sug-ayuda">${sacar
+          ? 'Va a poder volver a comprar. Queda anotado quién le sacó el veto y por qué.'
+          : 'Mientras esté vetado no se le puede facturar. Este texto es el que va a leer la vendedora cuando lo cargue: escribilo claro (al menos 10 letras). Queda anotado quién lo vetó.'}</p>
+      </div>
+    </div>
+    <div class="wab-sug-pie"><button type="button" class="wab-sug-b" data-x>Cancelar</button><button type="button" class="wab-sug-b ok" data-ok>${sacar ? 'Sacar el veto' : 'Vetar'}</button></div>
+  </div>`;
+  document.body.appendChild(f);
+  const inp = f.querySelector('textarea'), ok = f.querySelector('[data-ok]');
+  const tecla = e => { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); } };
+  const cerrar = () => { document.removeEventListener('keydown', tecla, true); f.remove(); };
+  document.addEventListener('keydown', tecla, true);
+  f.querySelectorAll('[data-x]').forEach(b => { b.onclick = cerrar; });
+  setTimeout(() => inp.focus(), 0);
+  ok.onclick = async () => {
+    const motivo = inp.value.replace(/\s+/g, ' ').trim();
+    if (motivo.length < 10) { toast('⚠️ Explicá el motivo (al menos 10 letras)'); inp.focus(); return; }
+    cerrar();
+    await _cliVetoGrabar(gid, nombre, motivo, sacar);
+  };
+}
+async function _cliVetoGrabar(gid, nombre, motivo, sacar) {
+  const que = sacar ? 'sacar el veto' : 'vetar';
+  const fin = await _permEmpezar('crm.clientes_vetar', session.local_id, { objeto: 'cliente:' + gid,
+    resumen: `${sacar ? '✅ Sacarle el veto a' : '🚫 Vetar a'} ${nombre}. Motivo: ${motivo}`,
+    usado_en: `Clientes: ${que} (cliente ${gid})`, detalle: { globalid: gid, que, motivo } });
+  if (!fin) return;   // canceló o no se pudo
+  try {
+    const autorizo = fin.nombre || null;
+    const rq = await registraQuien('crm.clientes_vetar', session.local_id, { cliente: nombre, globalid: gid, que, motivo, autorizo });   // 📷
+    if (!rq) return;
+    const r = await _rpcBot(sacar ? 'crm_cliente_veto_sacar' : 'crm_cliente_vetar',
+      { p_globalid: gid, p_motivo: motivo, p_quien: rq.nombre || null, p_autorizo: autorizo }) || {};
+    const pone = x => { if (!x) return; x.vetado = !!r.vetado; x.veto_motivo = r.vetado ? (r.motivo || motivo) : null; x.veto_por = r.vetado ? (r.por || null) : null; x.veto_at = r.vetado ? (r.desde || new Date().toISOString()) : null; };
+    if (clienteDetailCache && clienteDetailCache.c && clienteDetailCache.c.globalid === gid) { pone(clienteDetailCache.c); renderClienteDetail(); }
+    const a = (clientesCache || []).find(x => x.globalid === gid);
+    if (a) { pone(a); if (document.getElementById('clientes-list')) renderClientesList(); }
+    const b = (clientesVendedoraCache || []).find(x => x.globalid === gid);
+    if (b) { pone(b); if (document.getElementById('vendedora-clientes-list')) renderClientesVendedora(); }
+    toast(r.vetado ? '🚫 Cliente vetado: no se le puede facturar' : '✅ Se le sacó el veto');
+  } catch (e) { toast('❌ No se pudo ' + que + ': ' + (e.message || 'error')); }
+  finally { fin(); }
+}
+
 function renderClienteDetail() {
   const { c, compras, pedidosCrm, waAnalisis } = clienteDetailCache;
   const comprasWeb = clienteDetailCache.comprasWeb || [];
@@ -9887,6 +9970,7 @@ function renderClienteDetail() {
         <div class="cfb-ini">${escHtml(_cliIniciales(c))}</div>
         <div><h2>${escHtml(c.nombre_completo || 'Sin nombre')}</h2>
           <div class="cfb-sub">${c.cuit ? 'CUIT ' + escHtml(c.cuit) : (c.dni ? 'DNI ' + escHtml(c.dni) : 'Sin documento identificador')}${c.locales_presentes && c.locales_presentes.length ? '<br>En: ' + escHtml(c.locales_presentes.join(' · ')) : ''}</div></div>
+        ${_cliVetoCartel(c)}
         <div class="cfb-bots">
           ${c.celular
             ? `<a class="cliente-action-btn wa" href="${clienteWaUrl(c.celular, c.nombre_completo)}" target="_blank" title="Abrir chat de WhatsApp">${waSvg()} WhatsApp</a>`
@@ -9897,6 +9981,7 @@ function renderClienteDetail() {
           <button class="cliente-action-btn cl" onclick="exportClienteHistorial()" title="Bajar el historial en Excel">📥 Excel</button>
         </div>
         ${renderTagsModal(c)}
+        ${_cliVetoBoton(c)}
         <dl class="cfb-dl">
           ${dato('Celular', c.celular ? escHtml(c.celular) : '')}
           ${dato('Teléfono', c.telefono ? escHtml(c.telefono) : '')}
@@ -11645,7 +11730,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v184-orden-y-frecuentes';
+const CRM_VERSION = 'crm-adorno-v185-cliente-vetado';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -11793,7 +11878,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=112"></script>
+<script src="manual.js?v=113"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
