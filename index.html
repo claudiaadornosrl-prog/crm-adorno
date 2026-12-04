@@ -9104,6 +9104,9 @@ function fmtCurrency(n) {
 // ═══════════════════════════════════════════════════════
 //  Vista Cumpleaños (admin)
 // ═══════════════════════════════════════════════════════
+// (v191, 4-dic-2026, JP) filtro de cumpleaños según si compró o no en el último año (clientes.compras_360)
+let cumpleCache = [], cumpleFiltro = 'todos';
+function setCumpleFiltro(f) { cumpleFiltro = f; renderCumpleanos(cumpleCache); }
 async function loadCumpleanos() {
   const list = document.getElementById('cumple-list');
   list.innerHTML = '<div class="loading"><span class="spinner"></span> Cargando...</div>';
@@ -9111,6 +9114,7 @@ async function loadCumpleanos() {
   try {
     // (30-oct-2026) Con los cumpleaños de la web son ~5.000: la base filtra los de los próximos 60 días
     const clientes = await _rpcBot('crm_cumples_proximos', { p_dias: 60 }) || [];
+    cumpleCache = clientes;
     renderCumpleanos(clientes);
   } catch(e) {
     list.innerHTML = `<div class="cumple-empty"><div class="icon">❌</div>Error: ${escHtml(_errTxt(e))}</div>`;
@@ -9164,10 +9168,22 @@ function renderCumpleanos(clientes) {
     return;
   }
 
-  const hoy = conDias.filter(c => c.dias === 0);
-  const semana = conDias.filter(c => c.dias > 0 && c.dias <= 7);
-  const mes = conDias.filter(c => c.dias > 7 && c.dias <= 30);
-  const luego = conDias.filter(c => c.dias > 30);
+  const hayDato = conDias.some(c => c.compras_360 != null);
+  const nCon = conDias.filter(c => Number(c.compras_360 || 0) > 0).length;
+  const pastilla = (f, txt, n) => `<button type="button" class="adm-btn${cumpleFiltro === f ? '' : ' sec'}" style="${cumpleFiltro === f ? 'background:#4c1d95' : ''}" onclick="setCumpleFiltro('${f}')">${txt} (${n.toLocaleString('es-AR')})</button>`;
+  const filtros = hayDato ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px">
+    ${pastilla('todos', 'Todos', conDias.length)}${pastilla('con', '🛍️ Compraron en el último año', nCon)}${pastilla('sin', 'Sin compras en el último año', conDias.length - nCon)}</div>` : '';
+  const vis = !hayDato || cumpleFiltro === 'todos' ? conDias
+    : conDias.filter(c => (Number(c.compras_360 || 0) > 0) === (cumpleFiltro === 'con'));
+  if (!vis.length) {
+    list.innerHTML = filtros + `<div class="cumple-empty"><div class="icon">🎂</div><p>No hay cumpleaños con ese filtro en los próximos 60 días.</p></div>`;
+    return;
+  }
+
+  const hoy = vis.filter(c => c.dias === 0);
+  const semana = vis.filter(c => c.dias > 0 && c.dias <= 7);
+  const mes = vis.filter(c => c.dias > 7 && c.dias <= 30);
+  const luego = vis.filter(c => c.dias > 30);
 
   // (4-dic-2026, JP) cada cumpleaños en una tarjeta rectangular, como la lista de clientes
   const fmtCard = (c, klass) => {
@@ -9179,7 +9195,8 @@ function renderCumpleanos(clientes) {
       <div class="cli-tj-top${klass ? ' cum-' + klass : ''}"><div class="cli-tj-ini">${c.dias === 0 ? '🎉' : '🎂'}</div><b>${escHtml(c.nombre_completo || 'Sin nombre')}</b></div>
       <div class="cli-tj-med"><div class="m">${diasTxt}</div><div class="s">${escHtml(dia)}</div></div>
       ${edad ? `<div class="cli-tj-fila"><span>Cumple</span><b>${edad} años</b></div>` : ''}
-      <div class="cli-tj-fila"><span>Compras</span><b>${Number(c.cantidad_compras || 0).toLocaleString('es-AR')}</b></div>
+      ${c.compras_360 != null ? `<div class="cli-tj-fila"><span>Compras del último año</span><b>${Number(c.compras_360 || 0).toLocaleString('es-AR')}</b></div>` : ''}
+      <div class="cli-tj-fila"><span>Compras en total</span><b>${Number(c.cantidad_compras || 0).toLocaleString('es-AR')}</b></div>
       ${c.sucursal_favorita ? `<div class="cli-tj-fila"><span>Local</span><b>${escHtml(c.sucursal_favorita)}</b></div>` : ''}
       <div class="cli-tj-pie">${wa
         ? `<a class="cliente-action-btn wa" href="${wa}" target="_blank" onclick="event.stopPropagation()" title="Saludar por WhatsApp">${waSvg()} Saludar</a>`
@@ -9192,7 +9209,7 @@ function renderCumpleanos(clientes) {
   const html = grupo('🎉 Hoy', hoy, 'hoy') + grupo('📅 Esta semana', semana, 'semana')
     + grupo('🗓️ Próximos 30 días', mes, '') + grupo('📆 30-60 días', luego, '');
 
-  list.innerHTML = html;
+  list.innerHTML = filtros + html;
 }
 
 // ═══════════════════════════════════════════════════════
@@ -11868,7 +11885,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v190-fichas-sin-huecos';
+const CRM_VERSION = 'crm-adorno-v191-cumples-filtro-compras';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12016,7 +12033,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=118"></script>
+<script src="manual.js?v=119"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
