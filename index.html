@@ -1196,6 +1196,77 @@ html.dark .sup-caja { background: #1e2434; }
 .cliente-sucursal.unicenter { background: #ede9fe; color: #6d28d9; }
 .cliente-sucursal.alcorta { background: #fce7f3; color: #be185d; }
 .cliente-sucursal.oficina { background: #dcfce7; color: #166534; }
+/* (4-dic-2026, JP) lista en tarjetas (como Colaboradores) y ficha en dos columnas: «opción B» de la maqueta */
+.cli-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.cli-tj { background: var(--card); border-radius: 20px; overflow: hidden; border: 1.5px solid #d5dbe3; cursor: pointer; transition: transform .12s, box-shadow .12s; display: flex; flex-direction: column; }
+.cli-tj:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.12); }
+.cli-tj-top { background: #2e1065; color: #fff; padding: 12px 14px; display: flex; align-items: center; gap: 10px; }
+.cli-tj-top.emp { background: #164e63; }
+.cli-tj-ini { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; flex-shrink: 0; }
+.cli-tj-top b { font-size: 14px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cli-tj-med { padding: 12px 14px 4px; }
+.cli-tj-med .m { font-size: 20px; font-weight: 700; color: var(--text); }
+.cli-tj-med .s { font-size: 11.5px; color: #475569; }
+.cli-tj-fila { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; padding: 7px 14px 0; color: var(--text); }
+.cli-tj-fila b { font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.cli-tj-pie { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; padding: 10px 14px 14px; margin-top: auto; }
+.cli-tj-pie .cliente-tags-row { margin-top: 0; }
+html.dark .cli-tj { border-color: #334155; }
+html.dark .cli-tj-med .s { color: #94a3b8; }
+
+.cfb-caja { background: var(--card); border-radius: 24px; max-width: 940px; margin: 0 auto; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+.cfb { display: grid; grid-template-columns: 290px 1fr; }
+.cfb-lado { background: linear-gradient(170deg, #2e1065, #1a1a2e); color: #fff; padding: 20px 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.cfb-lado.emp { background: linear-gradient(170deg, #164e63, #1a1a2e); }
+.cfb-ini { width: 64px; height: 64px; border-radius: 50%; background: rgba(255,255,255,.18); display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; }
+.cfb-lado h2 { font-size: 20px; line-height: 1.15; margin: 0; overflow-wrap: anywhere; }
+.cfb-sub { font-size: 12.5px; color: #ddd6fe; margin-top: 4px; line-height: 1.45; }
+.cfb-bots { display: flex; gap: 6px; flex-wrap: wrap; }
+.cfb-bots .cliente-action-btn { padding: 7px 13px; font-size: 12.5px; }
+.cfb-bots .cliente-action-btn.cl { background: rgba(255,255,255,.14); color: #fff; border: 1.5px solid rgba(255,255,255,.4); }
+.cfb-lado .cliente-tags-row.modal { padding: 0; }
+.cfb-lado .tag-add-btn, html.dark .cfb-lado .tag-add-btn { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.5); }
+.cfb-dl { display: grid; gap: 9px; font-size: 13px; margin: 0; }
+.cfb-dl dt { font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: #c4b5fd; }
+.cfb-dl dd { color: #fff; overflow-wrap: anywhere; margin: 0; }
+.cfb-obs { background: rgba(253,186,116,.16); border: 1.5px solid #fdba74; border-radius: 14px; padding: 10px 12px; font-size: 12.5px; line-height: 1.45; color: #ffedd5; overflow-wrap: anywhere; }
+.cfb-der { padding: 16px 20px 22px; position: relative; min-width: 0; color: var(--text); }
+.cfb-x { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid #94a3b8; background: var(--card); color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.cfb-x svg { width: 16px; height: 16px; }
+.cfb-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-right: 44px; }
+.cfb-k { border-radius: 16px; padding: 12px 6px; text-align: center; color: #fff; min-width: 0; }
+.cfb-k b { display: block; font-size: 17px; overflow-wrap: anywhere; }
+.cfb-k span { font-size: 10.5px; letter-spacing: .05em; text-transform: uppercase; opacity: .92; }
+.cfb-k.k1 { background: #2e1065; } .cfb-k.k2 { background: #0e7490; } .cfb-k.k3 { background: #166534; } .cfb-k.k4 { background: #9d174d; }
+.cfb-der .cliente-section-title { font-size: 12px; letter-spacing: .08em; color: var(--text); border-bottom: 2px solid rgba(100,116,139,.35); margin: 18px 0 10px; padding-bottom: 5px; }
+.cfb-dto .pts-caja { background: #f5f3ff; border: 1.5px solid #c4b5fd; }
+.cfb-dto .pts-caja:first-child { background: #2e1065; border-color: #2e1065; color: #fff; }
+.cfb-dto .pts-caja:first-child span { color: #ddd6fe; }
+.cfb-barra { height: 12px; border-radius: 999px; background: #ddd6fe; margin: 2px 0 4px; overflow: hidden; }
+.cfb-barra i { display: block; height: 100%; background: #2e1065; border-radius: 999px; }
+.cfb-barra-t { font-size: 12px; color: #334155; }
+.cfb-pts .pts-caja { background: #fffbeb; border: 1.5px solid #f59e0b; }
+.cfb-pts .pts-caja span { color: #713f12; }
+.cfb-der .timeline-item { background: var(--card); border: 1.5px solid #cbd5e1; border-left: 6px solid #2e1065; border-radius: 14px; padding: 10px 14px; }
+.cfb-der .timeline-item.pedido { border-left-color: #f59e0b; background: #fffbeb; }
+.cfb-der .timeline-item.web { border-left-color: #0ea5e9; background: #f0f9ff; }
+.cfb-der .timeline-fecha, .cfb-der .timeline-desc { color: #334155; }
+.cfb-der .timeline-amount { color: var(--text); font-size: 14px; }
+html.dark .cfb-dto .pts-caja:not(:first-child) { background: #241a4a; border-color: #5b21b6; color: #ede9fe; }
+html.dark .cfb-dto .pts-caja:not(:first-child) span, html.dark .cfb-barra-t { color: #c4b5fd; }
+html.dark .cfb-pts .pts-caja { background: #3a2a0a; border-color: #b45309; color: #fef3c7; }
+html.dark .cfb-pts .pts-caja span { color: #fcd34d; }
+html.dark .cfb-der .timeline-item { border-color: #334155; border-left-color: #a78bfa; background: #1e2434; }
+html.dark .cfb-der .timeline-item.pedido { background: #2a2715; border-left-color: #f59e0b; }
+html.dark .cfb-der .timeline-item.web { background: #132a3a; border-left-color: #0ea5e9; }
+html.dark .cfb-der .timeline-fecha, html.dark .cfb-der .timeline-desc { color: #cbd5e1; }
+@media (max-width: 760px) {
+  .cfb { grid-template-columns: 1fr; }
+  .cfb-lado { padding-right: 56px; position: relative; }
+  .cfb-kpis { grid-template-columns: repeat(2, 1fr); margin-right: 0; }
+  .cfb-x { position: fixed; top: 30px; right: 30px; z-index: 2; }
+}
+
 
 
 
@@ -2390,7 +2461,7 @@ html.dark .wab-vacio { background: #111b21; }
 
 <!-- ── Modal Cliente 360° ─────────────────────────────────────── -->
 <div id="cliente-modal" style="display:none; position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,0.5); padding:20px; overflow-y:auto;">
-  <div style="background:white; border-radius:16px; max-width:720px; margin:0 auto; overflow:hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.3);">
+  <div class="cfb-caja">
     <div id="cliente-detail-content"><div class="loading"><span class="spinner"></span> Cargando...</div></div>
   </div>
 </div>
@@ -9538,29 +9609,34 @@ async function loadClientesVendedora(q) {
   }
 }
 
+// (4-dic-2026, JP) tarjeta de la lista de clientes: cabecera de color (violeta persona, verde azulado empresa), total y datos
+function _cliEsEmpresa(c) { return /^(30|33|34)/.test(String((c && c.cuit) || '').replace(/\D/g, '')); }
+function _cliIniciales(c) {
+  const p = String((c && c.nombre_completo) || '').replace(/[^\p{L}\s]/gu, ' ').trim().split(/\s+/).filter(Boolean);
+  return ((p[0] || '?')[0] + ((p[1] || '')[0] || '')).toUpperCase();
+}
+function _cliTarjeta(c, conLocal) {
+  const ult = c.ultima_compra_fecha ? formatDate(c.ultima_compra_fecha).split(' ')[0] : '—';
+  const suc = c.sucursal_favorita;
+  const sucBadge = conLocal && suc ? `<span class="cliente-sucursal ${escHtml(suc)}">${suc === 'unicenter' ? logoLocal('unicenter', 16) : suc === 'alcorta' ? logoLocal('alcorta', 16) : escHtml(suc)}</span>` : '';
+  const doc = c.cuit ? ['CUIT', c.cuit] : c.dni ? ['DNI', c.dni] : null;
+  return `<div class="cli-tj" onclick="openClienteDetail('${escHtml(c.globalid)}')">
+      <div class="cli-tj-top${_cliEsEmpresa(c) ? ' emp' : ''}"><div class="cli-tj-ini">${escHtml(_cliIniciales(c))}</div><b>${escHtml(c.nombre_completo || 'Sin nombre')}</b></div>
+      <div class="cli-tj-med"><div class="m">${fmtCurrency(c.total_compras)}</div><div class="s">total del año</div></div>
+      <div class="cli-tj-fila"><span>Compras</span><b>${c.cantidad_compras || 0}</b></div>
+      <div class="cli-tj-fila"><span>Última</span><b>${ult}</b></div>
+      ${doc ? `<div class="cli-tj-fila"><span>${doc[0]}</span><b>${escHtml(doc[1])}</b></div>` : ''}
+      ${c.celular ? `<div class="cli-tj-fila"><span>Celular</span><b>${escHtml(c.celular)}</b></div>` : ''}
+      <div class="cli-tj-pie">${sucBadge}${renderTagsListItem(c.tags)}</div>
+    </div>`;
+}
 function renderClientesVendedora() {
   const list = document.getElementById('vendedora-clientes-list');
   if (!clientesVendedoraCache.length) {
     list.innerHTML = '<div class="empty"><div class="icon">🔍</div><p>No se encontraron clientes de este local</p></div>';
     return;
   }
-  list.innerHTML = clientesVendedoraCache.map(c => {
-    const ult = c.ultima_compra_fecha ? formatDate(c.ultima_compra_fecha).split(' ')[0] : '—';
-    return `<div class="cliente-card" onclick="openClienteDetail('${escHtml(c.globalid)}')">
-      <div class="cliente-row1">
-        <div class="cliente-nombre">${escHtml(c.nombre_completo || 'Sin nombre')}</div>
-        <div class="cliente-total">${fmtCurrency(c.total_compras)}</div>
-      </div>
-      <div class="cliente-row2">
-        ${c.celular ? `<span class="cliente-meta">📱 ${escHtml(c.celular)}</span>` : ''}
-        ${c.dni ? `<span class="cliente-meta">🆔 ${escHtml(c.dni)}</span>` : ''}
-        ${c.cuit ? `<span class="cliente-meta">📋 ${escHtml(c.cuit)}</span>` : ''}
-        <span class="cliente-meta">🛒 ${c.cantidad_compras || 0}</span>
-        <span class="cliente-meta">📅 ${ult}</span>
-      </div>
-      ${renderTagsListItem(c.tags)}
-    </div>`;
-  }).join('');
+  list.innerHTML = '<div class="cli-grid">' + clientesVendedoraCache.map(c => _cliTarjeta(c, false)).join('') + '</div>';
 }
 
 function setTagFilterVendedora(tag) {
@@ -9634,26 +9710,7 @@ function renderClientesList() {
     list.innerHTML = '<div class="empty"><div class="icon">🔍</div><p>No se encontraron clientes con esos criterios</p></div>';
     return;
   }
-  list.innerHTML = clientesCache.map(c => {
-    const ult = c.ultima_compra_fecha ? formatDate(c.ultima_compra_fecha).split(' ')[0] : '—';
-    const suc = c.sucursal_favorita;
-    const sucBadge = suc ? `<span class="cliente-sucursal ${suc}">${suc === 'unicenter' ? logoLocal('unicenter', 16) : logoLocal('alcorta', 16)}</span>` : '';
-    return `<div class="cliente-card" onclick="openClienteDetail('${escHtml(c.globalid)}')">
-      <div class="cliente-row1">
-        <div class="cliente-nombre">${escHtml(c.nombre_completo || 'Sin nombre')}</div>
-        <div class="cliente-total">${fmtCurrency(c.total_compras)}</div>
-      </div>
-      <div class="cliente-row2">
-        ${c.celular ? `<span class="cliente-meta">📱 ${escHtml(c.celular)}</span>` : ''}
-        ${c.dni ? `<span class="cliente-meta">🆔 ${escHtml(c.dni)}</span>` : ''}
-        ${c.cuit ? `<span class="cliente-meta">📋 ${escHtml(c.cuit)}</span>` : ''}
-        <span class="cliente-meta">🛒 ${c.cantidad_compras || 0}</span>
-        <span class="cliente-meta">📅 ${ult}</span>
-        ${sucBadge}
-      </div>
-      ${renderTagsListItem(c.tags)}
-    </div>`;
-  }).join('');
+  list.innerHTML = '<div class="cli-grid">' + clientesCache.map(c => _cliTarjeta(c, true)).join('') + '</div>';
 }
 
 async function openClienteDetail(globalid) {
@@ -9790,47 +9847,51 @@ function renderClienteDetail() {
   }));
   timeline.sort((a, b) => new Date(b.fecha || 0) - new Date(a.fecha || 0));
 
+  const f1 = x => x ? formatDate(x).split(' ')[0] : '';
+  const dato = (t, v) => v ? `<div><dt>${t}</dt><dd>${v}</dd></div>` : '';
+  const dom = [c.direccion ? escHtml(c.direccion) + (c.piso ? ' P' + escHtml(c.piso) : '') + (c.depto ? ' ' + escHtml(c.depto) : '') : '',
+    c.localidad ? escHtml(c.localidad) + (c.provincia ? ', ' + escHtml(c.provincia) : '') + (c.codigo_postal ? ' (CP ' + escHtml(c.codigo_postal) + ')' : '') : ''].filter(Boolean).join('<br>');
+  const cumple = c.fecha_nacimiento ? new Date(c.fecha_nacimiento + 'T12:00:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long' }) : '';
   document.getElementById('cliente-detail-content').innerHTML = `
-    <div class="cliente-modal-header">
-      <button class="cliente-modal-close hdr-ico" onclick="closeClienteDetail()" title="Cerrar la ficha" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-      <button class="export-btn export-btn-sm" onclick="exportClienteHistorial()" style="position:absolute;top:18px;right:60px;background:rgba(255,255,255,0.2);color:white;border:none">📥 Excel</button>
-      <h2>${escHtml(c.nombre_completo || 'Sin nombre')}</h2>
-      <div class="subtitle">
-        ${c.cuit ? 'CUIT ' + escHtml(c.cuit) : (c.dni ? 'DNI ' + escHtml(c.dni) : 'Sin documento identificador')}
-        ${c.locales_presentes && c.locales_presentes.length ? ' · En: ' + c.locales_presentes.join(', ') : ''}
-      </div>
-    </div>
-    <div class="cliente-actions-row">
-      ${c.celular
-        ? `<a class="cliente-action-btn wa" href="${clienteWaUrl(c.celular, c.nombre_completo)}" target="_blank" title="Abrir chat de WhatsApp">${waSvg()} WhatsApp</a>`
-        : `<button class="cliente-action-btn wa" onclick="abrirWaSinCelular('${escHtml(c.globalid)}')" title="Sin celular cargado — click para ingresar">${waSvg()} WhatsApp</button>`
-      }
-      ${c.email   ? `<a class="cliente-action-btn mail" href="${clienteMailUrl(c.email, c.nombre_completo)}" title="Enviar mail">✉ Email</a>` : ''}
-      ${c.telefono ? `<a class="cliente-action-btn tel" href="tel:${escHtml(c.telefono)}" title="Llamar al teléfono fijo">📞 ${escHtml(c.telefono)}</a>` : ''}
-    </div>
-    ${renderTagsModal(c)}
-    <div class="cliente-stats-row">
-      <div class="cliente-stat-box"><div class="cliente-stat-num">${fmtCurrency(c.total_compras)}</div><div class="cliente-stat-label">Total año</div></div>
-      <div class="cliente-stat-box"><div class="cliente-stat-num">${c.cantidad_compras || 0}</div><div class="cliente-stat-label">Compras</div></div>
-      <div class="cliente-stat-box"><div class="cliente-stat-num">${fmtCurrency(c.ticket_promedio)}</div><div class="cliente-stat-label">Ticket prom.</div></div>
-      <div class="cliente-stat-box"><div class="cliente-stat-num" style="text-transform:uppercase; font-size:12px;">${escHtml(c.sucursal_favorita || '—')}</div><div class="cliente-stat-label">Suc. favorita</div></div>
-    </div>
-    <div class="cliente-body">
-      <div class="cliente-section-title">Datos personales</div>
-      ${c.celular ? `<div class="cliente-info-row"><span class="label">📱 Celular</span><span>${escHtml(c.celular)}</span></div>` : ''}
-      ${c.telefono ? `<div class="cliente-info-row"><span class="label">📞 Teléfono</span><span>${escHtml(c.telefono)}</span></div>` : ''}
-      ${c.email ? `<div class="cliente-info-row"><span class="label">📧 Email</span><span>${escHtml(c.email)}</span></div>` : ''}
-      ${c.direccion ? `<div class="cliente-info-row"><span class="label">📍 Dirección</span><span>${escHtml(c.direccion)}${c.piso ? ' P' + escHtml(c.piso) : ''}${c.depto ? ' ' + escHtml(c.depto) : ''}</span></div>` : ''}
-      ${c.localidad ? `<div class="cliente-info-row"><span class="label">🏙️ Localidad</span><span>${escHtml(c.localidad)}${c.provincia ? ', ' + escHtml(c.provincia) : ''}${c.codigo_postal ? ' (CP ' + escHtml(c.codigo_postal) + ')' : ''}</span></div>` : ''}
-      ${c.vendedora_habitual ? `<div class="cliente-info-row"><span class="label">👤 Vendedora</span><span>${escHtml(c.vendedora_habitual)}</span></div>` : ''}
-      ${c.fecha_alta ? `<div class="cliente-info-row"><span class="label">📅 Alta</span><span>${formatDate(c.fecha_alta).split(' ')[0]}</span></div>` : ''}
-      ${c.primera_compra_fecha ? `<div class="cliente-info-row"><span class="label">🛒 1ra compra</span><span>${formatDate(c.primera_compra_fecha).split(' ')[0]}</span></div>` : ''}
-      ${c.ultima_compra_fecha ? `<div class="cliente-info-row"><span class="label">🛒 Última</span><span>${formatDate(c.ultima_compra_fecha).split(' ')[0]}</span></div>` : ''}
-      ${webOk.length ? `<div class="cliente-info-row"><span class="label">🌐 Tienda web</span><span>${webOk.length} compra${webOk.length === 1 ? '' : 's'} · ${fmtCurrency(webOk.reduce((s, w) => s + Number(w.total || 0), 0))} · última ${formatDate(webOk[0].fecha).split(' ')[0]}</span></div>` : ''}
-      ${c.observaciones ? `<div class="cliente-info-row"><span class="label">📝 Obs.</span><span>${escHtml(c.observaciones)}</span></div>` : ''}
-      ${renderWaSabemos(waAnalisis)}
-      ${dtoFichaSeccion()}
-      ${ptsFichaSeccion()}
+    <div class="cfb">
+      <aside class="cfb-lado${_cliEsEmpresa(c) ? ' emp' : ''}">
+        <div class="cfb-ini">${escHtml(_cliIniciales(c))}</div>
+        <div><h2>${escHtml(c.nombre_completo || 'Sin nombre')}</h2>
+          <div class="cfb-sub">${c.cuit ? 'CUIT ' + escHtml(c.cuit) : (c.dni ? 'DNI ' + escHtml(c.dni) : 'Sin documento identificador')}${c.locales_presentes && c.locales_presentes.length ? '<br>En: ' + escHtml(c.locales_presentes.join(' · ')) : ''}</div></div>
+        <div class="cfb-bots">
+          ${c.celular
+            ? `<a class="cliente-action-btn wa" href="${clienteWaUrl(c.celular, c.nombre_completo)}" target="_blank" title="Abrir chat de WhatsApp">${waSvg()} WhatsApp</a>`
+            : `<button class="cliente-action-btn wa" onclick="abrirWaSinCelular('${escHtml(c.globalid)}')" title="Sin celular cargado — click para ingresar">${waSvg()} WhatsApp</button>`
+          }
+          ${c.email ? `<a class="cliente-action-btn mail" href="${clienteMailUrl(c.email, c.nombre_completo)}" title="Enviar mail">✉ Email</a>` : ''}
+          ${c.telefono ? `<a class="cliente-action-btn tel" href="tel:${escHtml(c.telefono)}" title="Llamar al teléfono fijo">📞 Llamar</a>` : ''}
+          <button class="cliente-action-btn cl" onclick="exportClienteHistorial()" title="Bajar el historial en Excel">📥 Excel</button>
+        </div>
+        ${renderTagsModal(c)}
+        <dl class="cfb-dl">
+          ${dato('Celular', c.celular ? escHtml(c.celular) : '')}
+          ${dato('Teléfono', c.telefono ? escHtml(c.telefono) : '')}
+          ${dato('Email', c.email ? escHtml(c.email) : '')}
+          ${dato('Dirección', dom)}
+          ${dato('Cumpleaños', escHtml(cumple))}
+          ${dato('Vendedora', c.vendedora_habitual ? escHtml(c.vendedora_habitual) : '')}
+          ${dato('Alta', f1(c.fecha_alta))}
+          ${dato('Primera y última compra', [f1(c.primera_compra_fecha), f1(c.ultima_compra_fecha)].filter(Boolean).join(' → '))}
+          ${dato('Tienda web', webOk.length ? `${webOk.length} compra${webOk.length === 1 ? '' : 's'} · ${fmtCurrency(webOk.reduce((s, w) => s + Number(w.total || 0), 0))} · última ${f1(webOk[0].fecha)}` : '')}
+        </dl>
+        ${c.observaciones ? `<div class="cfb-obs"><b>Observaciones:</b> ${escHtml(c.observaciones)}</div>` : ''}
+      </aside>
+      <div class="cfb-der">
+        <button class="cfb-x" onclick="closeClienteDetail()" title="Cerrar la ficha" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+        <div class="cfb-kpis">
+          <div class="cfb-k k1"><b>${fmtCurrency(c.total_compras)}</b><span>Total año</span></div>
+          <div class="cfb-k k2"><b>${c.cantidad_compras || 0}</b><span>Compras</span></div>
+          <div class="cfb-k k3"><b>${fmtCurrency(c.ticket_promedio)}</b><span>Ticket prom.</span></div>
+          <div class="cfb-k k4"><b>${escHtml(c.sucursal_favorita ? c.sucursal_favorita.charAt(0).toUpperCase() + c.sucursal_favorita.slice(1) : '—')}</b><span>Local favorito</span></div>
+        </div>
+        ${renderWaSabemos(waAnalisis)}
+        <div class="cfb-dto">${dtoFichaSeccion()}${_cfbDtoBarra()}</div>
+        <div class="cfb-pts">${ptsFichaSeccion()}</div>
 
       <div class="cliente-section-title">Historial (${timeline.length} eventos — ${compras.length} compras + ${pedidosCrm.length} pedidos CRM${comprasWeb.length ? ' + ' + comprasWeb.length + ' web' : ''})</div>
       ${timeline.length === 0 ? '<div class="timeline-empty">Sin actividad registrada</div>' :
@@ -9847,8 +9908,16 @@ function renderClienteDetail() {
             ${isCompra || isWeb ? '<div class="timeline-detail"></div>' : ''}
           </div>`;
         }).join('')}
+      </div>
     </div>
   `;
+}
+// barra de avance hacia el tramo siguiente del descuento negociable (el resto de esa parte lo arma dtoFichaSeccion)
+function _cfbDtoBarra() {
+  const d = clienteDetailCache && clienteDetailCache.descuento;
+  if (!d || d.proximo_pct == null || !(Number(d.proximo_desde) > 0)) return '';
+  const pct = Math.max(3, Math.min(100, Math.round(Number(d.gastado || 0) / Number(d.proximo_desde) * 100)));
+  return `<div class="cfb-barra" title="${pct} % del camino al tramo siguiente"><i style="width:${pct}%"></i></div>`;
 }
 
 // Cache de detalles ya cargados: compra_id → array de items
@@ -11547,7 +11616,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v179-agendar-contacto-nuevo';
+const CRM_VERSION = 'crm-adorno-v181-fichas-de-clientes';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -11695,7 +11764,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=107"></script>
+<script src="manual.js?v=109"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
