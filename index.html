@@ -1205,6 +1205,50 @@ html.dark .detail-quien span.nada { background: #374151; color: #e5e7eb; }
 .cliente-sucursal.alcorta { background: #fce7f3; color: #be185d; }
 .cliente-sucursal.oficina { background: #dcfce7; color: #166534; }
 /* (4-dic-2026, JP) lista en tarjetas (como Colaboradores) y ficha en dos columnas: «opción B» de la maqueta */
+/* (v188, 4-dic-2026, JP) Admin en fichas: Bot WhatsApp, Chats, Números y Correo. Cada función una ficha; la explicación detrás de la «i» */
+.adm-sec { font-size: 12.5px; text-transform: uppercase; letter-spacing: .6px; font-weight: 800; color: var(--text); margin: 20px 2px 10px; }
+.adm-sec:first-child { margin-top: 0; }
+.adm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 16px; align-items: start; margin-bottom: 4px; }
+.adm-fi { background: var(--card); border-radius: 18px; overflow: hidden; border: 1.5px solid #cbd5e1; box-shadow: 0 6px 18px -10px rgba(15,23,42,.45); display: flex; flex-direction: column; min-width: 0; }
+.adm-fi.ancha { grid-column: span 2; }
+@media (max-width: 720px) { .adm-fi.ancha { grid-column: auto; } .adm-grid { grid-template-columns: 1fr; } }
+.adm-fi-top { color: #fff; padding: 11px 12px 11px 14px; display: flex; align-items: center; gap: 9px; background: #4c1d95; }
+.adm-fi-top.verde { background: #0f766e; } .adm-fi-top.azul { background: #1d4ed8; } .adm-fi-top.naranja { background: #b45309; }
+.adm-fi-top.rosa { background: #be185d; } .adm-fi-top.gris { background: #334155; } .adm-fi-top.wa { background: #15803d; }
+.adm-fi-ico { font-size: 20px; line-height: 1; }
+.adm-fi-top b { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.25; overflow-wrap: anywhere; }
+.adm-fi-top small { display: block; font-weight: 400; font-size: 11.5px; opacity: .92; margin-top: 1px; }
+.adm-i { border: 2px solid rgba(255,255,255,.8); background: transparent; color: #fff; border-radius: 999px; width: 28px; height: 28px; font-weight: 800; font-size: 14px; cursor: pointer; flex: none; font-family: inherit; padding: 0; }
+.adm-i:hover, .adm-i.on { background: #fff; color: #0f172a; }
+.adm-ayuda { display: none; background: #fef3c7; color: #422006; border-bottom: 1.5px solid #f59e0b; padding: 10px 14px; font-size: 12.5px; line-height: 1.5; }
+.adm-ayuda.on { display: block; }
+.adm-ayuda ul { margin: 4px 0 4px 18px; padding: 0; }
+.adm-ayuda code { background: #fde68a; border-radius: 6px; padding: 1px 6px; }
+.adm-fi-cuerpo { padding: 12px 14px 14px; font-size: 13px; color: var(--text); min-width: 0; }
+.adm-fila { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; border-bottom: 1px solid var(--border); padding: 6px 0; }
+.adm-fila > span { color: #334155; } .adm-fila > b { text-align: right; overflow-wrap: anywhere; }
+.adm-chip { display: inline-block; border-radius: 999px; padding: 3px 11px; font-size: 11.5px; font-weight: 700; flex: none; background: #e2e8f0; color: #1e293b; }
+.adm-chip.ok { background: #bbf7d0; color: #14532d; } .adm-chip.no { background: #fed7aa; color: #7c2d12; } .adm-chip.mal { background: #fecaca; color: #7f1d1d; }
+.adm-lbl { font-size: 12px; font-weight: 700; color: #1e293b; margin: 2px 0 6px; }
+.adm-modos { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.adm-modos label { cursor: pointer; }
+.adm-modos input { position: absolute; opacity: 0; pointer-events: none; }
+.adm-modos span { display: inline-block; border: 2px solid #4c1d95; background: #fff; color: #4c1d95; border-radius: 999px; padding: 6px 13px; font-size: 12.5px; font-weight: 700; }
+.adm-modos input:checked + span { background: #4c1d95; color: #fff; }
+.adm-modos input:focus-visible + span { outline: 2px solid #f59e0b; outline-offset: 2px; }
+.adm-mas { border: 0; background: none; color: #4c1d95; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; padding: 4px 0; text-align: left; display: block; }
+.adm-oculto { display: none; margin-top: 6px; } .adm-oculto.on { display: block; }
+.adm-pie { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center; margin-top: 10px; }
+.adm-pie .nota { margin-right: auto; font-size: 11.5px; color: #334155; }
+.adm-inp { width: 100%; box-sizing: border-box; padding: 8px 14px; border: 1.5px solid #64748b; border-radius: 999px; font: inherit; font-size: 13px; background: #fff; color: #0f172a; }
+.adm-ta { width: 100%; box-sizing: border-box; padding: 10px 14px; border: 1.5px solid #64748b; border-radius: 16px; font: inherit; font-size: 13px; line-height: 1.45; resize: vertical; text-transform: none; background: #fff; color: #0f172a; }
+.adm-btn { border: 0; border-radius: 999px; background: #0f766e; color: #fff; font: inherit; font-size: 13px; font-weight: 700; padding: 8px 18px; cursor: pointer; }
+.adm-btn.wa { background: #15803d; } .adm-btn.sec { background: #fff; color: #4c1d95; border: 2px solid #4c1d95; padding: 6px 16px; }
+.adm-btn:disabled { opacity: .6; cursor: default; }
+.adm-reglas { font-size: 12.5px; line-height: 1.5; color: var(--text); }
+.adm-reglas div { background: var(--bg); border-radius: 12px; padding: 7px 11px; margin-bottom: 6px; }
+.adm-fi .ana-item:last-child { border-bottom: 0; }
+.adm-fi .cor-adm-grid { margin-bottom: 8px; }
 .cli-tj-top.cum-hoy { background: #be185d; }
 .cli-tj-top.cum-semana { background: #b45309; }
 .cum-tj .cli-tj-ini { font-size: 18px; }
@@ -4247,68 +4291,89 @@ async function coexEstado() {
     }).join('');
   } catch(e) { el.innerHTML = ''; }
 }
+// ── (v188, 4-dic-2026, JP: «cada función una ficha, bien diferenciada, los textos explicativos ocultos») ──
+// Ficha de Admin: franja de color con ícono, título, cartel de estado y la «i» que despliega la explicación.
+// o.tit, o.sub, o.chip, o.ayuda y o.cuerpo llegan ya escapados por quien la arma.
+function _admFicha(o) {
+  return `<div class="adm-fi${o.ancha ? ' ancha' : ''}">
+    <div class="adm-fi-top ${o.color || ''}"><span class="adm-fi-ico">${o.ico || ''}</span><b>${o.tit}${o.sub ? `<small>${o.sub}</small>` : ''}</b>${o.chip ? `<span class="adm-chip ${o.chipCls || ''}">${o.chip}</span>` : ''}${o.ayuda ? `<button type="button" class="adm-i" title="Ver la explicación" aria-label="Ver la explicación" onclick="admAyuda(this)">i</button>` : ''}</div>
+    ${o.ayuda ? `<div class="adm-ayuda">${o.ayuda}</div>` : ''}
+    <div class="adm-fi-cuerpo"${o.cuerpoId ? ` id="${o.cuerpoId}"` : ''}>${o.cuerpo || ''}</div>
+  </div>`;
+}
+function admAyuda(b) { b.classList.toggle('on'); const a = b.closest('.adm-fi').querySelector('.adm-ayuda'); if (a) a.classList.toggle('on'); }
+function admMas(b) { const o = b.nextElementSibling; if (!o) return; const ab = o.classList.toggle('on'); b.textContent = (ab ? '－ ' : '＋ ') + b.dataset.t; }
+function _admMas(t, html, abierto) {
+  return `<button type="button" class="adm-mas" data-t="${escHtml(t)}" onclick="admMas(this)">${abierto ? '－' : '＋'} ${escHtml(t)}</button><div class="adm-oculto${abierto ? ' on' : ''}">${html}</div>`;
+}
+const _admCargando = '<div class="loading"><span class="spinner"></span> Cargando...</div>';
 async function loadBotConfig() {
   const el = document.getElementById('bot-config');
   if (!el) return;
   try {
     const rows = await supaGet('wa_cuentas_pub', { select: 'local_id,numero,activa,bot_modo,bot_solo_celulares,coexistencia', order: 'local_id' });
-    const intro = `<div class="card"><div class="card-body" style="font-size:13px;color:var(--muted);line-height:1.5">
-      El bot contesta los WhatsApp que llegan a los números del sistema. Si un local conectó su número de siempre (abajo),
-      contesta en ese número; si no, en el +1 del local.
-      Cambiar el modo acá no prende los avisos por API ni el recontacto automático (eso es "Avisos por API: activos").
-      <br>Con los avisos por API activos, la vendedora carga el pedido y manda el primer aviso; después es automático: si
-      la clienta contesta pasa a Respondió, si no, recibe 2 recontactos (a las 48 h y 48 h después) y 48 h más tarde pasa a
-      No contestó.</div></div>`;
-    const coex = `<div class="card"><div class="card-header"><span class="card-title">📲 Conectar el número de siempre del local</span></div>
-      <div class="card-body" style="font-size:13px;line-height:1.5">
-        Conecta al CRM el WhatsApp de siempre del local (el del celular, con la app WhatsApp Business). El celular sigue
-        funcionando igual y además: llegan al CRM las charlas de los últimos 6 meses (sin los grupos), lo que las chicas
-        manden desde el celular queda en la charla y Clodi se calla ahí, y Clodi contesta desde el número que las clientas
-        ya conocen. El +1 que usaba el local queda libre.
-        <div style="font-size:12px;color:var(--muted);margin-top:8px">Hace falta el celular del local a mano con WhatsApp
-        Business actualizado. En Meta se elige la empresa «Claudia Adorno SRL» y se escanea un código QR con la app (si pide
-        un código por SMS, no lo pongas). En el celular: las listas de difusión quedan solo para leer, no andan los mensajes temporales
-        ni "ver una vez", y WhatsApp para Windows deja de funcionar (en la compu, usar WhatsApp Web). Los avisos por API del
-        local quedan apagados hasta que Meta apruebe las plantillas en el número nuevo y se cargue la forma de pago.</div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px">
-          <select id="coex-local" style="padding:8px 14px;border:1px solid var(--border);border-radius:999px;font-size:13px;background:var(--surface,#fff)">
-            ${Object.keys(LOCALES).map(l => `<option value="${l}">${escHtml(LOCALES[l].nombre)}</option>`).join('')}
-          </select>
-          <button type="button" onclick="coexConectar()" style="padding:8px 18px;border:0;border-radius:999px;background:var(--accent,#0e6b55);color:#fff;font-size:13px;font-weight:600;cursor:pointer">Conectar número</button>
-        </div>
-        <div id="coex-estado"></div>
-      </div></div>`;
-    // (v176, 3-dic-2026) Agenda del celular: cada local autoriza su cuenta de Google para el botón «📇 Agendar»
-    const agenda = `<div class="card"><div class="card-header"><span class="card-title">📇 Agenda del celular de cada local</span></div>
-      <div class="card-body" style="font-size:13px;line-height:1.5">
-        Para que el botón «📇 Agendar» de una charla guarde el contacto en el celular del local, la cuenta de Google de ese
-        local tiene que dar permiso una sola vez. Cada local tiene su agenda: lo que agenda uno no lo ve el otro.
-        <div style="font-size:12px;color:var(--muted);margin-top:8px">Al tocar «Autorizar» se abre Google: elegí la cuenta
-        del local (no la tuya), tocá «Continuar» en el aviso de aplicación no verificada y <b>tildá la casilla de
-        contactos</b>, que viene sin tildar. Si se autoriza otra cuenta o falta la casilla, no se guarda nada.</div>
-        <div id="agenda-estado"><div style="font-size:12.5px;color:var(--muted);margin-top:6px">Cargando…</div></div>
-      </div></div>`;
-    setTimeout(agendaAdminPintar, 0);
-    el.innerHTML = intro + coex + agenda + (rows || []).map(r => {
+    // (v188) cada función en su ficha; lo que antes era texto a la vista ahora está detrás de la «i»
+    const ayudaNum = `<b>Qué hace Clodi en este número</b><ul>${BOT_MODOS.map(m => `<li><b>${m.t}:</b> ${m.d}</li>`).join('')}</ul>
+      Clodi contesta los WhatsApp que llegan a los números del sistema. Si el local conectó su número de siempre, contesta
+      en ese número; si no, en el +1 del local.<br>
+      Cambiar el modo no prende los avisos automáticos ni el recontacto: eso es el cartel «Avisos activos / apagados» de la franja.
+      Con los avisos activos, la vendedora carga el pedido y manda el primer aviso; después es automático: si la clienta
+      contesta pasa a Respondió, si no, recibe 2 recontactos (a las 48 h y 48 h después) y 48 h más tarde pasa a No contestó.`;
+    const numeros = (rows || []).map(r => {
       const lid = escHtml(r.local_id);
       const libre = String(r.local_id || '').startsWith('libre-');
       const nombre = libre ? 'Número libre' : ((LOCALES[r.local_id] && LOCALES[r.local_id].nombre) || r.local_id);
-      return `<div class="card">
-        <div class="card-header"><span class="card-title">${escHtml(nombre)} · ${escHtml(_fmtNumeroWa(r.numero))}${r.coexistencia ? ' · número de siempre' : ''}</span>
-          <span style="font-size:11px;color:${r.activa ? '#16a34a' : '#92400e'}">${r.activa ? 'Avisos por API: activos' : 'Avisos por API: apagados'}</span></div>
-        <div class="card-body">
-          ${BOT_MODOS.map(m => `<label style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;cursor:pointer">
-            <input type="radio" name="bot-modo-${lid}" value="${m.v}"${(r.bot_modo || 'off') === m.v ? ' checked' : ''} style="margin-top:3px">
-            <span><strong style="font-size:13px">${m.t}</strong><br><span style="font-size:12px;color:var(--muted)">${m.d}</span></span></label>`).join('')}
-          <div style="font-size:12px;color:var(--muted);margin:10px 0 4px">Responde solo únicamente a estos celulares (pruebas, separados por coma). Vacío = a todos.</div>
-          <div style="display:flex;gap:6px;align-items:center">
-            <input type="text" id="bot-solo-${lid}" data-no-upper value="${escHtml(r.bot_solo_celulares || '')}" placeholder="Ej: 1162476803" style="flex:1;min-width:0;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px">
-            ${_act('primary ok', `guardarBotConfig('${lid}')`, 'Guardar el modo del bot de este local', ICO.check)}
-          </div>
-        </div></div>`;
-    }).join('') + `<div class="card"><div class="card-header"><span class="card-title">🙅 Números sin Clodi</span></div>
-        <div class="card-body" id="bot-excluidos"><div class="loading"><span class="spinner"></span> Cargando...</div></div></div>`
-      + `<div id="bot-textos"><div class="loading"><span class="spinner"></span> Cargando...</div></div>`;
+      return _admFicha({
+        ico: '🏬', tit: escHtml(nombre), sub: escHtml(_fmtNumeroWa(r.numero)) + (r.coexistencia ? ' · número de siempre' : ''),
+        chip: r.activa ? 'Avisos activos' : 'Avisos apagados', chipCls: r.activa ? 'ok' : 'no', ayuda: ayudaNum,
+        cuerpo: `<div class="adm-lbl">Qué hace Clodi acá</div>
+          <div class="adm-modos">${BOT_MODOS.map(m => `<label title="${escHtml(m.d)}"><input type="radio" name="bot-modo-${lid}" value="${m.v}"${(r.bot_modo || 'off') === m.v ? ' checked' : ''}><span>${m.t}</span></label>`).join('')}</div>
+          ${_admMas('Probar solo con algunos celulares', `<div class="adm-lbl">Responde solo únicamente a estos celulares (separados por coma). Vacío = a todos.</div>
+            <input type="text" class="adm-inp" id="bot-solo-${lid}" data-no-upper value="${escHtml(r.bot_solo_celulares || '')}" placeholder="Ej: 1162476803">`, !!(r.bot_solo_celulares || '').trim())}
+          <div class="adm-pie">${_act('primary ok', `guardarBotConfig('${lid}')`, 'Guardar el modo del bot de este local', ICO.check)}</div>`,
+      });
+    }).join('');
+    const excluidos = _admFicha({
+      color: 'rosa', ico: '🙅', tit: 'Números sin Clodi', cuerpoId: 'bot-excluidos', cuerpo: _admCargando,
+      ayuda: `A estos números Clodi no les contesta ni deja sugerencia: el depósito, proveedores, las chicas del equipo, los otros
+        locales. Los mensajes llegan igual a la bandeja y al celular del local. Las chicas del equipo se cargan solas desde
+        RRHH, con el celular de su ficha.`,
+    });
+    const coex = _admFicha({
+      color: 'wa', ico: '📲', tit: 'Conectar el número de siempre',
+      ayuda: `Conecta al CRM el WhatsApp de siempre del local (el del celular, con la app WhatsApp Business). El celular sigue
+        funcionando igual y además: llegan al CRM las charlas de los últimos 6 meses (sin los grupos), lo que las chicas
+        manden desde el celular queda en la charla y Clodi se calla ahí, y Clodi contesta desde el número que las clientas
+        ya conocen. El +1 que usaba el local queda libre.<br><br>
+        Hace falta el celular del local a mano con WhatsApp Business actualizado. En Meta se elige la empresa «Claudia Adorno SRL»
+        y se escanea un código QR con la app (si pide un código por SMS, no lo pongas). En el celular: las listas de difusión
+        quedan solo para leer, no andan los mensajes temporales ni "ver una vez", y WhatsApp para Windows deja de funcionar
+        (en la compu, usar WhatsApp Web). Los avisos automáticos del local quedan apagados hasta que Meta apruebe las plantillas
+        en el número nuevo y se cargue la forma de pago.`,
+      cuerpo: `<div class="adm-lbl">Local</div>
+        <select id="coex-local" class="adm-inp">${Object.keys(LOCALES).map(l => `<option value="${l}">${escHtml(LOCALES[l].nombre)}</option>`).join('')}</select>
+        <div class="adm-pie"><button type="button" class="adm-btn wa" onclick="coexConectar()">Conectar número</button></div>
+        <div id="coex-estado"></div>`,
+    });
+    // (v176, 3-dic-2026) Agenda del celular: cada local autoriza su cuenta de Google para el botón «📇 Agendar»
+    const agenda = _admFicha({
+      color: 'azul', ico: '📇', tit: 'Agenda del celular', sub: 'una por local',
+      ayuda: `Para que el botón «📇 Agendar» de una charla guarde el contacto en el celular del local, la cuenta de Google de ese
+        local tiene que dar permiso una sola vez. Cada local tiene su agenda: lo que agenda uno no lo ve el otro.<br><br>
+        Al tocar «Autorizar» se abre Google: elegí la cuenta del local (no la tuya), tocá «Continuar» en el aviso de aplicación
+        no verificada y <b>tildá la casilla de contactos</b>, que viene sin tildar. Si se autoriza otra cuenta o falta la
+        casilla, no se guarda nada.`,
+      cuerpo: `<div id="agenda-estado"><div style="font-size:12.5px;color:#334155">Cargando…</div></div>`,
+    });
+    const web = _admFicha({
+      color: 'gris', ico: '🌐', tit: 'Web para los productos', cuerpoId: 'bot-web', cuerpo: _admCargando,
+      ayuda: `Cuando una clienta pregunta por un producto, Clodi lo busca en esta web y le pasa el link exacto (ahí ve el precio,
+        las medidas y las fotos). Si no lo encuentra, le pasa la portada. Los catálogos se copian solos todas las mañanas.`,
+    });
+    setTimeout(agendaAdminPintar, 0);
+    el.innerHTML = `<div class="adm-sec">Cada número</div><div class="adm-grid">${numeros}${excluidos}</div>
+      <div class="adm-sec">Conexiones</div><div class="adm-grid">${coex}${agenda}${web}</div>
+      <div class="adm-sec">Enseñarle a Clodi</div><div id="bot-textos">${_admCargando}</div>`;
     loadBotExcluidos();
     loadBotTextos();
     coexEstado();
@@ -4338,41 +4403,37 @@ async function loadBotTextos() {
   try {
     const rows = await supaGet('wa_bot_textos', { select: 'clave,texto,actualizado_por,actualizado_at' });
     const t = {}; (rows || []).forEach(r => { t[r.clave] = r; });
-    const pie = (r) => r && r.actualizado_at ? `<div style="font-size:11px;color:var(--muted);margin-top:4px">Guardado ${escHtml(formatDate(r.actualizado_at))}${r.actualizado_por ? ' · ' + escHtml(String(r.actualizado_por).replace(/@.*$/, '')) : ''}</div>` : '<span></span>';
-    const ta = 'width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--border);border-radius:8px;font:inherit;font-size:13px;line-height:1.45;resize:vertical;text-transform:none';
-    el.innerHTML = `
-      <div class="card"><div class="card-header"><span class="card-title">🌐 Web que usa el bot para los productos</span></div>
-        <div class="card-body" id="bot-web"><div class="loading"><span class="spinner"></span> Cargando...</div></div></div>
-      <div class="card"><div class="card-header"><span class="card-title">🗣 Cómo habla el bot (estilo)</span></div>
-        <div class="card-body">
-          <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Escribilo como se lo explicarías a una vendedora nueva: tono, largo de los mensajes, palabras que sí y que no, emojis, cómo saluda y cómo se despide.</div>
-          <textarea id="bot-estilo" data-no-upper rows="10" style="${ta}">${escHtml((t.estilo && t.estilo.texto) || '')}</textarea>
-          <div style="display:flex;align-items:center;justify-content:space-between">${pie(t.estilo)}${_act('primary ok', 'guardarBotTextos()', 'Guardar el estilo y las preguntas frecuentes', ICO.check)}</div>
-        </div></div>
-      <div class="card"><div class="card-header"><span class="card-title">❓ Preguntas frecuentes (lo que el bot puede responder)</span></div>
-        <div class="card-body">
-          <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Una pregunta y su respuesta por renglón, como quieras. Lo que no esté acá, el bot no lo inventa: se lo pasa a una vendedora.
-            Ideas de lo que hoy no sabe: <em>cuántos días guardamos un pedido · cambios y devoluciones · medios de pago · envíos · señas · cómo llegar al local</em>. No pongas precios: el bot nunca los dice.</div>
-          <textarea id="bot-faq" data-no-upper rows="14" style="${ta}">${escHtml((t.faq && t.faq.texto) || '')}</textarea>
-          <div style="display:flex;align-items:center;justify-content:space-between">${pie(t.faq)}${_act('primary ok', 'guardarBotTextos()', 'Guardar el estilo y las preguntas frecuentes', ICO.check)}</div>
-        </div></div>
-      <div class="card"><div class="card-header"><span class="card-title">🧪 Probar el bot</span></div>
-        <div class="card-body">
-          <div style="font-size:12px;color:var(--muted);margin-bottom:6px">Escribí un mensaje como si fueras una clienta. Usa lo que está escrito en los cuadros de arriba, aunque no lo hayas guardado. No se manda nada a nadie.</div>
-          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-            <select id="bot-prueba-local" style="padding:8px;border:1px solid var(--border);border-radius:8px;font-size:13px">
-              <option value="unicenter">Unicenter</option><option value="alcorta">Alcorta</option>
-            </select>
-            <input type="text" id="bot-prueba-texto" data-no-upper placeholder="Ej: ¿hasta cuándo me guardan el pedido?" onkeydown="if (event.key === 'Enter') probarBot()" style="flex:1;min-width:180px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px">
-            ${_act('primary wa', 'probarBot()', 'Ver qué contestaría el bot', ICO.enviar)}
-          </div>
-          <div id="bot-prueba-resultado" style="margin-top:8px"></div>
-        </div></div>
-      <div class="card"><div class="card-header"><span class="card-title">📚 Lo que aprende de las correcciones</span></div>
-        <div class="card-body" id="bot-correcciones"><div class="loading"><span class="spinner"></span> Cargando...</div></div></div>
-      <div class="card"><div class="card-header"><span class="card-title">🔒 Reglas fijas (no se cambian desde acá)</span></div>
-        <div class="card-body" style="font-size:12px;color:var(--muted);line-height:1.5">${BOT_REGLAS_FIJAS.map(r => '• ' + escHtml(r)).join('<br>')}
-          <br><br>Si el estilo o las preguntas frecuentes dicen algo distinto a estas reglas, mandan estas reglas.</div></div>`;
+    const pie = (r) => r && r.actualizado_at ? `<span class="nota">Guardado ${escHtml(formatDate(r.actualizado_at))}${r.actualizado_por ? ' · ' + escHtml(String(r.actualizado_por).replace(/@.*$/, '')) : ''}</span>` : '<span class="nota"></span>';
+    const guardar = _act('primary ok', 'guardarBotTextos()', 'Guardar el estilo y las preguntas frecuentes', ICO.check);
+    el.innerHTML = `<div class="adm-grid">` + _admFicha({
+      ancha: true, color: 'verde', ico: '🗣', tit: 'Cómo habla (estilo)',
+      ayuda: 'Escribilo como se lo explicarías a una vendedora nueva: tono, largo de los mensajes, palabras que sí y que no, emojis, cómo saluda y cómo se despide.',
+      cuerpo: `<textarea class="adm-ta" id="bot-estilo" data-no-upper rows="10">${escHtml((t.estilo && t.estilo.texto) || '')}</textarea>
+        <div class="adm-pie">${pie(t.estilo)}${guardar}</div>`,
+    }) + _admFicha({
+      ancha: true, color: 'verde', ico: '❓', tit: 'Preguntas frecuentes', sub: 'lo que Clodi puede responder',
+      ayuda: `Una pregunta y su respuesta por renglón, como quieras. Lo que no esté acá, Clodi no lo inventa: se lo pasa a una vendedora.
+        Ideas de lo que hoy no sabe: <em>cuántos días guardamos un pedido · cambios y devoluciones · medios de pago · envíos · señas · cómo llegar al local</em>.
+        No pongas precios: Clodi nunca los dice.`,
+      cuerpo: `<textarea class="adm-ta" id="bot-faq" data-no-upper rows="14">${escHtml((t.faq && t.faq.texto) || '')}</textarea>
+        <div class="adm-pie">${pie(t.faq)}${guardar}</div>`,
+    }) + _admFicha({
+      color: 'naranja', ico: '🧪', tit: 'Probar a Clodi',
+      ayuda: 'Escribí un mensaje como si fueras una clienta. Usa lo que está escrito en Estilo y en Preguntas frecuentes, aunque no lo hayas guardado. No se manda nada a nadie.',
+      cuerpo: `<div class="adm-lbl">Local</div>
+        <select id="bot-prueba-local" class="adm-inp"><option value="unicenter">Unicenter</option><option value="alcorta">Alcorta</option></select>
+        <div class="adm-lbl" style="margin-top:10px">Mensaje de la clienta</div>
+        <input type="text" class="adm-inp" id="bot-prueba-texto" data-no-upper placeholder="Ej: hasta cuándo me guardan el pedido?" onkeydown="if (event.key === 'Enter') probarBot()">
+        <div class="adm-pie">${_act('primary wa', 'probarBot()', 'Ver qué contestaría el bot', ICO.enviar)}</div>
+        <div id="bot-prueba-resultado" style="margin-top:8px"></div>`,
+    }) + _admFicha({
+      color: 'naranja', ico: '📚', tit: 'Lo que aprende', sub: 'de las correcciones', cuerpoId: 'bot-correcciones', cuerpo: _admCargando,
+      ayuda: 'Cada vez que una vendedora toca ✎ y cambia la respuesta de Clodi antes de mandarla, aparece acá y Clodi la toma como ejemplo (usa las 8 más nuevas). Si una corrección no te gusta, sacala con ✗.',
+    }) + _admFicha({
+      color: 'gris', ico: '🔒', tit: 'Reglas fijas', sub: `${BOT_REGLAS_FIJAS.length} reglas · no se cambian desde acá`,
+      ayuda: 'Si el estilo o las preguntas frecuentes dicen algo distinto a estas reglas, mandan estas reglas.',
+      cuerpo: _admMas(`Ver las ${BOT_REGLAS_FIJAS.length} reglas`, `<div class="adm-reglas">${BOT_REGLAS_FIJAS.map(r => `<div>${escHtml(r)}</div>`).join('')}</div>`),
+    }) + `</div>`;
     loadBotCorrecciones();
     loadBotWeb();
   } catch(e) { el.innerHTML = `<div class="empty"><p>No se pudieron cargar los textos del bot: ${escHtml(_errTxt(e))}</p></div>`; }
@@ -4407,7 +4468,7 @@ async function loadBotWeb() {
     const opt = (v, titulo, detalle) => `<label style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;cursor:pointer">
         <input type="radio" name="bot-web-fuente" value="${v}"${w.fuente === v ? ' checked' : ''} style="margin-top:3px">
         <span><strong style="font-size:13px">${titulo}</strong><br><span style="font-size:12px;color:var(--muted)">${detalle}</span></span></label>`;
-    el.innerHTML = `<div style="font-size:12px;color:var(--muted);margin-bottom:8px">Cuando una clienta pregunta por un producto, el bot lo busca en esta web y le pasa el link exacto (ahí ve el precio, las medidas y las fotos). Si no lo encuentra, le pasa la portada: <strong>${escHtml(dominio(w.portada))}</strong>.</div>
+    el.innerHTML = `<div class="adm-fila" style="margin-bottom:10px"><span>Portada</span><b>${escHtml(dominio(w.portada))}</b></div>
       ${opt('oficial', 'www.claudiaadorno.com', `${w.oficial_productos || 0} productos · actualizado ${escHtml(fecha(w.oficial_actualizado))}`)}
       ${opt('atelier', `Tienda del Atelier${w.atelier_dominio ? ' (' + escHtml(dominio(w.atelier_dominio)) + ')' : ''}`, `${w.atelier_productos || 0} productos · actualizado ${escHtml(fecha(w.atelier_actualizado))} · usala cuando la tienda esté abierta al público`)}
       <div style="display:flex;justify-content:flex-end">${_act('primary ok', 'guardarBotWeb()', 'Guardar la web que usa el bot', ICO.check)}</div>`;
@@ -4469,14 +4530,13 @@ async function loadBotCorrecciones() {
     const rows = await supaGet('wa_mensajes', { select: 'id,local_id,texto,texto_bot,responde_a,no_ejemplo,enviado_por,estado_at', bot_estado: 'eq.editado', texto_bot: 'not.is.null', order: 'id.desc', limit: '15' });
     const cor = (rows || []).filter(r => (r.texto_bot || '').trim() !== (r.texto || '').trim());
     if (!cor.length) {
-      el.innerHTML = `<div style="font-size:12px;color:var(--muted)">Todavía no hay correcciones. Cada vez que una vendedora toca ✎ y cambia la respuesta del bot antes de mandarla, aparece acá y el bot la toma como ejemplo (usa las 8 más nuevas).</div>`;
+      el.innerHTML = `<div style="font-size:12px;color:var(--muted)">Todavía no hay correcciones.</div>`;
       return;
     }
     const ids = cor.map(r => r.responde_a).filter(Boolean);
     const entr = {};
     if (ids.length) (await supaGet('wa_mensajes', { select: 'id,texto', id: 'in.(' + ids.join(',') + ')' }) || []).forEach(x => { entr[x.id] = x.texto; });
-    el.innerHTML = `<div style="font-size:12px;color:var(--muted);margin-bottom:8px">El bot imita cómo las vendedoras corrigieron sus respuestas (usa las 8 más nuevas). Si una corrección no te gusta, sacala con ✗.</div>` +
-      cor.map(r => `<div style="border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:12px;${r.no_ejemplo ? 'opacity:.5' : ''}">
+    el.innerHTML = cor.map(r => `<div style="border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:12px;${r.no_ejemplo ? 'opacity:.5' : ''}">
         <div><strong>Clienta:</strong> ${escHtml(entr[r.responde_a] || '—')}</div>
         <div style="color:#6d28d9;margin-top:2px"><strong>El bot propuso:</strong> ${escHtml(r.texto_bot)}</div>
         <div style="color:#065f46;margin-top:2px"><strong>Se mandó:</strong> ${escHtml(r.texto)}</div>
@@ -4534,9 +4594,7 @@ async function loadBotExcluidos() {
           ? '<span style="font-size:12px;color:var(--muted)" title="Se carga sola con el celular de su ficha de RRHH y sale sola cuando se da de baja">desde RRHH</span>'
           : _act('bad', `quitarBotExcluido(${Number(r.id)})`, 'Sacarlo de la lista (Clodi le vuelve a contestar)', ICO.cruz)}</div>`).join('')
       : '<div style="font-size:13px;color:var(--muted)">Todavía no hay ninguno.</div>';
-    el.innerHTML = `<div style="font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.5">A estos números Clodi no les
-        contesta ni deja sugerencia: el depósito, proveedores, las chicas del equipo, los otros locales. Los mensajes llegan
-        igual a la bandeja y al celular del local. Las chicas del equipo se cargan solas desde RRHH, con el celular de su ficha.</div>${lista}
+    el.innerHTML = `${lista}
       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px">
         <input type="text" id="bot-excl-nombre" data-no-upper placeholder="Quién es (ej: Iván, depósito)" style="${pill};flex:1 1 160px;min-width:0">
         <input type="tel" id="bot-excl-cel" data-no-upper placeholder="Celular (ej: 11 6247-6803)" style="${pill};flex:1 1 150px;min-width:0">
@@ -8187,40 +8245,47 @@ async function corAdminCargar() {
 }
 function corAdminPintar() {
   const el = document.getElementById('correo-admin'); if (!el || !corAdmin) return;
-  const cuentas = corAdmin.cuentas || [];
+  const cuentas = corAdmin.cuentas || [], casillas = corAdmin.casillas || [];
+  // (v188) cada casilla en su ficha: estado en la franja, servidores plegados, explicación detrás de la «i»
   const card = k => {
     const id = escHtml(k.id), ven = (k.ven || []).map(x => String(x).toLowerCase());
-    const est = k.error ? `<span class="cor-adm-est mal">⚠️ ${escHtml(k.error)}</span>`
-      : k.revisada_at ? `<span class="cor-adm-est">✅ Anduvo ${escHtml(_corFechaLarga(k.revisada_at))}${k.no_leidos != null ? ' · ' + Number(k.no_leidos) + ' sin leer' : ''}</span>`
-      : '<span class="cor-adm-est">Todavía no se probó</span>';
     const inp = (s, v, ph, tipo) => `<input type="${tipo || 'text'}" id="cora-${s}-${id}" data-no-upper autocomplete="off" value="${escHtml(v == null ? '' : v)}" placeholder="${escHtml(ph || '')}">`;
-    return `<div class="cor-adm">
-      <div class="cor-adm-top"><b>${escHtml(k.nombre)}</b><span>${escHtml(k.direccion)}</span>${est}</div>
-      <div class="cor-adm-grid">
-        <label>Servidor de entrada (IMAP)${inp('ih', k.imap_host, 'servidor')}</label>
-        <label>Puerto de entrada${inp('ip', k.imap_puerto, '993', 'number')}</label>
-        <label>Servidor de salida (SMTP)${inp('sh', k.smtp_host, 'servidor')}</label>
-        <label>Puerto de salida${inp('sp', k.smtp_puerto, '465', 'number')}</label>
-        <label>Usuario${inp('us', k.usuario, k.direccion)}</label>
-        <label>Firma${inp('fi', k.firma, 'Claudia Adorno · ' + k.nombre)}</label>
-      </div>
-      <div class="cor-adm-pie">La ven:</div>
-      <div class="cor-adm-ven">${cuentas.map(m => `<label><input type="checkbox" data-cora-ven="${id}" value="${escHtml(m)}"${ven.includes(String(m).toLowerCase()) ? ' checked' : ''}> ${escHtml(m)}</label>`).join('')}</div>
-      <div class="cor-adm-pie">
-        <label style="display:inline-flex;gap:5px;align-items:center"><input type="checkbox" id="cora-ac-${id}"${k.activa ? ' checked' : ''}> Activa</label>
-        <span>Clave: secreto <code>${escHtml(k.secreto)}</code></span>
-        <button class="cor-chip" id="cora-pr-${id}" onclick="corAdminProbar('${id}')" style="margin-left:auto">Probar conexión</button>
-        ${k.activa ? `<button class="cor-chip" id="cora-rv-${id}" onclick="corAdminRevisar('${id}')" title="Lee los mails nuevos y los analiza ya, sin esperar los 5 minutos">Leer y analizar ahora</button>` : ''}
-        <button class="cor-escribir" style="margin-left:0" onclick="corAdminGuardar('${id}')">Guardar</button>
-      </div>
-      <div class="cor-adm-res" id="cora-res-${id}"></div>
-    </div>`;
+    const chip = k.error ? ['⚠ No entra', 'mal'] : k.revisada_at ? ['Anduvo ' + escHtml(_corFechaLarga(k.revisada_at)), 'ok'] : ['Sin probar', ''];
+    return _admFicha({
+      color: k.error ? 'rosa' : k.activa ? 'azul' : 'gris', ico: '📮', tit: escHtml(k.nombre), sub: escHtml(k.direccion), chip: chip[0], chipCls: chip[1],
+      ayuda: `«Probar conexión» entra a la casilla sin leer nada. «Leer y analizar ahora» trae los mails nuevos y los analiza ya, sin esperar los 5 minutos (solo en casillas activas).<br>
+        🔑 La clave de esta casilla no se carga acá: va en Supabase → Edge Functions → Secrets, con el nombre <code>${escHtml(k.secreto)}</code>.`,
+      cuerpo: `${k.error ? `<div class="adm-fila"><span>Qué pasa</span><b>${escHtml(k.error)}</b></div>` : ''}
+        ${k.no_leidos != null && !k.error ? `<div class="adm-fila"><span>Sin leer</span><b>${Number(k.no_leidos).toLocaleString('es-AR')}</b></div>` : ''}
+        <div class="adm-fila"><span>Estado</span><b><label style="display:inline-flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="cora-ac-${id}"${k.activa ? ' checked' : ''}> Activa</label></b></div>
+        <div class="adm-lbl" style="margin-top:8px">La ven</div>
+        <div class="cor-adm-ven">${cuentas.map(m => `<label><input type="checkbox" data-cora-ven="${id}" value="${escHtml(m)}"${ven.includes(String(m).toLowerCase()) ? ' checked' : ''}> ${escHtml(m)}</label>`).join('')}</div>
+        ${_admMas('Servidores, usuario y firma', `<div class="cor-adm-grid">
+          <label>Servidor de entrada (IMAP)${inp('ih', k.imap_host, 'servidor')}</label>
+          <label>Puerto de entrada${inp('ip', k.imap_puerto, '993', 'number')}</label>
+          <label>Servidor de salida (SMTP)${inp('sh', k.smtp_host, 'servidor')}</label>
+          <label>Puerto de salida${inp('sp', k.smtp_puerto, '465', 'number')}</label>
+          <label>Usuario${inp('us', k.usuario, k.direccion)}</label>
+          <label>Firma${inp('fi', k.firma, 'Claudia Adorno · ' + k.nombre)}</label>
+        </div>`)}
+        <div class="adm-pie">
+          <button class="cor-chip" id="cora-pr-${id}" onclick="corAdminProbar('${id}')">Probar conexión</button>
+          ${k.activa ? `<button class="cor-chip" id="cora-rv-${id}" onclick="corAdminRevisar('${id}')" title="Lee los mails nuevos y los analiza ya, sin esperar los 5 minutos">Leer y analizar ahora</button>` : ''}
+          <button class="cor-escribir" style="margin-left:0" onclick="corAdminGuardar('${id}')">Guardar</button>
+        </div>
+        <div class="cor-adm-res" id="cora-res-${id}"></div>`,
+    });
   };
-  el.innerHTML = `<div class="cor-adm-intro">✉️ <b>Correo dentro de Clientes.</b> Cada casilla aparece en la pestaña Correo de las cuentas tildadas en «La ven».
-    El texto de los mails no se copia al sistema: se lee del servidor en el momento, así se ve lo mismo que en el Outlook.
-    Cada 5 minutos el sistema lee los mails nuevos de las casillas activas y los analiza (etiqueta, resumen, si hay que contestar, pedidos de clientas y facturas): de eso se guarda el remitente, el asunto, la fecha y el análisis.<br>
-    🔑 <b>Las claves no se cargan acá:</b> van en Supabase → Edge Functions → Secrets, con el nombre que dice cada casilla (por ejemplo <code>CORREO_CLAVE_ALCORTA</code>). Así no pasan por el navegador ni quedan guardadas en la base. Después, «Probar conexión».</div>`
-    + (corAdmin.casillas || []).map(card).join('');
+  const intro = _admFicha({
+    color: 'gris', ico: '✉️', tit: 'Cómo funciona el correo',
+    ayuda: `<b>Correo dentro de Clientes.</b> Cada casilla aparece en la pestaña Correo de las cuentas tildadas en «La ven».
+      El texto de los mails no se copia al sistema: se lee del servidor en el momento, así se ve lo mismo que en el Outlook.
+      Cada 5 minutos el sistema lee los mails nuevos de las casillas activas y los analiza (etiqueta, resumen, si hay que contestar, pedidos de clientas y facturas): de eso se guarda el remitente, el asunto, la fecha y el análisis.<br>
+      🔑 <b>Las claves no se cargan acá:</b> van en Supabase → Edge Functions → Secrets, con el nombre que dice cada casilla (por ejemplo <code>CORREO_CLAVE_ALCORTA</code>). Así no pasan por el navegador ni quedan guardadas en la base. Después, «Probar conexión».`,
+    cuerpo: `<div class="adm-fila"><span>Casillas activas</span><b>${casillas.filter(k => k.activa).length} de ${casillas.length}</b></div>
+      <div class="adm-fila"><span>Revisión</span><b>cada 5 minutos</b></div>`,
+  });
+  el.innerHTML = `<div class="adm-grid">${intro}${casillas.map(card).join('')}</div>`;
 }
 async function corAdminGuardar(id) {
   const g = s => document.getElementById(`cora-${s}-${id}`);
@@ -8767,29 +8832,35 @@ async function loadNumerosAdmin() {
   try {
     const { numeros } = await _waNumerosFetch({ accion: 'estado' });
     numerosCache = numeros || [];
-    el.innerHTML = `<div class="num-intro">Así ve el cliente cada número de WhatsApp del sistema. Cuando Meta aprueba un nombre nuevo, se aplica registrando el número con su PIN (hay 14 días desde la aprobación).</div>`
-      + (numerosCache.length ? numerosCache.map(renderNumeroCard).join('') : '<div class="empty-state">No hay números cargados.</div>');
+    el.innerHTML = numerosCache.length ? `<div class="adm-grid">${numerosCache.map(renderNumeroCard).join('')}</div>` : '<div class="empty-state">No hay números cargados.</div>';
   } catch (e) {
     el.innerHTML = `<div class="empty-state">No se pudo consultar a Meta: ${escHtml(_errTxt(e))}</div>`;
   }
 }
+// (v188) cada número en su ficha: verde si está conectado y al día, naranja si falta aplicar el nombre, gris si hay un problema
 function renderNumeroCard(n) {
   const local = _NUM_LOCAL[n.local_id] || n.local_id;
+  const conectado = n.estado === 'CONNECTED';
   const filas = [];
-  if (n.error) filas.push(`<div class="num-fila">⚠ ${escHtml(_errTxt(n.error))}</div>`);
-  filas.push(`<div class="num-fila">Nombre que ve el cliente: <b>${escHtml(n.nombre || '—')}</b></div>`);
+  if (n.error) filas.push(`<div class="adm-fila"><span>Qué pasa</span><b>⚠ ${escHtml(_errTxt(n.error))}</b></div>`);
+  filas.push(`<div class="adm-fila"><span>Nombre que ve el cliente</span><b>${escHtml(n.nombre || '—')}</b></div>`);
   if (n.nombre_nuevo && n.nombre_nuevo !== n.nombre) {
-    filas.push(`<div class="num-fila">Nombre nuevo: <b>${escHtml(n.nombre_nuevo)}</b> · ${escHtml(_NUM_EST[n.nombre_nuevo_estado] || n.nombre_nuevo_estado || '')}</div>`);
+    filas.push(`<div class="adm-fila"><span>Nombre nuevo</span><b>${escHtml(n.nombre_nuevo)} <span class="adm-chip no">${escHtml(_NUM_EST[n.nombre_nuevo_estado] || n.nombre_nuevo_estado || '')}</span></b></div>`);
   } else if (n.nombre) {
-    filas.push(`<div class="num-fila num-ok">✔ Nombre al día</div>`);
+    filas.push(`<div class="adm-fila"><span>Nombre</span><b><span class="adm-chip ok">✔ Al día</span></b></div>`);
   }
-  filas.push(`<div class="num-fila">Estado: ${n.estado === 'CONNECTED' ? 'conectado' : escHtml((n.estado || '—').toLowerCase())}${n.activa ? '' : ' · avisos del CRM apagados'}</div>`);
+  filas.push(`<div class="adm-fila"><span>Avisos del sistema</span><b><span class="adm-chip ${n.activa ? 'ok' : 'no'}">${n.activa ? 'Activos' : 'Apagados'}</span></b></div>`);
   let accion = '';
   if (n.falta_registrar) {
     accion = `<div class="num-aviso">Meta ya aprobó <b>${escHtml(n.nombre_nuevo)}</b>, pero el cliente sigue viendo <b>${escHtml(n.nombre)}</b> hasta registrar el número con su PIN.</div>
-      <button class="btn-primary num-btn" onclick="abrirNumModal('${escHtml(n.local_id)}')">Aplicar el nombre nuevo</button>`;
+      <div class="adm-pie"><button class="adm-btn" onclick="abrirNumModal('${escHtml(n.local_id)}')">Aplicar el nombre nuevo</button></div>`;
   }
-  return `<div class="num-card"><div class="num-tit"><span>${escHtml(local)}</span><span class="num-tel">${escHtml(n.numero || '')}</span></div>${filas.join('')}${accion}</div>`;
+  return _admFicha({
+    color: n.error ? 'gris' : n.falta_registrar ? 'naranja' : conectado ? 'wa' : 'gris', ico: '📱', tit: escHtml(local), sub: escHtml(n.numero || ''),
+    chip: n.error ? 'Con error' : conectado ? 'Conectado' : escHtml((n.estado || '—').toLowerCase()), chipCls: n.error ? 'mal' : conectado ? 'ok' : 'no',
+    ayuda: 'Así ve el cliente este número de WhatsApp. Cuando Meta aprueba un nombre nuevo, se aplica registrando el número con su PIN (hay 14 días desde la aprobación).',
+    cuerpo: filas.join('') + accion,
+  });
 }
 function abrirNumModal(localId) {
   const n = numerosCache.find(x => x.local_id === localId);
@@ -8844,53 +8915,60 @@ async function loadChatsAdmin() {
     const fmt = iso => iso ? new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit' }) : '';
     const fmtD = d => d ? new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit' }) : '';  // fechas sin hora (no correr un día por UTC)
     const locOpts = ['unicenter', 'alcorta', 'oficina'].map(l => `<option value="${l}"${(adminLocalFilter || '').toLowerCase() === l ? ' selected' : ''}>${l[0].toUpperCase() + l.slice(1)}</option>`).join('');
-    el.innerHTML = `
-      ${permVe('crm.chats_analizar') ? `<div class="card"><div class="card-header"><span class="card-title">📤 Subir chats exportados del celular</span></div>
-        <div style="padding:14px 16px">
-          <div class="chats-help">Sirve para analizar las charlas que ya están en el WhatsApp del local. Se exporta de a un chat:
-            <ul><li><b>Android:</b> abrir el chat › ⋮ › Más › Exportar chat › <b>Sin archivos</b> (sale un .txt).</li>
-            <li><b>iPhone:</b> abrir el chat › tocar el nombre del contacto › Exportar chat › <b>Sin archivos</b> (sale un .zip; se sube tal cual).</li></ul>
-            Mandátelos por mail o Drive a esta PC y subilos acá, varios a la vez. Cada chat cuesta menos de 1 centavo de dólar.</div>
-          <div class="chats-row">
-            <select id="chats-local">${locOpts}</select>
-            <input type="file" id="chats-archivos" accept=".txt,.zip" multiple>
-            <button class="export-btn export-btn-sm" onclick="subirChatsExportados()">Analizar</button>
-          </div>
-          <div class="chats-log" id="chats-subida-log"></div>
+    // (v188) tres fichas: subir chats, informe mensual y conversaciones analizadas; las explicaciones van detrás de la «i»
+    const subir = permVe('crm.chats_analizar') ? _admFicha({
+      color: 'azul', ico: '📤', tit: 'Subir chats del celular',
+      ayuda: `<div class="chats-help" style="color:inherit;font-size:inherit">Sirve para analizar las charlas que ya están en el WhatsApp del local. Se exporta de a un chat:
+        <ul><li><b>Android:</b> abrir el chat › ⋮ › Más › Exportar chat › <b>Sin archivos</b> (sale un .txt).</li>
+        <li><b>iPhone:</b> abrir el chat › tocar el nombre del contacto › Exportar chat › <b>Sin archivos</b> (sale un .zip; se sube tal cual).</li></ul>
+        Mandátelos por mail o Drive a esta PC y subilos acá, varios a la vez. Cada chat cuesta menos de 1 centavo de dólar.</div>`,
+      cuerpo: `<div class="adm-lbl">Local</div>
+        <select id="chats-local" class="adm-inp">${locOpts}</select>
+        <div class="adm-lbl" style="margin-top:10px">Archivos (.txt o .zip)</div>
+        <input type="file" id="chats-archivos" accept=".txt,.zip" multiple style="font-size:13px;max-width:100%">
+        <div class="adm-pie"><button class="adm-btn" onclick="subirChatsExportados()">Analizar</button></div>
+        <div class="chats-log" id="chats-subida-log"></div>`,
+    }) : '';
+    const informe = _admFicha({
+      color: 'verde', ico: '📋', tit: 'Informe mensual', sub: inf ? `${fmtD(inf.desde)} al ${fmtD(inf.hasta)}` : 'todavía no hay',
+      ayuda: 'Se arma solo el día 1 de cada mes, con el mes anterior. «Generar ahora» arma el del mes en curso, del 1 a hoy (unos 2 centavos de dólar).',
+      cuerpo: `${inf && inf.metricas && inf.metricas.conversaciones != null ? `<div class="adm-fila"><span>Conversaciones</span><b>${Number(inf.metricas.conversaciones).toLocaleString('es-AR')}</b></div>` : ''}
+        <div class="adm-fila"><span>Costo de IA este mes</span><b>US$ ${costoMes.toLocaleString('es-AR', { minimumFractionDigits: 3, maximumFractionDigits: 3 })}</b></div>
+        ${inf ? _admMas('Leer el informe', `<div class="inf-body">${_infHtml(inf.texto)}</div>`) : '<div style="padding:8px 0;color:#334155">Todavía no hay informes.</div>'}
+        ${permVe('crm.informe_generar') ? `<div class="adm-pie"><button class="adm-btn sec" id="btn-informe" onclick="generarInformeAhora()" title="Arma el informe del mes en curso, del 1 a hoy (≈ 2 centavos de dólar)">Generar ahora</button></div>` : ''}`,
+    });
+    const lista = ana.length ? ana.map(a => {
+      const d = a.datos || {}, nota = d.calidad && d.calidad.nota;
+      if (a.estado !== 'ok') return `<div class="ana-item"><div class="ana-top">${fmt(a.creado_at)} · ${escHtml(a.local_id || '')} · <span class="ana-chip neg">${a.estado === 'error' ? 'error' : 'vacía'}</span></div><div class="ana-res">${escHtml(a.error || 'Sin mensajes del cliente')}</div></div>`;
+      const quien = a.contacto || (a.celular ? '+' + a.celular : '');
+      const lst = (t, arr) => arr && arr.length ? `<div class="lbl" style="margin-top:6px;font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase">${t}</div><div>${arr.map(x => `<span class="wa-tag">${escHtml(x)}</span>`).join('')}</div>` : '';
+      return `<div class="ana-item" onclick="this.classList.toggle('abierto')">
+        <div class="ana-top">${fmt(a.hasta || a.creado_at)} · ${escHtml(a.local_id || '')} · ${escHtml(quien)}
+          <span class="ana-chip">${a.fuente === 'export' ? 'exportado' : 'API'}</span>
+          ${d.intencion ? `<span class="ana-chip">${escHtml(_ANA_TXT[d.intencion] || d.intencion)}</span>` : ''}
+          ${d.resultado ? `<span class="ana-chip">${escHtml(_ANA_TXT[d.resultado] || d.resultado)}</span>` : ''}
+          ${d.sentimiento && d.sentimiento !== 'neutro' ? `<span class="ana-chip ${d.sentimiento === 'negativo' ? 'neg' : 'pos'}">${d.sentimiento}</span>` : ''}
+          ${nota ? `<span class="ana-chip" title="Nota de la atención (1 a 5)">${'★'.repeat(nota)}${'☆'.repeat(5 - nota)}</span>` : ''}
         </div>
-      </div>` : ''}
-      <div class="card"><div class="card-header"><span class="card-title">📋 Informe mensual ${inf ? `· ${fmtD(inf.desde)} al ${fmtD(inf.hasta)}` : ''}</span>
-          ${permVe('crm.informe_generar') ? `<button class="export-btn export-btn-sm" id="btn-informe" onclick="generarInformeAhora()" title="Arma el informe del mes en curso, del 1 a hoy (≈ 2 centavos de dólar)">Generar ahora</button>` : ''}</div>
-        <div style="padding:6px 16px 14px" class="inf-body">${inf ? _infHtml(inf.texto) + `<div style="font-size:11px;color:var(--muted);margin-top:10px">${inf.metricas && inf.metricas.conversaciones != null ? inf.metricas.conversaciones + ' conversaciones · ' : ''}se arma solo el día 1 de cada mes, con el mes anterior</div>` : '<div style="color:var(--muted);padding:8px 0">Todavía no hay informes. Se arma solo el día 1 de cada mes con el mes anterior, o tocá "Generar ahora" para ver el mes en curso.</div>'}</div>
-      </div>
-      <div class="card"><div class="card-header"><span class="card-title">🗂 Conversaciones analizadas (${ana.length})</span><span style="font-size:11px;color:var(--muted)">IA este mes: US$ ${costoMes.toFixed(3)}</span></div>
-        ${ana.length ? ana.map(a => {
-          const d = a.datos || {}, nota = d.calidad && d.calidad.nota;
-          if (a.estado !== 'ok') return `<div class="ana-item"><div class="ana-top">${fmt(a.creado_at)} · ${escHtml(a.local_id || '')} · <span class="ana-chip neg">${a.estado === 'error' ? 'error' : 'vacía'}</span></div><div class="ana-res">${escHtml(a.error || 'Sin mensajes del cliente')}</div></div>`;
-          const quien = a.contacto || (a.celular ? '+' + a.celular : '');
-          const lista = (t, arr) => arr && arr.length ? `<div class="lbl" style="margin-top:6px;font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase">${t}</div><div>${arr.map(x => `<span class="wa-tag">${escHtml(x)}</span>`).join('')}</div>` : '';
-          return `<div class="ana-item" onclick="this.classList.toggle('abierto')">
-            <div class="ana-top">${fmt(a.hasta || a.creado_at)} · ${escHtml(a.local_id || '')} · ${escHtml(quien)}
-              <span class="ana-chip">${a.fuente === 'export' ? 'exportado' : 'API'}</span>
-              ${d.intencion ? `<span class="ana-chip">${escHtml(_ANA_TXT[d.intencion] || d.intencion)}</span>` : ''}
-              ${d.resultado ? `<span class="ana-chip">${escHtml(_ANA_TXT[d.resultado] || d.resultado)}</span>` : ''}
-              ${d.sentimiento && d.sentimiento !== 'neutro' ? `<span class="ana-chip ${d.sentimiento === 'negativo' ? 'neg' : 'pos'}">${d.sentimiento}</span>` : ''}
-              ${nota ? `<span class="ana-chip" title="Nota de la atención (1 a 5)">${'★'.repeat(nota)}${'☆'.repeat(5 - nota)}</span>` : ''}
-            </div>
-            <div class="ana-res">${escHtml(a.resumen || '')}</div>
-            <div class="ana-det">
-              ${lista('Le gusta', d.preferencias)}
-              ${lista('Productos', (d.productos || []).map(p => p.descripcion + (p.hay_stock === 'no' ? ' · sin stock' : '')))}
-              ${lista('Fechas', (d.fechas || []).map(f => (/^\d{4}-\d{2}-\d{2}$/.test(f.fecha || '') ? fmtD(f.fecha).slice(0, 5) + ' ' : (f.fecha ? f.fecha + ' ' : '')) + f.motivo))}
-              ${lista('Preguntas sin responder', d.preguntas_sin_respuesta)}
-              ${d.queja ? `<div class="wa-res"><b>Queja:</b> ${escHtml(d.queja)}</div>` : ''}
-              ${d.motivo ? `<div class="wa-res"><b>Motivo:</b> ${escHtml(d.motivo)}</div>` : ''}
-              ${d.calidad && d.calidad.comentario ? `<div class="wa-res"><b>Atención:</b> ${escHtml(d.calidad.comentario)}</div>` : ''}
-              <div class="wa-res" style="opacity:.6">${a.n_mensajes} mensajes · US$ ${Number(a.costo_usd || 0).toFixed(4)}${a.archivo ? ' · ' + escHtml(a.archivo) : ''}</div>
-            </div>
-          </div>`;
-        }).join('') : '<div style="padding:14px 16px;color:var(--muted)">Todavía no hay conversaciones analizadas. Las de los números del local se analizan solas cuando la charla queda quieta 6 horas.</div>'}
+        <div class="ana-res">${escHtml(a.resumen || '')}</div>
+        <div class="ana-det">
+          ${lst('Le gusta', d.preferencias)}
+          ${lst('Productos', (d.productos || []).map(p => p.descripcion + (p.hay_stock === 'no' ? ' · sin stock' : '')))}
+          ${lst('Fechas', (d.fechas || []).map(f => (/^\d{4}-\d{2}-\d{2}$/.test(f.fecha || '') ? fmtD(f.fecha).slice(0, 5) + ' ' : (f.fecha ? f.fecha + ' ' : '')) + f.motivo))}
+          ${lst('Preguntas sin responder', d.preguntas_sin_respuesta)}
+          ${d.queja ? `<div class="wa-res"><b>Queja:</b> ${escHtml(d.queja)}</div>` : ''}
+          ${d.motivo ? `<div class="wa-res"><b>Motivo:</b> ${escHtml(d.motivo)}</div>` : ''}
+          ${d.calidad && d.calidad.comentario ? `<div class="wa-res"><b>Atención:</b> ${escHtml(d.calidad.comentario)}</div>` : ''}
+          <div class="wa-res" style="opacity:.6">${a.n_mensajes} mensajes · US$ ${Number(a.costo_usd || 0).toFixed(4)}${a.archivo ? ' · ' + escHtml(a.archivo) : ''}</div>
+        </div>
       </div>`;
+    }).join('') : '<div style="padding:4px 0;color:#334155">Todavía no hay conversaciones analizadas.</div>';
+    const conversaciones = _admFicha({
+      ancha: true, ico: '🗂', tit: 'Conversaciones analizadas', sub: `las ${ana.length} últimas`,
+      ayuda: 'Cada renglón es una charla analizada: tocándola se abre el detalle (qué le gusta, productos, fechas, preguntas sin responder). Las de los números del local se analizan solas cuando la charla queda quieta 6 horas.',
+      cuerpo: `<div style="margin:-12px -14px -14px">${lista}</div>`,
+    });
+    el.innerHTML = `<div class="adm-grid">${subir}${informe}${conversaciones}</div>`;
   } catch (e) {
     el.innerHTML = `<div class="empty"><p>No se pudo cargar: ${escHtml(_errTxt(e))}</p></div>`;
   }
@@ -11785,7 +11863,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v187-cumples-en-tarjetas';
+const CRM_VERSION = 'crm-adorno-v188-admin-en-fichas';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -11933,7 +12011,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=115"></script>
+<script src="manual.js?v=116"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
