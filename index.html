@@ -1544,6 +1544,8 @@ html.dark .wab-it-nota { color: #fcd34d; background: rgba(180, 83, 9, .28); }
 @media (max-width: 700px) { .wab-nota-btn { max-width: 110px; } }
 .wab-ag-i { margin-left: auto; border: 0; background: none; color: #5b21b6; font-size: 16px; line-height: 1; cursor: pointer; padding: 2px 6px; border-radius: 999px; }
 .wab-ag-i:hover { background: #ede9fe; }
+.wab-ag-chip { border-color: #86efac; color: #166534; }
+html.dark .wab-ag-chip { color: #86efac; border-color: #16a34a; }
 .wab-ag-btn { border-color: #86efac; color: #166534; }
 .wab-ag-btn:hover { background: #dcfce7; }
 html.dark .wab-ag-btn { color: #86efac; border-color: #16a34a; }
@@ -4701,6 +4703,7 @@ function waBandejaRenderLista() {
   const locs = Object.keys(waNumeroLocal).length ? Object.keys(waNumeroLocal) : [...new Set(wabConvs.map(c => c.local_id))];
   document.getElementById('wab-filtros').innerHTML = chip('todas', 'Todas') + chip('atender', `Para atender${nAt ? ' · ' + nAt : ''}`) + chip('sinleer', `Sin leer${nSl ? ' · ' + nSl : ''}`)
     + `<button type="button" class="wab-chipf wab-campana${_sonidoOn() ? ' on' : ''}" onclick="_sonidoToggle()" title="${_sonidoOn() ? 'Sonido prendido en esta PC: tocá para apagarlo' : 'Sonido apagado en esta PC: tocá para que suene cuando Clodi pasa una charla al local o llega un mail'}">${_sonidoOn() ? '🔔' : '🔕'}</button>`
+    + (_agLocales().length ? `<button type="button" class="wab-chipf wab-ag-chip" onclick="waAgendar(true)" title="Agendar en el celular del local un número que todavía no escribió (por ejemplo, uno que te dejaron anotado)">📇 Agendar contacto</button>` : '')
     + (varios ? `<select onchange="wabLocal = this.value; waBandejaRenderLista()" title="Local"><option value="">Todos los locales</option>${locs.map(l => `<option value="${escHtml(l)}"${wabLocal === l ? ' selected' : ''}>${escHtml(_wabLocalNom(l))}</option>`).join('')}</select>` : '');
   const pedirAvisos = ('Notification' in window && Notification.permission === 'default')
     ? `<a href="#" onclick="waBandejaPedirAvisos(); return false" style="color:#128c7e;font-weight:600">🔔 Activar avisos en esta PC</a>` : '';
@@ -4913,6 +4916,7 @@ async function agendaEstado(forzar) {
     const j = await _agFetch({ accion: 'estado' });
     _agEstado = j.locales || {}; _agEstadoAt = Date.now();
     try { waBandejaRenderHead(); } catch (_) {}
+    try { if (_wabPanelActivo()) waBandejaRenderLista(); } catch (_) {}
   } catch (_) { if (!_agEstado) { _agEstado = {}; _agEstadoAt = Date.now(); } }
   _agPidiendo = false;
   return _agEstado;
@@ -4975,6 +4979,13 @@ function waNota() {
   };
   setTimeout(() => { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }, 50);
 }
+// (4-dic-2026, JP, v179) «📇 Agendar contacto» suelto: agenda un número que todavía no escribió, sin abrir charla.
+// Locales en los que quien mira puede agendar (cuenta autorizada + puede responder el WhatsApp de ese local).
+function _agLocales() {
+  if (!_agEstado || Date.now() - _agEstadoAt > 5 * 60000) agendaEstado();
+  if (!_agEstado || VC) return [];
+  return Object.keys(_agEstado).filter(l => _agEstado[l] === 'autorizada' && puedeOperarLocal(l) && permVe('crm.wa_responder', l));
+}
 function _wabAgendarBtn(c) {
   if (!_agEstado || Date.now() - _agEstadoAt > 5 * 60000) agendaEstado();
   if (!_agEstado || _agEstado[c.local_id] !== 'autorizada') return '';
@@ -4985,45 +4996,73 @@ function _wabAgendarBtn(c) {
 // WhatsApp solo si no tenía celular; si tenía otro, no se pisa y se avisa). Si no hay ficha, se pide el alta con el
 // WhatsApp de la charla, el DNI y el nombre y apellido escritos (función crm_wa_ficha_por_dni). Sin DNI: como antes.
 // También deja cargar la nota de la charla; las explicaciones van ocultas detrás de la ⓘ de cada parte (pedido de JP).
-function waAgendar() {
-  if (_vcFrena() || !wabSel) return;
-  const local = wabSel.local_id, celular = wabSel.celular;
-  const c = _wabConvSel() || {};
-  const notaAntes = _wabNota({ local_id: local, celular });
+function waAgendar(nuevo) {
+  nuevo = nuevo === true;
+  if (_vcFrena() || (!nuevo && !wabSel)) return;
+  const locs = nuevo ? _agLocales() : [];
+  if (nuevo && !locs.length) return;
+  const mio = _locMin(session && session.local_id);
+  let local = nuevo ? (locs.includes(mio) ? mio : locs[0]) : wabSel.local_id, celular = nuevo ? '' : wabSel.celular;
+  const c = nuevo ? {} : (_wabConvSel() || {});
+  let notaAntes = nuevo ? '' : _wabNota({ local_id: local, celular });
+  const N = nuevo ? 1 : 0;
+  const secCel = !nuevo ? '' : `<div class="wab-sug-sec"><div class="wab-sug-tit"><i>1</i>Celular<button type="button" class="wab-ag-i" data-i title="Ver la explicación" aria-label="Ver la explicación">ⓘ</button></div>
+        <input type="text" data-cel data-no-upper inputmode="tel" maxlength="22" class="wab-ag-in" placeholder="Ej.: 11 5555 1234">
+        ${locs.length > 1 ? `<select data-loc class="wab-ag-in" style="margin-top:8px" title="En el celular de qué local se agenda">${locs.map(l => `<option value="${escHtml(l)}"${l === local ? ' selected' : ''}>En el celular de ${escHtml(_wabLocalNom(l))}</option>`).join('')}</select>` : ''}
+        <p class="wab-sug-ayuda" data-oc hidden>El WhatsApp que te dejó la persona, con característica (11…). Se agenda en el celular del local aunque todavía no haya escrito; no se le manda ningún mensaje. Los otros locales no lo ven.</p>
+      </div>`;
   const f = document.createElement('div');
   f.className = 'wab-sug-fondo';
   f.setAttribute('data-adorno-superior', '1');
   f.innerHTML = `<div class="wab-sug-caja" role="dialog" aria-modal="true" aria-label="Agendar el contacto">
-    <div class="wab-sug-cab"><b>📇 Agendar en el celular de ${escHtml(_wabLocalNom(local))}</b><button type="button" class="wab-sug-x" data-x title="Cerrar" aria-label="Cerrar">✕</button></div>
+    <div class="wab-sug-cab"><b>📇 ${nuevo ? (locs.length > 1 ? 'Agendar un contacto nuevo' : 'Agendar un contacto en el celular de ' + escHtml(_wabLocalNom(local))) : 'Agendar en el celular de ' + escHtml(_wabLocalNom(local))}</b><button type="button" class="wab-sug-x" data-x title="Cerrar" aria-label="Cerrar">✕</button></div>
     <div class="wab-sug-cuerpo">
-      <div class="wab-sug-sec"><div class="wab-sug-tit"><i>1</i>DNI (si te lo pasó)<button type="button" class="wab-ag-i" data-i title="Ver la explicación" aria-label="Ver la explicación">ⓘ</button></div>
+      ${secCel}
+      <div class="wab-sug-sec"><div class="wab-sug-tit"><i>${1 + N}</i>DNI (si te lo pasó)<button type="button" class="wab-ag-i" data-i title="Ver la explicación" aria-label="Ver la explicación">ⓘ</button></div>
         <input type="text" data-dni data-no-upper inputmode="numeric" maxlength="10" class="wab-ag-in" placeholder="Ej.: 28123456">
         <p class="wab-sug-ayuda" data-oc hidden>Con el DNI, si ya es cliente te trae el nombre de la ficha; si no, se da de alta con este WhatsApp. Sin DNI solo se agenda.</p>
         <p class="wab-sug-ayuda" data-fi hidden></p>
       </div>
-      <div class="wab-sug-sec"><div class="wab-sug-tit"><i>2</i>Nombre y apellido<button type="button" class="wab-ag-i" data-i title="Ver la explicación" aria-label="Ver la explicación">ⓘ</button></div>
+      <div class="wab-sug-sec"><div class="wab-sug-tit"><i>${2 + N}</i>Nombre y apellido<button type="button" class="wab-ag-i" data-i title="Ver la explicación" aria-label="Ver la explicación">ⓘ</button></div>
         <input type="text" data-nom data-no-upper maxlength="80" class="wab-ag-in" placeholder="Ej.: Martín Pérez" value="${escHtml(String(c.nombre || '').trim())}">
-        <p class="wab-sug-ayuda" data-oc hidden>Número: <b>${escHtml(_wabFmtCel(celular))}</b>. Queda en la agenda del celular de ${escHtml(_wabLocalNom(local))} y, en uno o dos minutos, el WhatsApp de ese celular lo muestra con este nombre. Los otros locales no lo ven.</p>
+        <p class="wab-sug-ayuda" data-oc hidden>${nuevo ? 'Queda en la agenda del celular del local' : `Número: <b>${escHtml(_wabFmtCel(celular))}</b>. Queda en la agenda del celular de ${escHtml(_wabLocalNom(local))}`} y, en uno o dos minutos, el WhatsApp de ese celular lo muestra con este nombre. Los otros locales no lo ven.</p>
       </div>
-      <div class="wab-sug-sec"><div class="wab-sug-tit"><i>3</i>Nota (si hace falta)<button type="button" class="wab-ag-i" data-i title="Ver la explicación" aria-label="Ver la explicación">ⓘ</button></div>
+      <div class="wab-sug-sec"><div class="wab-sug-tit"><i>${3 + N}</i>Nota (si hace falta)<button type="button" class="wab-ag-i" data-i title="Ver la explicación" aria-label="Ver la explicación">ⓘ</button></div>
         <textarea data-nota data-no-upper maxlength="300" rows="2" class="wab-ag-in wab-nota-in" placeholder="Ej.: mandarle la SMINI cuando entre">${escHtml(notaAntes)}</textarea>
-        <p class="wab-sug-ayuda" data-oc hidden>Lo que hay que recordar de esta persona va acá y no en el nombre. Queda en la charla, la ve todo ${escHtml(_wabLocalNom(local))} y la clienta no la ve. Es la misma nota del botón «📝 Nota».</p>
+        <p class="wab-sug-ayuda" data-oc hidden>Lo que hay que recordar de esta persona va acá y no en el nombre. Queda en la charla, la ve todo el local y la clienta no la ve. Es la misma nota del botón «📝 Nota».</p>
       </div>
     </div>
     <div class="wab-sug-pie"><button type="button" class="wab-sug-b" data-x>Cancelar</button><button type="button" class="wab-sug-b ok" data-ok>Agendar</button></div>
   </div>`;
   document.body.appendChild(f);
+  let ficha = null, fichaDni = '', reloj = null, pedido = null;
   const inp = f.querySelector('[data-nom]'), dniIn = f.querySelector('[data-dni]'), fi = f.querySelector('[data-fi]'), ok = f.querySelector('[data-ok]');
   const notaIn = f.querySelector('[data-nota]'), nomAntes = inp.value;
+  const celIn = f.querySelector('[data-cel]'), locIn = f.querySelector('[data-loc]');
+  // contacto nuevo: el local y el celular salen de lo escrito; devuelve '' si está bien o el motivo si no
+  const tomar = () => {
+    if (!nuevo) return '';
+    if (locIn) local = locIn.value;
+    const raw = celIn.value.trim();
+    if (!raw) return 'Escribí el celular';
+    if (!/^[\d\s()+.-]+$/.test(raw)) return 'El celular lleva solo números';
+    const cel = /^\+(?!54)/.test(raw) ? raw.replace(/\D/g, '') : waCelular(raw);
+    if (cel.startsWith('549') ? cel.length !== 13 : (cel.length < 10 || cel.length > 15)) return 'Revisá el celular: va con característica (por ejemplo 11 5555 1234)';
+    if (String(waNumeroLocal[local] || '').replace(/\D/g, '').slice(-10) === cel.slice(-10)) return 'Ese es el número del local';
+    celular = cel; notaAntes = _wabNota({ local_id: local, celular });
+    return '';
+  };
+  if (celIn) { const otra = () => { ficha = null; fichaDni = ''; if (dniVal().length >= 7) { clearTimeout(reloj); reloj = setTimeout(() => { consultar(); }, 450); } }; celIn.addEventListener('input', otra); if (locIn) locIn.addEventListener('change', otra); }
   f.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => { const p = b.closest('.wab-sug-sec').querySelector('[data-oc]'); if (p) p.hidden = !p.hidden; }; });
   const dice = (t, html) => { if (html) fi.innerHTML = t; else fi.textContent = t; fi.hidden = !t; };
-  let ficha = null, fichaDni = '', reloj = null, pedido = null;
   const dniVal = () => dniIn.value.replace(/\D/g, '');
   const soltar = () => { if (inp.readOnly) { inp.readOnly = false; inp.style.opacity = ''; inp.value = nomAntes; } };
   const consultar = async () => {
     const d = dniVal();
     if (d.length < 7 || d.length > 8) { ficha = null; fichaDni = ''; soltar(); dice(d ? 'El DNI tiene 7 u 8 números.' : ''); return null; }
     if (fichaDni === d && ficha) return ficha;
+    const mal = tomar();
+    if (mal) { soltar(); dice('Para buscar la ficha por DNI, primero: ' + mal.charAt(0).toLowerCase() + mal.slice(1) + '.'); return null; }
     dice('Buscando la ficha…');
     try {
       const j = await _rpcBot('crm_wa_ficha_por_dni', { p_local: local, p_celular: celular, p_dni: d });
@@ -5046,13 +5085,15 @@ function waAgendar() {
     } catch (e) { ficha = null; fichaDni = ''; soltar(); dice('❌ ' + e.message); return null; }
   };
   dniIn.addEventListener('input', () => { clearTimeout(reloj); ficha = null; fichaDni = ''; reloj = setTimeout(() => { pedido = consultar(); }, 450); });
-  const tecla = e => { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); } else if (e.key === 'Enter' && !e.shiftKey && (e.target === inp || e.target === dniIn || e.target === notaIn)) { e.preventDefault(); ok.click(); } };
+  const tecla = e => { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); } else if (e.key === 'Enter' && !e.shiftKey && (e.target === inp || e.target === dniIn || e.target === notaIn || e.target === celIn)) { e.preventDefault(); ok.click(); } };
   const cerrar = () => { clearTimeout(reloj); document.removeEventListener('keydown', tecla, true); f.remove(); };
   document.addEventListener('keydown', tecla, true);
   f.querySelectorAll('[data-x]').forEach(b => { b.onclick = cerrar; });
   ok.onclick = async () => {
     const libre = () => { ok.disabled = false; ok.textContent = 'Agendar'; };
     const d = dniVal();
+    const mal = tomar();
+    if (mal) { toast('✏️ ' + mal); celIn.focus(); return; }
     if (d && (d.length < 7 || d.length > 8)) { toast('✏️ El DNI tiene 7 u 8 números (o dejalo vacío)'); dniIn.focus(); return; }
     ok.disabled = true; ok.textContent = 'Agendando…';
     try {
@@ -5067,7 +5108,7 @@ function waAgendar() {
       const partes = nombre.split(' ');
       const alta = !!fic && !fic.existe;
       if (alta && partes.length < 2) { toast('✏️ Para darlo de alta hacen falta nombre y apellido'); libre(); inp.focus(); return; }
-      if (!(await _wabRegistra('crm.wa_responder', local, { celular, que: 'agendar el contacto' }, 'charla:' + celular))) { libre(); return; }
+      if (!(await _wabRegistra('crm.wa_responder', local, { celular, que: nuevo ? 'agendar un contacto nuevo' : 'agendar el contacto' }, 'charla:' + celular))) { libre(); return; }
       let extra = '';
       if (fic) {
         const r = await _rpcBot('crm_wa_ficha_por_dni', { p_local: local, p_celular: celular, p_dni: d,
@@ -5078,7 +5119,7 @@ function waAgendar() {
       if (fic && fic.existe && fic.globalid) body.globalid = fic.globalid;
       const j = await _agFetch(body);
       const nota = notaIn.value.replace(/\s+/g, ' ').trim();
-      if (nota !== notaAntes) {
+      if (nota !== notaAntes && (nota || !nuevo)) {
         try {
           await _rpcBot('crm_wa_nota_guardar', { p_local: local, p_celular: celular, p_nota: nota });
           const k = _wabKey(local, celular);
@@ -5093,7 +5134,7 @@ function waAgendar() {
         : `📇 Ese número ya estaba agendado en el celular como ${j.nombre}`) + extra);
     } catch (e) { libre(); toast('❌ ' + e.message); }
   };
-  setTimeout(() => { dniIn.focus(); }, 50);
+  setTimeout(() => { (celIn || dniIn).focus(); }, 50);
 }
 // Admin › Bot WhatsApp: cada local autoriza UNA vez su cuenta de Google (la que usa el celular del local). Se abre la página
 // de Google; hay que entrar con la cuenta del local y TILDAR el permiso de contactos (viene destildado). La función
@@ -11506,7 +11547,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v178-agendar-con-dni';
+const CRM_VERSION = 'crm-adorno-v179-agendar-contacto-nuevo';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -11654,7 +11695,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=106"></script>
+<script src="manual.js?v=107"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
