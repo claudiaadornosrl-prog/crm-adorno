@@ -765,7 +765,31 @@ html.dark .ofi-chip { background: #1e2434; }
 .tag-chip.vip       { background: #fef3c7; color: #92400e; }
 .tag-chip.mayorista { background: #dbeafe; color: #1e40af; }
 .tag-chip.frecuente { background: #d1fae5; color: #065f46; }
+/* (v195, 7-dic-2026, JP) Satisfacción: encuestas de un toque de los comprobantes del POS */
+.satis-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.satis-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 14px; font-weight: 600; color: #1e293b; }
+.satis-filtros label { display: flex; align-items: center; gap: 6px; }
+.satis-filtros .adm-inp { width: auto; }
+.satis-sep { width: 1px; height: 26px; background: #94a3b8; margin: 0 4px; }
+.satis-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 0 0 14px; }
+.satis-num { background: #1e293b; color: #fff; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.satis-num small { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.satis-num b { font-size: 28px; line-height: 1.1; }
+.satis-num span { font-size: 12.5px; }
+.satis-num.bien { background: #15803d; } .satis-num.medio { background: #b45309; } .satis-num.mal { background: #b91c1c; }
+.satis-tabla { overflow-x: auto; }
+.satis-tabla table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.satis-tabla th { text-align: left; background: #1e293b; color: #fff; padding: 8px 10px; position: sticky; top: 0; white-space: nowrap; }
+.satis-tabla td { padding: 8px 10px; border-bottom: 1px solid #cbd5e1; color: #1e293b; vertical-align: top; }
+.satis-tabla tbody tr:nth-child(even) td { background: #eef2f7; }
+.satis-tabla td small { display: block; font-size: 12px; color: #475569; }
+.satis-tabla td.satis-n small { display: inline; }
+.satis-tabla .satis-n { text-align: right; white-space: nowrap; }
+.satis-chip { display: inline-block; border-radius: 999px; padding: 3px 11px; font-size: 12.5px; font-weight: 700; color: #fff; white-space: nowrap; }
+.satis-chip.bien { background: #15803d; } .satis-chip.medio { background: #b45309; } .satis-chip.mal { background: #b91c1c; }
+.satis-cli { color: #1d4ed8; font-weight: 700; text-decoration: underline; }
 .tag-chip.decoradora { background: #6d28d9; color: #fff; }
+.tag-chip.hoteles { background: #0f766e; color: #fff; }
 .tag-chip.problematico { background: #fee2e2; color: #991b1b; }
 .tag-chip.lista-negra  { background: #1f2937; color: white; }
 .tag-chip.reposicion   { background: #ede9fe; color: #6d28d9; }
@@ -2273,6 +2297,7 @@ html.dark .wab-vacio { background: #111b21; }
 
     <!-- ── SATISFACCIÓN ── -->
     <div class="tab-panel" id="panel-satisfaccion">
+      <div id="satis-barra"></div>
       <div id="satisfaccion-content"><div class="loading"><span class="spinner"></span> Cargando...</div></div>
     </div>
 
@@ -8548,7 +8573,114 @@ function setVendedoraFilter(v) {
 // ═══════════════════════════════════════════════════════
 //  Render: alertas
 // ═══════════════════════════════════════════════════════
+// ═══ (v195, 7-dic-2026, JP en la charla del POS: «esta parte de encuestas, ¿en realidad va en el módulo Clientes?» · «Sí, pasala»)
+// Encuestas de un toque de los comprobantes del POS, ahora dentro de Satisfacción. Se leen con las funciones del POS
+// (pos_encuestas_puedo / pos_encuestas_listar): las ve administración, quien ve todo en el POS y las encargadas con su usuario
+// personal (solo su local). Quien no puede sigue viendo solo las del formulario, como antes.
+let satisVista = 'pos', satisPuedo = null, satisFilas = [], satisLocal = 'todos', satisDesde = '', satisHasta = '', satisError = '';
+const SATIS_OP = { 3: ['Ya con ganas de volver', 'bien'], 2: ['Conforme', 'medio'], 1: ['No es lo que esperaba', 'mal'] };
+const SATIS_LOCAL = { alcorta: 'Alcorta', unicenter: 'Unicenter', oficina: 'Oficina', libertador: 'Atelier', atelier: 'Atelier' };
+const SATIS_TIPO = { FC: 'Factura', NC: 'Nota de crédito', MA: 'Manual', RE: 'Remito' };
+function _satisHoyAR(menosDias) {
+  const d = new Date(Date.now() - (menosDias || 0) * 864e5);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(d);
+}
+function _satisFecha(iso) {
+  if (!iso) return '';
+  const d = new Date(iso); if (isNaN(d)) return '';
+  return d.toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+}
+function _satisDia(s) { const p = String(s || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : ''; }
+function _satisNom(n) {
+  n = String(n || '').trim(); if (!n) return 'Sin dato';
+  const tit = s => s.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+  return n.includes(',') ? tit(n.split(',')[1].trim().split(/\s+/)[0]) + ' ' + tit(n.split(',')[0].trim()) : tit(n);
+}
+function _satisLoc(l) { return SATIS_LOCAL[l] || l || ''; }
+function setSatisVista(v) { satisVista = v; renderSatisfaccion(); }
+function setSatisLocal(l) { satisLocal = l; satisPosPintar(); }
+function satisPosVer() {
+  satisDesde = (document.getElementById('satis-desde') || {}).value || '';
+  satisHasta = (document.getElementById('satis-hasta') || {}).value || '';
+  satisPosCargar();
+}
 async function renderSatisfaccion() {
+  const barra = document.getElementById('satis-barra');
+  if (satisPuedo === null) { try { satisPuedo = (await _rpcBot('pos_encuestas_puedo')) === true; } catch (e) { satisPuedo = false; } }
+  if (barra) barra.innerHTML = !satisPuedo ? '' : `<div class="satis-pills">
+    <button type="button" class="adm-btn${satisVista === 'pos' ? '' : ' sec'}" onclick="setSatisVista('pos')">De cada compra</button>
+    <button type="button" class="adm-btn${satisVista === 'form' ? '' : ' sec'}" onclick="setSatisVista('form')">Del formulario</button></div>`;
+  if (satisPuedo && satisVista === 'pos') return satisPosCargar();
+  return renderSatisfaccionForm();
+}
+async function satisPosCargar() {
+  const cont = document.getElementById('satisfaccion-content');
+  if (!cont) return;
+  if (!satisDesde) satisDesde = _satisHoyAR(30);
+  if (!satisHasta) satisHasta = _satisHoyAR(0);
+  cont.innerHTML = '<div class="loading"><span class="spinner"></span> Cargando…</div>';
+  satisError = '';
+  try {
+    satisFilas = (await _rpcBot('pos_encuestas_listar', { p_desde: satisDesde, p_hasta: satisHasta, p_local: null, p_prueba: false })) || [];
+  } catch (e) { satisFilas = []; satisError = _errTxt(e); }
+  if (satisVista === 'pos') satisPosPintar();
+}
+function satisPosPintar() {
+  const cont = document.getElementById('satisfaccion-content');
+  if (!cont) return;
+  const locales = [...new Set(satisFilas.map(x => x.local).filter(Boolean))].sort();
+  if (satisLocal !== 'todos' && !locales.includes(satisLocal)) satisLocal = 'todos';
+  const filas = satisLocal === 'todos' ? satisFilas : satisFilas.filter(x => x.local === satisLocal);
+  const resp = filas.filter(x => x.puntaje);
+  const n = k => resp.filter(x => Number(x.puntaje) === k).length;
+  const pct = (a, b) => b ? Math.round(a * 100 / b) : 0;
+  const miles = v => Number(v || 0).toLocaleString('es-AR');
+  const filtros = `<div class="satis-filtros">
+    <label>Enviadas desde <input type="date" class="adm-inp" id="satis-desde" value="${escHtml(satisDesde)}"></label>
+    <label>hasta <input type="date" class="adm-inp" id="satis-hasta" value="${escHtml(satisHasta)}"></label>
+    <button type="button" class="adm-btn" onclick="satisPosVer()">Ver</button>
+    ${locales.length > 1 ? `<span class="satis-sep"></span>` + ['todos', ...locales].map(l =>
+      `<button type="button" class="adm-btn${satisLocal === l ? '' : ' sec'}" data-l="${escHtml(l)}" onclick="setSatisLocal(this.dataset.l)">${l === 'todos' ? 'Todos los locales' : escHtml(_satisLoc(l))}</button>`).join('') : ''}
+  </div>`;
+  if (satisError) { cont.innerHTML = filtros + `<div class="card"><div class="card-body" style="color:#b91c1c;font-weight:600">No se pudieron cargar las encuestas: ${escHtml(satisError)}</div></div>`; return; }
+  if (!filas.length) {
+    cont.innerHTML = filtros + `<div class="card"><div class="card-body" style="text-align:center;padding:36px 20px;color:#334155">
+      <h3 style="margin:0 0 6px">No hay encuestas enviadas entre el ${_satisDia(satisDesde)} y el ${_satisDia(satisHasta)}</h3>
+      <p style="margin:0;font-size:14px">Cada comprobante que sale por mail o WhatsApp lleva su encuesta de un toque. Las respuestas suelen llegar unos días después.</p></div></div>`;
+    return;
+  }
+  const num = (tit, val, sub, cls) => `<div class="satis-num ${cls || ''}"><small>${tit}</small><b>${val}</b><span>${sub}</span></div>`;
+  const numeros = `<div class="satis-nums">
+    ${num('Enviadas', miles(filas.length), _satisDia(satisDesde) + ' al ' + _satisDia(satisHasta))}
+    ${num('Respondidas', miles(resp.length), pct(resp.length, filas.length) + ' % de las enviadas')}
+    ${num('Ya con ganas de volver', miles(n(3)), pct(n(3), resp.length) + ' % de las respuestas', 'bien')}
+    ${num('Conforme', miles(n(2)), pct(n(2), resp.length) + ' % de las respuestas', 'medio')}
+    ${num('No es lo que esperaba', miles(n(1)), pct(n(1), resp.length) + ' % de las respuestas', 'mal')}
+  </div>`;
+  const por = {};
+  filas.forEach(x => { const k = _satisNom(x.vendedora); const p = por[k] || (por[k] = { env: 0, 1: 0, 2: 0, 3: 0 }); p.env++; if (x.puntaje) p[Number(x.puntaje)]++; });
+  const cel = (c, t) => `<td class="satis-n">${c ? `<b>${miles(c)}</b> <small>${pct(c, t)} %</small>` : '<small>—</small>'}</td>`;
+  const resumen = Object.entries(por).sort((a, b) => b[1].env - a[1].env).map(([k, p]) => { const r = p[1] + p[2] + p[3];
+    return `<tr><td><b>${escHtml(k)}</b></td>${cel(p[3], r)}${cel(p[2], r)}${cel(p[1], r)}<td class="satis-n">${miles(r)} de ${miles(p.env)}</td></tr>`; }).join('');
+  const canal = c => c === 'whatsapp' ? 'WhatsApp' : c === 'mail+whatsapp' ? 'mail y WhatsApp' : 'mail';
+  const comp = x => `${escHtml(SATIS_TIPO[x.tipo] || x.tipo || '')}${x.tipo === 'RE' || !x.letra ? '' : ' ' + escHtml(x.letra)} ${String(x.punto_venta == null ? '' : x.punto_venta).padStart(5, '0')}-${String(x.numero == null ? '' : x.numero).padStart(8, '0')}`;
+  const respuestas = resp.map(x => { const o = SATIS_OP[Number(x.puntaje)] || ['', ''];
+    return `<tr><td>${_satisFecha(x.respondida_at)}${x.cambios ? `<small title="Cambió la opción después de tocarla">cambió ${x.cambios} ${Number(x.cambios) === 1 ? 'vez' : 'veces'}</small>` : ''}</td>
+      <td>${comp(x)}<small>${escHtml(_satisLoc(x.local))} · por ${canal(x.canal)}</small></td>
+      <td>${x.cliente_globalid ? `<a href="#" class="satis-cli" data-g="${escHtml(x.cliente_globalid)}" onclick="openClienteDetail(this.dataset.g);return false" title="Abrir la ficha">${escHtml(x.cliente_nombre || 'Ver ficha')}</a>` : escHtml(x.cliente_nombre || '')}</td>
+      <td>${escHtml(_satisNom(x.vendedora))}</td>
+      <td><span class="satis-chip ${o[1]}">${o[0]}</span></td>
+      <td>${x.comentario ? escHtml(x.comentario) : '<small>—</small>'}</td></tr>`; }).join('');
+  cont.innerHTML = filtros + numeros + `
+    <div class="card"><div class="card-header"><span class="card-title">Por quién atendió</span></div><div class="card-body satis-tabla">
+      <table><thead><tr><th>Atendió</th><th class="satis-n">Ya con ganas de volver</th><th class="satis-n">Conforme</th><th class="satis-n">No es lo que esperaba</th><th class="satis-n">Respondieron</th></tr></thead><tbody>${resumen}</tbody></table>
+    </div></div>
+    <div class="card"><div class="card-header"><span class="card-title">Respuestas (${miles(resp.length)})</span></div><div class="card-body satis-tabla">
+      ${resp.length ? `<table><thead><tr><th>Cuándo</th><th>Comprobante</th><th>Cliente</th><th>Atendió</th><th>Respuesta</th><th>Comentario</th></tr></thead><tbody>${respuestas}</tbody></table>`
+        : '<div style="color:#334155;padding:8px 0">Ninguna respuesta todavía en estas fechas.</div>'}
+    </div></div>`;
+}
+async function renderSatisfaccionForm() {
   const cont = document.getElementById('satisfaccion-content');
   cont.innerHTML = '<div class="loading"><span class="spinner"></span> Cargando…</div>';
 
@@ -9702,7 +9834,7 @@ function renderAuditLog(logs) {
 // ═══════════════════════════════════════════════════════
 //  Tags / Etiquetas de clientes
 // ═══════════════════════════════════════════════════════
-const TAG_PRESETS = ['VIP', 'Mayorista', 'Frecuente', 'Decoradora', 'Problemático', 'Lista negra', 'Reposición', 'Cumple este mes'];
+const TAG_PRESETS = ['VIP', 'Mayorista', 'Frecuente', 'Decoradora', 'Hoteles', 'Problemático', 'Reposición', 'Cumple este mes'];   // (v195) + Hoteles; «Lista negra» ya no se ofrece: para eso está el veto
 let currentTagFilter = null;  // tag activo para filtrar la lista de clientes
 
 function tagClass(tag) {
@@ -9710,6 +9842,7 @@ function tagClass(tag) {
   if (t.includes('vip')) return 'vip';
   if (t.includes('mayor')) return 'mayorista';
   if (t.includes('frec')) return 'frecuente';
+  if (t.includes('hotel')) return 'hoteles';   // (v195, 7-dic-2026, JP)
   if (t.includes('decora')) return 'decoradora';   // (v189, 4-dic-2026, JP)
   if (t.includes('proble')) return 'problematico';
   if (t.includes('lista negra') || t.includes('negra')) return 'lista-negra';
@@ -12043,7 +12176,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v194-competencia-locales';
+const CRM_VERSION = 'crm-adorno-v195-encuestas-de-cada-compra';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12191,7 +12324,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=122"></script>
+<script src="manual.js?v=123"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
