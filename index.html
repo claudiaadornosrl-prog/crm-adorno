@@ -7915,7 +7915,9 @@ async function corIniciar() {
   if (!Array.isArray(corCasillas) || !corCasillas.length) { corCasillas = []; corPintarBadge(); if (_corActiva()) corEntrar(); return; }
   if (!corCasillas.some(c => c.id === corSel)) {
     const mio = corCasillas.find(c => (session.email || '').toLowerCase() === String(c.direccion).toLowerCase());
-    corSel = (mio || corCasillas[0]).id;
+    // (v205, JP: «por default en mi pc pone mi cuenta») cada PC recuerda la última casilla que eligió esa cuenta
+    let guardada = null; try { const g = localStorage.getItem(_corClaveSel()); guardada = corCasillas.find(c => c.id === g) || null; } catch (_) {}
+    corSel = (guardada || mio || corCasillas[0]).id;
   }
   corPintarBadge();
   corTimer = setInterval(() => { if (!document.hidden) corContar(); }, 3 * 60000);   // el número de mails nuevos, cada 3 minutos
@@ -7981,6 +7983,7 @@ function renderCorreoAlertaCard(x) {
     </div>
   </div>`;
 }
+function _corClaveSel() { return 'crm_cor_casilla_' + String((session && session.email) || '').toLowerCase(); }
 // Ir al mail desde una alerta o el tablero: la casilla, la Entrada y el mail abierto
 function corIrA(cas, uid) {
   if (!corCasillas.some(c => c.id === cas)) { toast('Esa casilla no está en esta cuenta'); return; }
@@ -8063,6 +8066,7 @@ function corElegir(id) {
   if (id === corSel) return;
   if (corRedac && !corDescartar()) return;
   corSel = id; corCarpeta = 'entrada'; corBusca = ''; corAbierto = null; corFiltro = '';
+  try { localStorage.setItem(_corClaveSel(), id); } catch (_) {}
   document.getElementById('cor')?.classList.remove('con-chat');
   corPintarVer(); corCargar();
 }
@@ -12405,7 +12409,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v204-correo-sin-leer-todos';
+const CRM_VERSION = 'crm-adorno-v205-correo-recuerda-casilla';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12553,7 +12557,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=132"></script>
+<script src="manual.js?v=133"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
