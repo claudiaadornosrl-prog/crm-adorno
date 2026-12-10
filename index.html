@@ -1903,6 +1903,9 @@ html.dark .wab-item.sel { background: #134e4a; }
 .cor-chip.on .n { background: #fff; color: #2563eb; }
 .cor-escribir, .cor-enviar { margin-left: auto; border: 0; background: #2563eb; color: #fff; border-radius: 999px; padding: 6px 15px; font-weight: 700; font-size: 12.5px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
 .cor-enviar { padding: 8px 22px; font-size: 13.5px; }
+/* (10-dic-2026, JP) «Escribir»: solo el ícono, sin texto ni pastilla */
+.cor-escribir-ic { margin-left: auto; border: 0; background: none; padding: 2px 6px; font-size: 22px; line-height: 1; cursor: pointer; border-radius: 999px; }
+.cor-escribir-ic:hover { transform: scale(1.12); }
 .cor-enviar:disabled { opacity: .6; cursor: wait; }
 .cor-estado { font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
 .cor-estado.mal { color: #b91c1c; }
@@ -7833,6 +7836,8 @@ async function corApi(body) {
 function _corC() { return corCasillas.find(c => c.id === corSel) || null; }
 function _corActiva() { const p = document.getElementById('panel-correo'); return !!(p && p.classList.contains('active')); }
 function _corPuedeEscribir(c) { return !!(c && c.puede_enviar && permVe('crm.correo_enviar')); }
+// (10-dic-2026, JP: «el tablero ocultalo, que los locales no lo tengan visible») el Tablero de atención es de la oficina y de los administradores
+function _corVeTablero() { return !!session && (session.isAdmin || esOficina()); }
 function _corFecha(f) {
   const d = new Date(f); if (!f || isNaN(d)) return '';
   const h = new Date();
@@ -7995,6 +8000,7 @@ function corEntrar() {
   if (corListaDe !== corSel + '|' + corCarpeta + '|' + corBusca) corCargar();
 }
 function corTablero(on) {
+  if (on && !_corVeTablero()) return;
   if (on && corRedac && !corDescartar()) return;
   corVista = on ? 'tablero' : 'bandeja';
   if (on) corTabDatos = null;   // siempre los números del momento
@@ -8072,7 +8078,7 @@ function corPintarLista() {
   const c = _corC();
   const sc = (document.getElementById('cor-items') || {}).scrollTop || 0;
   const chips = corCasillas.map(k => `<button class="cor-chip${k.id === corSel ? ' on' : ''}${k.error ? ' err' : ''}" onclick="corElegir('${escHtml(k.id)}')" title="${escHtml(k.direccion)}">${escHtml(k.nombre)}${Number(k.no_leidos) ? `<span class="n">${Number(k.no_leidos)}</span>` : ''}</button>`).join('')
-    + '<button class="cor-chip" onclick="corTablero(true)" title="Tablero de atención: cuántos mails llegan, cuánto se tarda en contestar, clientas y facturas">📊 Tablero</button>';
+    + (_corVeTablero() ? '<button class="cor-chip" onclick="corTablero(true)" title="Tablero de atención: cuántos mails llegan, cuánto se tarda en contestar, clientas y facturas">📊 Tablero</button>' : '');
   const carps = Object.keys(COR_CARPETAS).map(x => `<button class="cor-chip${x === corCarpeta ? ' on' : ''}" onclick="corElegirCarpeta('${x}')">${COR_CARPETAS[x]}</button>`).join('');
   let estado = '';
   const err = corErr || (corCarpeta === 'entrada' && c && c.error) || '';
@@ -8089,7 +8095,7 @@ function corPintarLista() {
   }
   el.innerHTML = `<div class="wab-lista-top">
       <div class="cor-fila">${chips}</div>
-      <div class="cor-fila">${carps}${_corPuedeEscribir(c) ? '<button class="cor-escribir" onclick="corRedactar(\'nuevo\')">✏️ Escribir</button>' : ''}</div>
+      <div class="cor-fila">${carps}${_corPuedeEscribir(c) ? '<button class="cor-escribir-ic" onclick="corRedactar(\'nuevo\')" title="Escribir un mail nuevo" aria-label="Escribir un mail nuevo">✏️</button>' : ''}</div>
       ${_corFiltrosHtml()}
       <input type="search" class="wab-busca" id="cor-busca" data-no-upper placeholder="Buscar en ${COR_CARPETAS[corCarpeta].toLowerCase()} (Enter)" value="${escHtml(corBusca)}" onkeydown="if (event.key === 'Enter') corBuscar(this.value)" onsearch="corBuscar(this.value)">
       ${estado}
@@ -8179,7 +8185,7 @@ function _corAnCard(a) {
     h += `<div class="cor-anc-sec"><b>🧾 ${escHtml(tipo)}${f.letra ? ' ' + escHtml(f.letra) : ''}${nro ? ' ' + escHtml(nro) : ''}</b>`
       + `${f.emisor || f.cuit_emisor ? '<br>' + escHtml([f.emisor, f.cuit_emisor ? 'CUIT ' + f.cuit_emisor : ''].filter(Boolean).join(' · ')) : ''}`
       + `${f.total ? '<br>Total ' + escHtml(_corPlata(f.total, f.moneda)) : ''}${f.fecha_emision ? ' · emitida el ' + escHtml(_corDia(f.fecha_emision)) : ''}${f.fecha_vto ? ' · vence el ' + escHtml(_corDia(f.fecha_vto)) : ''}`
-      + '<div class="cor-anc-nota">Queda en Correo › 📊 Tablero › Facturas recibidas.</div></div>';
+      + (_corVeTablero() ? '<div class="cor-anc-nota">Queda en Correo › 📊 Tablero › Facturas recibidas.</div>' : '') + '</div>';
   }
   const acts = [];
   if (cl && cl.es_pedido) acts.push(an.pedido_id ? '<span class="cor-anc-nota" style="color:#15803d;font-weight:700">✓ Pedido cargado</span>'
@@ -12176,7 +12182,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v199-manual-puntos-documento';
+const CRM_VERSION = 'crm-adorno-v200-correo-tablero-oficina';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12324,7 +12330,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=127"></script>
+<script src="manual.js?v=128"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
