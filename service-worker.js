@@ -5,7 +5,7 @@
 
 // (4-nov-2026) Al publicar, cambiar también CRM_VERSION en index.html (mismo texto): el número se ve arriba en el CRM y
 // las pestañas abiertas con una versión más vieja avisan "Actualizar a vN"
-const CACHE_VERSION = 'crm-adorno-v201-correo-una-casilla';
+const CACHE_VERSION = 'crm-adorno-v202-correo-borrar-bloquear';
 const CACHE_ASSETS = [
   './',
   './index.html',

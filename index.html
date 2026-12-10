@@ -1913,6 +1913,18 @@ html.dark .wab-item.sel { background: #134e4a; }
 .cor .wab-item.sel { background: #eff6ff; }
 .cor .wab-item.nuevo .wab-it-nom { font-weight: 800; }
 .cor .wab-item.nuevo .wab-it-hora { color: #2563eb; }
+/* (v202, JP: «¿cómo distingo un mail leído de uno no leído?») el no leído: franja y punto azul, además de la negrita */
+.cor .wab-item.nuevo { box-shadow: inset 4px 0 0 #2563eb; }
+.cor .wab-item.nuevo .wab-it-nom::before { content: '●'; color: #2563eb; font-size: 10px; margin-right: 5px; vertical-align: 1px; }
+/* (v202, JP: en Enviados, sobre verde = salió, sobre rojo = no salió) */
+.cor-sobre { display: inline-flex; flex-shrink: 0; margin-left: auto; }
+.cor-sobre svg { width: 16px; height: 16px; }
+.cor-sobre.ok { color: #16a34a; }
+.cor-sobre.mal { color: #dc2626; }
+.cor-sobre + .wab-it-hora { margin-left: 0; }
+.cor .wab-item.cor-fallo { background: #fef2f2; box-shadow: inset 4px 0 0 #dc2626; }
+.cor .wab-item.cor-fallo .wab-av { background: #fee2e2; color: #b91c1c; }
+html.dark .cor .wab-item.cor-fallo { background: #450a0a; }
 .cor-clip { font-size: 12px; flex-shrink: 0; color: var(--muted); }
 .cor-mas { display: block; margin: 12px auto; border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 999px; padding: 6px 16px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
 .cor-hd-acts { display: flex; gap: 2px; flex-wrap: wrap; justify-content: flex-end; flex-shrink: 0; }
@@ -1966,8 +1978,46 @@ html.dark .cor .wab-item.sel { background: #1e3a8a; }
 .cor-an-txt { flex: 1; min-width: 0; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cor-cat { flex-shrink: 0; display: inline-flex; align-items: center; gap: 3px; border-radius: 999px; padding: 1px 8px; font-size: 10.5px; font-weight: 700; background: var(--cc-bg, #f1f5f9); color: var(--cc, #475569); white-space: nowrap; }
 .cor-urg { flex-shrink: 0; border-radius: 999px; padding: 1px 8px; font-size: 10.5px; font-weight: 800; background: #fee2e2; color: #b91c1c; white-space: nowrap; }
-.cor-filtros { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; padding-bottom: 1px; }
-.cor-filtros::-webkit-scrollbar { display: none; }
+.cor-filtros { display: flex; gap: 5px; flex-wrap: wrap; }   /* (v202, JP: «las pastillas de los filtros salen cortadas») bajan de renglón */
+/* (v202, JP: «que el apartado tome todo el ancho del navegador») */
+.cor.wab { max-width: none; }
+@media (min-width: 1200px) { .cor .wab-lista { width: 390px; } }
+/* (v202) elegir varios mails desde la lista, borrar desde la lista */
+.cor-av { cursor: pointer; }
+.cor-av-c { display: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #2563eb; background: #fff; color: transparent; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; line-height: 1; }
+.cor .wab-item:hover .cor-av-l, .cor .wab-item.marc .cor-av-l, .cor-eligiendo .cor-av-l { display: none; }
+.cor .wab-item:hover .cor-av-c, .cor .wab-item.marc .cor-av-c, .cor-eligiendo .cor-av-c { display: flex; }
+.cor .wab-item.marc .cor-av-c { background: #2563eb; color: #fff; }
+.cor .wab-item.marc { background: #dbeafe; }
+html.dark .cor .wab-item.marc { background: #1e3a8a; }
+.cor-it-borrar { border: 0; background: none; padding: 2px; margin-left: 2px; color: #64748b; cursor: pointer; flex-shrink: 0; display: inline-flex; border-radius: 999px; }
+.cor-it-borrar svg { width: 17px; height: 17px; }
+.cor-it-borrar:hover { color: #dc2626; transform: scale(1.15); }
+.cor-selbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; background: #dbeafe; border-radius: 16px; padding: 6px 10px; font-size: 12.5px; color: #1e3a8a; }
+.cor-selbar b { margin-right: auto; }
+.cor-chip.rojo { background: #dc2626; border-color: #dc2626; color: #fff; }
+html.dark .cor-selbar { background: #1e3a8a; color: #dbeafe; }
+.cor-estado a { color: #b91c1c; font-weight: 700; text-decoration: none; }
+/* (v202) ventana para ver un adjunto o la lista de bloqueados */
+.cor-ov { position: fixed; inset: 0; z-index: 9000; background: rgba(15,23,42,.62); display: flex; align-items: center; justify-content: center; padding: 14px; }
+.cor-ov-caja { background: var(--card); color: var(--text); border-radius: 20px; box-shadow: 0 20px 60px rgba(0,0,0,.35); width: min(560px, 100%); max-height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+.cor-ov-caja.ancha { width: min(1100px, 100%); height: 100%; }
+.cor-ov-top { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.cor-ov-top b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.cor-ov-acts { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+.cor-ov-acts a.cor-chip { text-decoration: none; }
+.cor-ov-cuerpo { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+.cor-ov-cuerpo.prev { background: #e2e8f0; align-items: center; justify-content: center; }
+.cor-ov-cuerpo img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.cor-ov-cuerpo iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+.cor-ov-cuerpo pre { align-self: stretch; flex: 1; margin: 0; padding: 14px; background: #fff; color: #1f2937; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; }
+.cor-bloq { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.cor-bloq div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cor-bloq small { display: block; color: var(--muted); font-size: 11.5px; }
+.cor-adj-bj { font-weight: 800; color: #2563eb; padding: 0 2px; }
+/* (v202, JP: «agenda de contactos») sugerencias mientras se escribe la dirección */
+.cor-sug { display: flex; gap: 5px; flex-wrap: wrap; }
+.cor-sug:empty { display: none; }
 .cor-chip.f { padding: 3px 10px; font-size: 11.5px; flex-shrink: 0; }
 .cor-anc { margin: 8px 14px 0; border-radius: 16px; background: #f5f3ff; border: 1px solid #ddd6fe; padding: 10px 14px; font-size: 13px; line-height: 1.5; color: var(--text); max-height: 38vh; overflow-y: auto; flex-shrink: 0; }
 .cor-anc-top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
@@ -1977,7 +2027,7 @@ html.dark .cor .wab-item.sel { background: #1e3a8a; }
 .cor-anc-acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .cor-anc-btn { border: 0; background: #7c3aed; color: #fff; border-radius: 999px; padding: 6px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
 .cor-anc-btn.sec { background: var(--card); color: var(--text); border: 1px solid var(--border); }
-.cor-tab { height: 100%; overflow-y: auto; max-width: 1180px; margin: 0 auto; }
+.cor-tab { height: 100%; overflow-y: auto; }
 .cor-tab-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
 .cor-tab-top h3 { margin: 0 6px 0 0; font-size: 17px; }
 .cor-tab-nota { font-size: 12px; color: var(--muted); margin: 0 0 12px; line-height: 1.5; }
@@ -7803,6 +7853,8 @@ const COR_CAT = {
   publicidad: { t: 'Publicidad', i: '📣', c: '#64748b', b: '#f1f5f9' },
   otro: { t: 'Otro', i: '✉️', c: '#475569', b: '#f1f5f9' },
 };
+let corFallidos = [];   // (v202) mails que se quisieron mandar desde acá y no salieron (correo_envios con error)
+let corMarcados = new Set(), corBloqN = 0, corContactos = {}, corAdjCache = new Map();   // (v202) elegidos de la lista · bloqueados de la casilla · agenda · adjuntos ya bajados
 let corFiltro = '', corVista = 'bandeja', corTabDias = 7, corTabDatos = null, corTabCargando = false;
 var corPedidoCtx = null, correoAlertasCache = [];   // var: Pedidos y Nuevo pedido (más arriba) los leen
 function _corCat(k) { const x = COR_CAT[k] || COR_CAT.otro; return `<span class="cor-cat" style="--cc:${x.c};--cc-bg:${x.b}">${x.i} ${escHtml(x.t)}</span>`; }
@@ -7823,6 +7875,7 @@ const COR_ICO = {
   noleido: _corSvg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>'),
   borrar: _corSvg('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>'),
   cerrar: _corSvg('<path d="M18 6 6 18M6 6l12 12"/>'),
+  bloquear: _corSvg('<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>'),
 };
 async function corApi(body) {
   await _ensureFreshToken();
@@ -8024,7 +8077,7 @@ function corBuscar(q) { q = String(q || '').trim(); if (q === corBusca) return; 
 async function corCargar(mas) {
   const c = _corC(); if (!c) return;
   const k = corSel + '|' + corCarpeta + '|' + corBusca;
-  if (!mas) { corLista = []; corHayMas = false; corErr = ''; }
+  if (!mas) { corLista = []; corHayMas = false; corErr = ''; corMarcados.clear(); corFallidos = []; }
   corCargando = true; corListaDe = k; corPintarLista();
   try {
     const antes = mas && corLista.length ? corLista[corLista.length - 1].uid : 0;
@@ -8034,6 +8087,8 @@ async function corCargar(mas) {
     corHayMas = !!j.hay_mas; corErr = '';
     if (corCarpeta === 'entrada') c.error = null;
     if (j.no_leidos != null) { c.no_leidos = j.no_leidos; corPintarBadge(); }
+    if (corCarpeta === 'entrada') corBloqN = Number(j.bloqueados) || 0;
+    if (corCarpeta === 'enviados' && !mas) { const fl = await _corFallidosTraer(c.id); if (corListaDe !== k) return; corFallidos = fl; }
   } catch (e) {
     if (corListaDe !== k) return;
     corErr = e.message; if (!mas) corLista = [];
@@ -8049,13 +8104,48 @@ function corItem(m) {
   // (25-nov-2026) lo que analizó el sistema: la etiqueta y el resumen de una línea
   const an = _corAn(m);
   const anHtml = an ? `<div class="cor-an">${an.urgente && !m.respondido && !an.resuelto_at ? '<span class="cor-urg">Urgente</span>' : ''}${_corCat(an.categoria)}<span class="cor-an-txt" title="${escHtml(an.resumen || '')}">${escHtml(an.resumen || '')}</span></div>` : '';
-  return `<div class="wab-item${m.leido ? '' : ' nuevo'}${sel}" onclick="corAbrir(${Number(m.uid)})">
-    <div class="wab-av">${escHtml(ini)}</div>
+  // (v202, JP: «poneme el botón para borrar y seleccionar varios») el círculo elige el mail; el tacho lo manda a la Papelera
+  const pb = _corPuedeBorrar(), u = Number(m.uid);
+  const av = pb ? `<div class="wab-av cor-av" onclick="event.stopPropagation(); corMarcar(${u})" title="Elegir este mail"><span class="cor-av-l">${escHtml(ini)}</span><span class="cor-av-c">✓</span></div>` : `<div class="wab-av">${escHtml(ini)}</div>`;
+  const tacho = pb ? `<button class="cor-it-borrar" onclick="event.stopPropagation(); corBorrarUno(${u})" title="Mandar a la Papelera" aria-label="Mandar a la Papelera">${COR_ICO.borrar}</button>` : '';
+  return `<div class="wab-item${m.leido ? '' : ' nuevo'}${sel}${corMarcados.has(u) ? ' marc' : ''}" onclick="corAbrir(${u})">
+    ${av}
     <div class="wab-it-body">
-      <div class="wab-it-top"><span class="wab-it-nom">${escHtml(quien)}</span><span class="wab-it-hora">${escHtml(_corFecha(m.fecha))}</span></div>
-      <div class="wab-it-bot"><span class="wab-it-prev">${escHtml(m.asunto || '(sin asunto)')}</span>${m.adjuntos ? '<span class="cor-clip" title="Tiene adjuntos">📎</span>' : ''}${m.respondido ? '<span class="cor-clip" title="Ya se respondió">↩</span>' : ''}</div>
+      <div class="wab-it-top"><span class="wab-it-nom">${escHtml(quien)}</span>${env ? `<span class="cor-sobre ok" title="Salió">${COR_ICO.noleido}</span>` : ''}<span class="wab-it-hora">${escHtml(_corFecha(m.fecha))}</span></div>
+      <div class="wab-it-bot"><span class="wab-it-prev">${escHtml(m.asunto || '(sin asunto)')}</span>${m.adjuntos ? '<span class="cor-clip" title="Tiene adjuntos">📎</span>' : ''}${m.respondido ? '<span class="cor-clip" title="Ya se respondió">↩</span>' : ''}${tacho}</div>
       ${anHtml}
     </div></div>`;
+}
+// (v202, JP: «los que estén sin salir todavía, con un ícono de un correo en rojo; los que hayan salido, en verde»)
+// Desde acá un mail sale en el momento o da error: no hay cola. Los que dieron error quedan anotados (sin el texto) y se
+// muestran arriba de Enviados hasta que se vuelva a mandar uno igual (mismo asunto y destinatario) o pasen 14 días.
+async function _corFallidosTraer(casId) {
+  try {
+    const desde = new Date(Date.now() - 14 * 86400e3).toISOString();
+    const r = await fetch(`${SUPA_URL}/rest/v1/correo_envios?select=id,para,cc,asunto,estado,error,creado_at&casilla_id=eq.${encodeURIComponent(casId)}&creado_at=gte.${encodeURIComponent(desde)}&order=creado_at.desc&limit=200`,
+      { headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + (authToken || SUPA_KEY) } });
+    if (!r.ok) return [];
+    const l = await r.json(); if (!Array.isArray(l)) return [];
+    const clave = x => String(x.para || '').trim().toLowerCase() + '|' + String(x.asunto || '').trim().toLowerCase();
+    const salio = new Map(); l.filter(x => x.estado === 'enviado').forEach(x => { const k = clave(x); if (!salio.has(k) || x.creado_at > salio.get(k)) salio.set(k, x.creado_at); });
+    const vistos = new Set();
+    return l.filter(x => x.estado === 'error').filter(x => { const k = clave(x); if (vistos.has(k) || (salio.has(k) && salio.get(k) > x.creado_at)) return false; vistos.add(k); return true; }).slice(0, 20);
+  } catch (_) { return []; }
+}
+function _corFalloItem(x, i) {
+  return `<div class="wab-item cor-fallo" onclick="corReintentar(${i})" title="No salió. Tocá para volver a escribirlo.">
+    <div class="wab-av">!</div>
+    <div class="wab-it-body">
+      <div class="wab-it-top"><span class="wab-it-nom">${escHtml(x.para || '(sin destinatario)')}</span><span class="cor-sobre mal" title="No salió">${COR_ICO.noleido}</span><span class="wab-it-hora">${escHtml(_corFecha(x.creado_at))}</span></div>
+      <div class="wab-it-bot"><span class="wab-it-prev">${escHtml(x.asunto || '(sin asunto)')}</span></div>
+      <div class="cor-an"><span class="cor-urg">No salió</span><span class="cor-an-txt" title="${escHtml(x.error || '')}">${escHtml(x.error || 'El servidor no lo aceptó')}</span></div>
+    </div></div>`;
+}
+function corReintentar(i) {
+  const x = corFallidos[i]; if (!x || !_corPuedeEscribir(_corC())) return;
+  corRedactar('nuevo'); if (!corRedac) return;
+  corRedac.para = x.para || ''; corRedac.cc = x.cc || ''; corRedac.asunto = x.asunto || '';
+  corPintarRedactar(); toast('✏️ Volvé a escribir el texto: el del intento que falló no quedó guardado');
 }
 // (25-nov-2026) filtros de la Entrada por lo que analizó el sistema
 function _corFiltrar(l) {
@@ -8085,29 +8175,34 @@ function corPintarLista() {
   const err = corErr || (corCarpeta === 'entrada' && c && c.error) || '';
   if (c && !c.configurada) estado = '<span class="cor-estado mal">Falta configurar esta casilla (Admin › Correo).</span>';
   else if (err) estado = `<span class="cor-estado mal">⚠️ ${escHtml(err)}</span>`;
-  else if (c) estado = `<span class="cor-estado">${escHtml(c.direccion)}${Number(c.no_leidos) ? ' · ' + Number(c.no_leidos) + ' sin leer' : ''}</span>`;
+  else if (c) estado = `<span class="cor-estado">${escHtml(c.direccion)}${Number(c.no_leidos) ? ' · ' + Number(c.no_leidos) + ' sin leer' : ''}${corBloqN ? ` · <a href="#" onclick="corBloqueados(); return false" title="Ver los remitentes bloqueados de esta casilla">🚫 ${corBloqN} bloqueado${corBloqN > 1 ? 's' : ''}</a>` : ''}</span>`;
+  const nm = corMarcados.size;
+  const selbar = nm ? `<div class="cor-selbar"><b>${nm} elegido${nm > 1 ? 's' : ''}</b><button class="cor-chip f" onclick="corMarcarTodos()">Elegir todos</button><button class="cor-chip f rojo" onclick="corBorrarMarcados()">🗑 Borrar</button><button class="cor-chip f" onclick="corDesmarcar()">Cancelar</button></div>` : '';
   let items;
+  const fallos = corCarpeta === 'enviados' && !corBusca ? corFallidos.map(_corFalloItem).join('') : '';
   if (corCargando && !corLista.length) items = '<div class="loading"><span class="spinner"></span> Trayendo los mails…</div>';
-  else if (!corLista.length) items = `<div class="wab-lista-vacia">${err ? 'No se pudo leer esta carpeta.' : corBusca ? 'No encontré mails con eso.' : 'No hay mails en esta carpeta.'}</div>`;
+  else if (!corLista.length) items = fallos + `<div class="wab-lista-vacia">${err ? 'No se pudo leer esta carpeta.' : corBusca ? 'No encontré mails con eso.' : 'No hay mails en esta carpeta.'}</div>`;
   else {
     const vis = _corFiltrar(corLista);
-    items = (vis.length ? vis.map(corItem).join('') : '<div class="wab-lista-vacia">No hay mails de ese tipo entre los que se cargaron.</div>')
+    items = fallos + (vis.length ? vis.map(corItem).join('') : '<div class="wab-lista-vacia">No hay mails de ese tipo entre los que se cargaron.</div>')
       + (corHayMas ? `<button class="cor-mas" onclick="corCargar(true)"${corCargando ? ' disabled' : ''}>${corCargando ? 'Cargando…' : 'Ver más viejos'}</button>` : '');
   }
   el.innerHTML = `<div class="wab-lista-top">
       ${chips ? `<div class="cor-fila">${chips}</div>` : ''}
       <div class="cor-fila">${carps}${_corPuedeEscribir(c) ? '<button class="cor-escribir-ic" onclick="corRedactar(\'nuevo\')" title="Escribir un mail nuevo" aria-label="Escribir un mail nuevo">✏️</button>' : ''}</div>
       ${_corFiltrosHtml()}
+      ${selbar}
       <input type="search" class="wab-busca" id="cor-busca" data-no-upper placeholder="Buscar en ${COR_CARPETAS[corCarpeta].toLowerCase()} (Enter)" value="${escHtml(corBusca)}" onkeydown="if (event.key === 'Enter') corBuscar(this.value)" onsearch="corBuscar(this.value)">
       ${estado}
     </div>
-    <div class="wab-items" id="cor-items">${items}</div>`;
+    <div class="wab-items${nm ? ' cor-eligiendo' : ''}" id="cor-items">${items}</div>`;
   const it = document.getElementById('cor-items'); if (it && sc) it.scrollTop = sc;
 }
 async function corAbrir(uid) {
   const c = _corC(); if (!c) return;
   if (corRedac && !corDescartar()) return;
   corAbierto = { uid, cargando: true };
+  _corAdjSoltar();
   document.getElementById('cor')?.classList.add('con-chat');
   corPintarVer(); corPintarLista();
   try {
@@ -8150,8 +8245,10 @@ function corPintarVer() {
   const acts = (puede ? _act('', "corRedactar('responder')", 'Responder', COR_ICO.responder) + _act('', "corRedactar('todos')", 'Responder a todos', COR_ICO.todos)
       + _act('', "corRedactar('reenviar')", 'Reenviar', COR_ICO.reenviar) : '')
     + (corCarpeta === 'entrada' ? _act('', 'corNoLeido()', 'Marcar como no leído', COR_ICO.noleido) : '')
+    + (puede && corCarpeta === 'entrada' && a.de_email ? _act('', 'corBloquear()', 'Bloquear a este remitente', COR_ICO.bloquear) : '')
     + (puede && corCarpeta !== 'papelera' ? _act('', 'corBorrar()', 'Mandar a la Papelera', COR_ICO.borrar) : '');
-  const adjs = (a.adjuntos || []).map(x => `<button class="cor-adj" onclick="corAdjunto(${Number(x.i)})" title="Bajar ${escHtml(x.nombre)}">📎 ${escHtml(x.nombre)} <small>${_corTam(x.tam)}</small></button>`).join('');
+  // (v202, JP: «un preview de los documentos adjuntos») fotos, PDF y textos se ven acá; el resto se baja. La flecha baja siempre.
+  const adjs = (a.adjuntos || []).map(x => { const v = _corPrevTipo(x.tipo, x.nombre); return `<button class="cor-adj" onclick="corAdjunto(${Number(x.i)})" title="${v ? 'Ver' : 'Bajar'} ${escHtml(x.nombre)}">${v ? '👁' : '📎'} ${escHtml(x.nombre)} <small>${_corTam(x.tam)}</small>${v ? `<span class="cor-adj-bj" onclick="event.stopPropagation(); corAdjBajar(${Number(x.i)})" title="Bajar ${escHtml(x.nombre)}">⬇</span>` : ''}</button>`; }).join('');
   el.innerHTML = `<div class="wab-chat-head">${volver}<div class="wab-chat-tit"><b>${escHtml(a.asunto || '(sin asunto)')}</b><span>${escHtml(a.de || '')}</span></div><div class="cor-hd-acts">${acts}</div></div>
     <div class="cor-meta"><b>Fecha:</b> ${escHtml(_corFechaLarga(a.fecha))}<br><b>Para:</b> ${escHtml(a.para || '')}${a.cc ? `<br><b>CC:</b> ${escHtml(a.cc)}` : ''}</div>
     ${_corAnCard(a)}
@@ -8268,17 +8365,148 @@ function corTabPintar() {
       }).join('')}</tbody></table></div>` : '<div class="vacio">No llegaron facturas por mail en estos días.</div>') + '</div>';
   el.innerHTML = h;
 }
-async function corAdjunto(i) {
-  const c = _corC(), a = corAbierto; if (!c || !a || !a.uid) return;
+// (v202) Adjuntos: se bajan una vez por mail abierto; fotos, PDF y textos se ven en una ventana, el resto se baja.
+function _corPrevTipo(tipo, nombre) {
+  tipo = String(tipo || '').toLowerCase(); const ext = (String(nombre || '').toLowerCase().match(/\.([a-z0-9]+)$/) || [])[1] || '';
+  if (/^image\/(png|jpe?g|gif|webp|bmp)$/.test(tipo) || /^(png|jpe?g|gif|webp|bmp)$/.test(ext)) return 'img';
+  if (tipo === 'application/pdf' || ext === 'pdf') return 'pdf';
+  if (/^text\/(plain|csv)$/.test(tipo) || /^(txt|csv|log)$/.test(ext)) return 'txt';
+  return '';
+}
+function _corAdjSoltar() { corAdjCache.forEach(f => { try { URL.revokeObjectURL(f.url); } catch (_) {} }); corAdjCache.clear(); }
+async function _corAdjTraer(i) {
+  const c = _corC(), a = corAbierto; if (!c || !a || !a.uid) throw new Error('No hay un mail abierto.');
+  const k = c.id + '|' + corCarpeta + '|' + a.uid + '|' + i;
+  if (corAdjCache.has(k)) return corAdjCache.get(k);
+  const j = await corApi({ accion: 'adjunto', casilla: c.id, carpeta: corCarpeta, uid: a.uid, i });
+  const bin = atob(j.b64 || ''), u8 = new Uint8Array(bin.length);
+  for (let n = 0; n < bin.length; n++) u8[n] = bin.charCodeAt(n);
+  const nombre = j.nombre || 'adjunto', ver = _corPrevTipo(j.tipo, nombre);
+  const tipo = ver === 'pdf' ? 'application/pdf' : (j.tipo || 'application/octet-stream');
+  const f = { nombre, tipo, ver, blob: new Blob([u8], { type: tipo }) };
+  f.url = URL.createObjectURL(f.blob);
+  if (corAbierto === a) corAdjCache.set(k, f);
+  return f;
+}
+async function corAdjBajar(i) {
   toast('⏳ Bajando el adjunto…');
   try {
-    const j = await corApi({ accion: 'adjunto', casilla: c.id, carpeta: corCarpeta, uid: a.uid, i });
-    const bin = atob(j.b64 || ''), u8 = new Uint8Array(bin.length);
-    for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
-    const url = URL.createObjectURL(new Blob([u8], { type: j.tipo || 'application/octet-stream' }));
-    const ln = document.createElement('a'); ln.href = url; ln.download = j.nombre || 'adjunto'; document.body.appendChild(ln); ln.click();
-    setTimeout(() => { URL.revokeObjectURL(url); ln.remove(); }, 2000);
+    const f = await _corAdjTraer(i);
+    const ln = document.createElement('a'); ln.href = f.url; ln.download = f.nombre; document.body.appendChild(ln); ln.click();
+    setTimeout(() => ln.remove(), 2000);
   } catch (e) { _errAviso('❌ No se pudo bajar el adjunto: ' + e.message); }
+}
+async function corAdjunto(i) {
+  const a = corAbierto, x = a && (a.adjuntos || []).find(k => Number(k.i) === Number(i));
+  if (!x || !_corPrevTipo(x.tipo, x.nombre)) return corAdjBajar(i);
+  _corOv(x.nombre, '<div class="wab-vacio"><span class="spinner"></span></div>', '', true, 'prev');
+  try {
+    const f = await _corAdjTraer(i);
+    if (corAbierto !== a || !document.getElementById('cor-ov')) return;
+    let cuerpo;
+    if (f.ver === 'img') cuerpo = `<img src="${f.url}" alt="${escHtml(f.nombre)}">`;
+    else if (f.ver === 'pdf') cuerpo = `<iframe src="${f.url}" title="${escHtml(f.nombre)}"></iframe>`;
+    else cuerpo = `<pre>${escHtml((await f.blob.text()).slice(0, 400000))}</pre>`;
+    const acts = `<button class="cor-chip" onclick="corAdjBajar(${Number(i)})">⬇ Bajar</button>${f.ver === 'pdf' ? `<a class="cor-chip" href="${f.url}" target="_blank" rel="noopener">Abrir aparte</a>` : ''}`;
+    _corOv(f.nombre, cuerpo, acts, true, 'prev');
+  } catch (e) { corOvCerrar(); _errAviso('❌ No se pudo abrir el adjunto: ' + e.message); }
+}
+// (v202) ventana sobre la pantalla (vista previa de un adjunto, lista de bloqueados). Se cierra con ✕, Esc o tocando afuera.
+function _corOvTecla(e) { if (e.key === 'Escape') { e.stopPropagation(); corOvCerrar(); } }
+function corOvCerrar() { const d = document.getElementById('cor-ov'); if (d) d.remove(); document.removeEventListener('keydown', _corOvTecla, true); }
+function _corOv(titulo, cuerpoHtml, actsHtml, ancha, clase) {
+  corOvCerrar();
+  const d = document.createElement('div'); d.className = 'cor-ov'; d.id = 'cor-ov';
+  d.onclick = e => { if (e.target === d) corOvCerrar(); };
+  d.innerHTML = `<div class="cor-ov-caja${ancha ? ' ancha' : ''}" role="dialog" aria-label="${escHtml(titulo)}"><div class="cor-ov-top"><b>${escHtml(titulo)}</b><span class="cor-ov-acts">${actsHtml || ''}${_act('', 'corOvCerrar()', 'Cerrar', COR_ICO.cerrar)}</span></div><div class="cor-ov-cuerpo${clase ? ' ' + clase : ''}">${cuerpoHtml}</div></div>`;
+  document.body.appendChild(d);
+  document.addEventListener('keydown', _corOvTecla, true);
+}
+// (v202) elegir varios mails de la lista
+function _corPuedeBorrar() { return corCarpeta !== 'papelera' && _corPuedeEscribir(_corC()); }
+function corMarcar(uid) { uid = Number(uid); if (corMarcados.has(uid)) corMarcados.delete(uid); else corMarcados.add(uid); corPintarLista(); }
+function corMarcarTodos() {
+  const vis = _corFiltrar(corLista).map(m => Number(m.uid));
+  if (vis.length && vis.every(u => corMarcados.has(u))) corMarcados.clear(); else vis.forEach(u => corMarcados.add(u));
+  corPintarLista();
+}
+function corDesmarcar() { corMarcados.clear(); corPintarLista(); }
+function corBorrarUno(uid) { return _corBorrarUids([Number(uid)]); }
+function corBorrarMarcados() { const enLista = new Set(corLista.map(m => Number(m.uid))); return _corBorrarUids([...corMarcados].filter(u => enLista.has(u))); }
+async function _corBorrarUids(uids) {
+  const c = _corC(); if (!c || !uids.length) return;
+  if (_vcFrena()) return;
+  if (!confirm(uids.length === 1 ? '¿Mandar este mail a la Papelera?' : `¿Mandar ${uids.length} mails a la Papelera?`)) return;
+  const carp = corCarpeta;
+  await _conPermiso('crm.correo_enviar', c.local_id || null, async () => {
+    try {
+      await corApi({ accion: 'borrar', casilla: c.id, carpeta: carp, uid: uids[0], uids });
+      if (_corC() !== c || corCarpeta !== carp) return;
+      const s = new Set(uids), sinLeer = corLista.filter(x => s.has(Number(x.uid)) && !x.leido).length;
+      corLista = corLista.filter(x => !s.has(Number(x.uid))); uids.forEach(u => corMarcados.delete(u));
+      if (carp === 'entrada' && sinLeer) { c.no_leidos = Math.max(0, (Number(c.no_leidos) || 0) - sinLeer); corPintarBadge(); }
+      if (corAbierto && s.has(Number(corAbierto.uid))) corVolver(); else corPintarLista();
+      toast(uids.length === 1 ? '🗑 Fue a la Papelera' : `🗑 ${uids.length} mails fueron a la Papelera`);
+    } catch (e) { _errAviso('❌ ' + e.message); }
+  }, 'correo:' + c.id);
+}
+// (v202, JP: «la opción de bloquear un remitente, sea por spam o cualquier motivo») sus mails van directo a la Papelera
+async function corBloquear() {
+  const c = _corC(), a = corAbierto, email = String((a && a.de_email) || '').trim().toLowerCase(); if (!c || !email) return;
+  if (_vcFrena()) return;
+  const motivo = prompt(`Bloquear a ${email}\n\nSus mails de la Entrada van a la Papelera, y los que mande de ahora en más también.\n\nMotivo (opcional):`, 'Spam');
+  if (motivo === null) return;
+  await _conPermiso('crm.correo_enviar', c.local_id || null, async () => {
+    try {
+      const j = await corApi({ accion: 'bloquear', casilla: c.id, email, motivo });
+      const n = Number(j.movidos) || 0;
+      toast(`🚫 Bloqueado. ${n === 1 ? '1 mail fue' : n + ' mails fueron'} a la Papelera`);
+      if (_corC() === c) { corVolver(); corCargar(); }
+    } catch (e) { _errAviso('❌ ' + e.message); }
+  }, 'correo:' + c.id);
+}
+async function corBloqueados() {
+  const c = _corC(); if (!c) return;
+  _corOv('Remitentes bloqueados · ' + c.nombre, '<div class="wab-vacio"><span class="spinner"></span></div>');
+  try {
+    const j = await corApi({ accion: 'bloqueados', casilla: c.id }), l = j.bloqueados || [];
+    if (!document.getElementById('cor-ov')) return;
+    corBloqN = l.length;
+    const puede = _corPuedeEscribir(c);
+    _corOv('Remitentes bloqueados · ' + c.nombre, l.length ? l.map(x => `<div class="cor-bloq"><div><b>${escHtml(x.email)}</b><small>${escHtml(x.motivo || 'Sin motivo')} · ${escHtml(_corFecha(x.creado_at))}${x.creado_por ? ' · ' + escHtml(x.creado_por) : ''}</small></div>${puede ? `<button class="cor-chip" onclick="corDesbloquear('${escHtml(x.email)}')">Desbloquear</button>` : ''}</div>`).join('') : '<div class="wab-vacio">No hay remitentes bloqueados en esta casilla.</div>');
+    corPintarLista();
+  } catch (e) { corOvCerrar(); _errAviso('❌ ' + e.message); }
+}
+async function corDesbloquear(email) {
+  const c = _corC(); if (!c) return;
+  if (_vcFrena()) return;
+  if (!confirm(`¿Desbloquear a ${email}? Sus mails vuelven a entrar a la Entrada (los que ya fueron a la Papelera quedan ahí).`)) return;
+  await _conPermiso('crm.correo_enviar', c.local_id || null, async () => {
+    try { await corApi({ accion: 'desbloquear', casilla: c.id, email }); toast('✅ Desbloqueado'); corBloqueados(); }
+    catch (e) { _errAviso('❌ ' + e.message); }
+  }, 'correo:' + c.id);
+}
+// (v202, JP: «agenda de contactos para que no tengan que estar escribiendo siempre las direcciones») se arma sola con la
+// gente que le escribió a la casilla y a la que se le escribió; al tipear en Para o CC aparecen las que coinciden.
+async function _corContactos() {
+  const c = _corC(); if (!c || corContactos[c.id]) return;
+  try { const j = await corApi({ accion: 'contactos', casilla: c.id }); corContactos[c.id] = j.contactos || []; } catch (_) { /* sin agenda: se escribe a mano */ }
+}
+function corSug(inp) {
+  const box = document.getElementById(inp.id + '-sug'); if (!box) return;
+  const l = corContactos[corSel] || [], tok = inp.value.split(/[,;]/).pop().trim().toLowerCase();
+  if (tok.length < 2 || !l.length) { box.innerHTML = ''; return; }
+  const ya = new Set(inp.value.toLowerCase().split(/[,;]/).slice(0, -1).map(s => s.trim()));
+  const r = l.filter(k => !ya.has(k.email) && k.email !== tok && (k.email.includes(tok) || String(k.nombre || '').toLowerCase().includes(tok))).slice(0, 6);
+  box.innerHTML = r.map(k => `<button type="button" class="cor-chip f" onmousedown="event.preventDefault()" onclick="corSugElegir('${inp.id}', '${escHtml(k.email)}')">${k.nombre ? escHtml(k.nombre) + ' · ' : ''}${escHtml(k.email)}</button>`).join('');
+}
+function corSugElegir(id, email) {
+  const inp = document.getElementById(id); if (!inp || !corRedac) return;
+  const i = Math.max(inp.value.lastIndexOf(','), inp.value.lastIndexOf(';'));
+  inp.value = (i >= 0 ? inp.value.slice(0, i + 1) + ' ' : '') + email + ', ';
+  corRedac[id === 'cor-cc' ? 'cc' : 'para'] = inp.value;
+  const box = document.getElementById(id + '-sug'); if (box) box.innerHTML = '';
+  inp.focus();
 }
 async function corNoLeido() {
   const c = _corC(), a = corAbierto; if (!c || !a || !a.uid) return;
@@ -8289,17 +8517,7 @@ async function corNoLeido() {
     corVolver(); toast('✉️ Quedó como no leído');
   } catch (e) { _errAviso('❌ ' + e.message); }
 }
-async function corBorrar() {
-  const c = _corC(), a = corAbierto; if (!c || !a || !a.uid) return;
-  if (_vcFrena()) return;
-  if (!confirm('¿Mandar este mail a la Papelera?')) return;
-  await _conPermiso('crm.correo_enviar', c.local_id || null, async () => {
-    try {
-      await corApi({ accion: 'borrar', casilla: c.id, carpeta: corCarpeta, uid: a.uid });
-      corLista = corLista.filter(x => x.uid !== a.uid); corVolver(); toast('🗑 Fue a la Papelera');
-    } catch (e) { _errAviso('❌ ' + e.message); }
-  }, 'correo:' + c.id);
-}
+function corBorrar() { const a = corAbierto; if (a && a.uid) return _corBorrarUids([Number(a.uid)]); }
 // Escribir, responder, responder a todos o reenviar
 function corRedactar(modo) {
   const c = _corC(); if (!c) return;
@@ -8339,13 +8557,14 @@ function corRedactar(modo) {
 }
 function corPintarRedactar() {
   const el = document.getElementById('cor-ver'), r = corRedac, c = _corC(); if (!el || !r || !c) return;
+  _corContactos();
   const tit = { nuevo: 'Mail nuevo', responder: 'Responder', todos: 'Responder a todos', reenviar: 'Reenviar' }[r.modo] || 'Mail';
   const adj = corAdjNuevos.map((f, i) => `<span class="cor-adj">📎 ${escHtml(f.name)} <small>${_corTam(f.size)}</small> <a href="#" onclick="corQuitarAdj(${i}); return false" title="Sacar este adjunto">✕</a></span>`).join('')
     + (r.adjOrig ? `<span class="cor-adj" title="Van los adjuntos del mail original">📎 ${r.adjOrig} adjunto${r.adjOrig > 1 ? 's' : ''} del original</span>` : '');
   el.innerHTML = `<div class="wab-chat-head">${_act('wab-volver', 'corCancelar()', 'Volver', WAB_ICO_VOLVER)}<div class="wab-chat-tit"><b>${tit}</b><span>Sale desde ${escHtml(c.direccion)}</span></div>${_act('', 'corCancelar()', 'Descartar', COR_ICO.cerrar)}</div>
     <div class="cor-form">
-      <label for="cor-para">Para</label><input id="cor-para" type="text" data-no-upper autocomplete="off" placeholder="mail@ejemplo.com (varios, separados por coma)" value="${escHtml(r.para)}" oninput="corRedac.para = this.value">
-      <label for="cor-cc">CC</label><input id="cor-cc" type="text" data-no-upper autocomplete="off" value="${escHtml(r.cc)}" oninput="corRedac.cc = this.value">
+      <label for="cor-para">Para</label><input id="cor-para" type="text" data-no-upper autocomplete="off" placeholder="mail@ejemplo.com (varios, separados por coma)" value="${escHtml(r.para)}" oninput="corRedac.para = this.value; corSug(this)"><div class="cor-sug" id="cor-para-sug"></div>
+      <label for="cor-cc">CC</label><input id="cor-cc" type="text" data-no-upper autocomplete="off" value="${escHtml(r.cc)}" oninput="corRedac.cc = this.value; corSug(this)"><div class="cor-sug" id="cor-cc-sug"></div>
       <label for="cor-asunto">Asunto</label><input id="cor-asunto" type="text" data-no-upper autocomplete="off" value="${escHtml(r.asunto)}" oninput="corRedac.asunto = this.value">
       <textarea id="cor-texto" data-no-upper oninput="corRedac.texto = this.value"></textarea>
     </div>
@@ -12183,7 +12402,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v201-correo-una-casilla';
+const CRM_VERSION = 'crm-adorno-v202-correo-borrar-bloquear';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12331,7 +12550,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=129"></script>
+<script src="manual.js?v=130"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
