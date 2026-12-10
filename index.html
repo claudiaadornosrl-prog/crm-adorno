@@ -1906,6 +1906,11 @@ html.dark .wab-item.sel { background: #134e4a; }
 /* (10-dic-2026, JP) «Escribir»: solo el ícono, sin texto ni pastilla */
 .cor-escribir-ic { margin-left: auto; border: 0; background: none; padding: 2px 6px; font-size: 22px; line-height: 1; cursor: pointer; border-radius: 999px; }
 .cor-escribir-ic:hover { transform: scale(1.12); }
+/* (v206) escáner: gris si la carpeta no está conectada, a color con punto verde si está vigilando */
+.cor-escribir-ic.cor-esc { margin-left: 2px; position: relative; filter: grayscale(1); opacity: .55; }
+.cor-escribir-ic.cor-esc.on { filter: none; opacity: 1; }
+.cor-esc-pt { display: none; position: absolute; right: 1px; top: 0; width: 9px; height: 9px; border-radius: 50%; background: #16a34a; border: 2px solid #fff; }
+.cor-esc.on .cor-esc-pt { display: block; }
 .cor-enviar:disabled { opacity: .6; cursor: wait; }
 .cor-estado { font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
 .cor-estado.mal { color: #b91c1c; }
@@ -7919,6 +7924,7 @@ async function corIniciar() {
     let guardada = null; try { const g = localStorage.getItem(_corClaveSel()); guardada = corCasillas.find(c => c.id === g) || null; } catch (_) {}
     corSel = (guardada || mio || corCasillas[0]).id;
   }
+  _corEscArrancar();
   corPintarBadge();
   corTimer = setInterval(() => { if (!document.hidden) corContar(); }, 3 * 60000);   // el número de mails nuevos, cada 3 minutos
   corContar();
@@ -7984,6 +7990,86 @@ function renderCorreoAlertaCard(x) {
   </div>`;
 }
 function _corClaveSel() { return 'crm_cor_casilla_' + String((session && session.email) || '').toLowerCase(); }
+// ── (v206, 10-dic-2026, JP: «que genere el pdf y lo mande a nuestro sistema, correo nuevo, con archivo adjunto») ──
+// El escáner (Smart Touch) guarda el PDF en una carpeta de la PC; Clientes vigila esa carpeta y, cuando aparece un archivo
+// nuevo, abre un mail nuevo con el archivo adjunto. Al mandar el mail, el archivo se borra de la carpeta (JP: «lo borra de esa carpeta?»).
+// La carpeta se elige una vez por computadora (el permiso lo guarda el navegador); nada pasa por el servidor hasta que se manda el mail.
+const COR_ESC_OK = typeof window.showDirectoryPicker === 'function';
+let corEscDir = null, corEscEspera = null, corEscTimer = null, corEscVistos = null, corEscPend = {}, corEscOcupado = false, corEscTitulo = '';
+function _corEscDb() { return new Promise((ok, mal) => { const r = indexedDB.open('crm_cor_escaner', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); }); }
+async function _corEscGuardar(h) { const db = await _corEscDb(); await new Promise((ok, mal) => { const t = db.transaction('kv', 'readwrite'); if (h) t.objectStore('kv').put(h, 'dir'); else t.objectStore('kv').delete('dir'); t.oncomplete = ok; t.onerror = () => mal(t.error); }); db.close(); }
+async function _corEscLeer() { const db = await _corEscDb(); const h = await new Promise(ok => { const q = db.transaction('kv').objectStore('kv').get('dir'); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); db.close(); return h; }
+function _corEscPrender(h) { corEscDir = h; corEscEspera = null; corEscVistos = null; corEscPend = {}; clearInterval(corEscTimer); corEscTimer = setInterval(_corEscMirar, 3000); _corEscMirar(); if (_corActiva()) corPintarLista(); }
+function _corEscApagar() { corEscDir = null; clearInterval(corEscTimer); corEscTimer = null; if (_corActiva()) corPintarLista(); }
+// al entrar: si esta computadora ya tenía la carpeta conectada y el navegador conserva el permiso, sigue vigilando sola
+async function _corEscArrancar() {
+  if (!COR_ESC_OK || corEscDir || corEscEspera) return;
+  try {
+    const h = await _corEscLeer(); if (!h) return;
+    const p = await h.queryPermission({ mode: 'readwrite' });
+    if (p === 'granted') _corEscPrender(h); else { corEscEspera = h; if (_corActiva()) corPintarLista(); }
+  } catch (e) { console.warn('[correo] escáner:', e); }
+}
+function _corEscBoton(c) {
+  if (!COR_ESC_OK || !_corPuedeEscribir(c)) return '';
+  const on = !!corEscDir;
+  const t = on ? 'Escáner conectado: lo que escanees abre un mail nuevo con el archivo adjunto' : corEscEspera ? 'Tocá para volver a conectar el escáner' : 'Conectar la carpeta del escáner';
+  return `<button class="cor-escribir-ic cor-esc${on ? ' on' : ''}" onclick="corEscaner()" title="${t}" aria-label="${t}">🖨️<span class="cor-esc-pt"></span></button>`;
+}
+async function corEscaner() {
+  if (corEscDir) {
+    if (confirm('El escáner está conectado a la carpeta «' + corEscDir.name + '».\n\n¿Desconectarlo en esta computadora?')) { _corEscApagar(); try { await _corEscGuardar(null); } catch (_) {} toast('Escáner desconectado'); }
+    return;
+  }
+  try {
+    let h = corEscEspera;
+    if (h && (await h.requestPermission({ mode: 'readwrite' })) !== 'granted') h = null;
+    if (!h) { h = await window.showDirectoryPicker({ id: 'crm-escaner', mode: 'readwrite' }); await _corEscGuardar(h); }
+    _corEscPrender(h);
+    toast('🖨️ Escáner conectado a «' + h.name + '»: lo que escanees se adjunta a un mail nuevo');
+  } catch (e) { if (!e || e.name !== 'AbortError') _errAviso('❌ No se pudo conectar la carpeta: ' + (e && e.message || e)); }
+}
+// cada 3 segundos: ¿hay un archivo nuevo, ya terminado de escribir? (lo que estaba al conectar no cuenta)
+async function _corEscMirar() {
+  if (!corEscDir || corEscOcupado) return;
+  corEscOcupado = true;
+  try {
+    const ahora = {}, nuevos = [], primera = corEscVistos === null;
+    for await (const [n, h] of corEscDir.entries()) {
+      if (h.kind !== 'file' || !/\.(pdf|jpe?g|png|tiff?)$/i.test(n)) continue;
+      const f = await h.getFile(), k = n + '|' + f.lastModified;
+      ahora[k] = 1;
+      if (primera || corEscVistos[k]) continue;
+      const firma = f.size + '|' + f.lastModified;
+      if (f.size > 0 && corEscPend[n] === firma) { nuevos.push(f); corEscVistos[k] = 1; delete corEscPend[n]; }
+      else corEscPend[n] = firma;
+    }
+    if (primera) corEscVistos = ahora;
+    if (nuevos.length) await _corEscLlego(nuevos);
+  } catch (e) {
+    console.warn('[correo] escáner:', e);
+    if (e && (e.name === 'NotAllowedError' || e.name === 'NotFoundError')) { const h = corEscDir; _corEscApagar(); corEscEspera = h; if (_corActiva()) corPintarLista(); }
+  }
+  corEscOcupado = false;
+}
+async function _corEscLlego(files) {
+  if (!session || !corCasillas.length) return;
+  if (!_corActiva()) { switchTab('correo'); await new Promise(r => setTimeout(r, 400)); }
+  const c = _corC();
+  if (!_corPuedeEscribir(c)) { toast('🖨️ Llegó un escaneo, pero esta cuenta no puede mandar mails desde ' + (c ? c.nombre : 'esta casilla')); return; }
+  if (!corRedac) { corVista = 'bandeja'; corRedactar('nuevo'); }
+  const antes = corAdjNuevos.length;
+  await corSumarAdj(files);
+  corAdjNuevos.slice(antes).forEach(x => { x.esc = x.name; });   // para borrarlo de la carpeta cuando el mail salga
+  toast('🖨️ Escaneo adjuntado: ' + files.map(f => f.name).join(', '));
+  if (!document.hasFocus()) { if (!corEscTitulo) corEscTitulo = document.title; document.title = '🖨️ Escaneo listo — ' + corEscTitulo; }
+}
+window.addEventListener('focus', () => { if (corEscTitulo) { document.title = corEscTitulo; corEscTitulo = ''; } });
+// el mail salió: los escaneos que llevaba se borran de la carpeta del escáner
+async function _corEscBorrar(adj) {
+  if (!corEscDir) return;
+  for (const x of adj) { if (!x.esc) continue; try { await corEscDir.removeEntry(x.esc); } catch (e) { console.warn('[correo] no se pudo borrar el escaneo', x.esc, e); } }
+}
 // Ir al mail desde una alerta o el tablero: la casilla, la Entrada y el mail abierto
 function corIrA(cas, uid) {
   if (!corCasillas.some(c => c.id === cas)) { toast('Esa casilla no está en esta cuenta'); return; }
@@ -8196,7 +8282,7 @@ function corPintarLista() {
   }
   el.innerHTML = `<div class="wab-lista-top">
       ${chips ? `<div class="cor-fila">${chips}</div>` : ''}
-      <div class="cor-fila">${carps}${_corPuedeEscribir(c) ? '<button class="cor-escribir-ic" onclick="corRedactar(\'nuevo\')" title="Escribir un mail nuevo" aria-label="Escribir un mail nuevo">✏️</button>' : ''}</div>
+      <div class="cor-fila">${carps}${_corPuedeEscribir(c) ? '<button class="cor-escribir-ic" onclick="corRedactar(\'nuevo\')" title="Escribir un mail nuevo" aria-label="Escribir un mail nuevo">✏️</button>' : ''}${_corEscBoton(c)}</div>
       ${_corFiltrosHtml()}
       ${selbar}
       <input type="search" class="wab-busca" id="cor-busca" data-no-upper placeholder="Buscar en ${COR_CARPETAS[corCarpeta].toLowerCase()} (Enter)" value="${escHtml(corBusca)}" onkeydown="if (event.key === 'Enter') corBuscar(this.value)" onsearch="corBuscar(this.value)">
@@ -8634,6 +8720,7 @@ async function corEnviar() {
         adjuntos: corAdjNuevos.map(x => ({ nombre: x.name, tipo: x.type, b64: x.b64 })), quien });
       toast(j.guardado_en_enviados ? '✅ Mail enviado' : '✅ Mail enviado (no quedó la copia en Enviados)');
       if (r.uid && r.modo !== 'reenviar' && r.modo !== 'nuevo') { const it = corLista.find(x => x.uid === r.uid); if (it) it.respondido = true; }
+      _corEscBorrar(corAdjNuevos.slice());
       corRedac = null; corAdjNuevos = [];
       if (!corAbierto) document.getElementById('cor')?.classList.remove('con-chat');
       corPintarVer(); corPintarLista();
@@ -12409,7 +12496,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v205-correo-recuerda-casilla';
+const CRM_VERSION = 'crm-adorno-v206-correo-escaner';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12557,7 +12644,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=133"></script>
+<script src="manual.js?v=134"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
