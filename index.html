@@ -8077,7 +8077,8 @@ function corPintarLista() {
   if (!corCasillas.length) { el.innerHTML = '<div class="wab-lista-vacia">Esta cuenta no tiene casillas de correo asignadas.</div>'; return; }
   const c = _corC();
   const sc = (document.getElementById('cor-items') || {}).scrollTop || 0;
-  const chips = corCasillas.map(k => `<button class="cor-chip${k.id === corSel ? ' on' : ''}${k.error ? ' err' : ''}" onclick="corElegir('${escHtml(k.id)}')" title="${escHtml(k.direccion)}">${escHtml(k.nombre)}${Number(k.no_leidos) ? `<span class="n">${Number(k.no_leidos)}</span>` : ''}</button>`).join('')
+  // (v201, JP: «ocultalo para cuando no tengan más de una cuenta») con una sola casilla no hay nada que elegir
+  const chips = (corCasillas.length > 1 ? corCasillas : []).map(k => `<button class="cor-chip${k.id === corSel ? ' on' : ''}${k.error ? ' err' : ''}" onclick="corElegir('${escHtml(k.id)}')" title="${escHtml(k.direccion)}">${escHtml(k.nombre)}${Number(k.no_leidos) ? `<span class="n">${Number(k.no_leidos)}</span>` : ''}</button>`).join('')
     + (_corVeTablero() ? '<button class="cor-chip" onclick="corTablero(true)" title="Tablero de atención: cuántos mails llegan, cuánto se tarda en contestar, clientas y facturas">📊 Tablero</button>' : '');
   const carps = Object.keys(COR_CARPETAS).map(x => `<button class="cor-chip${x === corCarpeta ? ' on' : ''}" onclick="corElegirCarpeta('${x}')">${COR_CARPETAS[x]}</button>`).join('');
   let estado = '';
@@ -8094,7 +8095,7 @@ function corPintarLista() {
       + (corHayMas ? `<button class="cor-mas" onclick="corCargar(true)"${corCargando ? ' disabled' : ''}>${corCargando ? 'Cargando…' : 'Ver más viejos'}</button>` : '');
   }
   el.innerHTML = `<div class="wab-lista-top">
-      <div class="cor-fila">${chips}</div>
+      ${chips ? `<div class="cor-fila">${chips}</div>` : ''}
       <div class="cor-fila">${carps}${_corPuedeEscribir(c) ? '<button class="cor-escribir-ic" onclick="corRedactar(\'nuevo\')" title="Escribir un mail nuevo" aria-label="Escribir un mail nuevo">✏️</button>' : ''}</div>
       ${_corFiltrosHtml()}
       <input type="search" class="wab-busca" id="cor-busca" data-no-upper placeholder="Buscar en ${COR_CARPETAS[corCarpeta].toLowerCase()} (Enter)" value="${escHtml(corBusca)}" onkeydown="if (event.key === 'Enter') corBuscar(this.value)" onsearch="corBuscar(this.value)">
@@ -12182,7 +12183,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v200-correo-tablero-oficina';
+const CRM_VERSION = 'crm-adorno-v201-correo-una-casilla';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12330,7 +12331,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=128"></script>
+<script src="manual.js?v=129"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
