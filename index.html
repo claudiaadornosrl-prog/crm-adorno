@@ -8061,7 +8061,7 @@ function _corClaveSel() { return 'crm_cor_casilla_' + String((session && session
 // nuevo, abre un mail nuevo con el archivo adjunto. Al mandar el mail, el archivo se borra de la carpeta (JP: «lo borra de esa carpeta?»).
 // La carpeta se elige una vez por computadora (el permiso lo guarda el navegador); nada pasa por el servidor hasta que se manda el mail.
 const COR_ESC_OK = typeof window.showDirectoryPicker === 'function';
-let corEscDir = null, corEscEspera = null, corEscTimer = null, corEscVistos = null, corEscPend = {}, corEscOcupado = false, corEscTitulo = '', corEscQuedan = [], corEscVivo = false, corEscMenu = false, corEscPidiendo = 0;
+let corEscDir = null, corEscEspera = null, corEscTimer = null, corEscVistos = null, corEscPend = {}, corEscOcupado = false, corEscTitulo = '', corEscQuedan = [], corEscVivo = false, corEscMenu = false, corEscCaras = 0, corEscPidiendo = 0;
 function _corEscDb() { return new Promise((ok, mal) => { const r = indexedDB.open('crm_cor_escaner', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); }); }
 async function _corEscGuardar(h) { const db = await _corEscDb(); await new Promise((ok, mal) => { const t = db.transaction('kv', 'readwrite'); if (h) t.objectStore('kv').put(h, 'dir'); else t.objectStore('kv').delete('dir'); t.oncomplete = ok; t.onerror = () => mal(t.error); }); db.close(); }
 async function _corEscLeer() { const db = await _corEscDb(); const h = await new Promise(ok => { const q = db.transaction('kv').objectStore('kv').get('dir'); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); db.close(); return h; }
@@ -8090,10 +8090,13 @@ function _corEscBarra(c) {
   // Escanear aparece solo si en esta PC corre el programita del escáner (deja «escanear.vivo» en la carpeta).
   let menu = '';
   if (corEscPidiendo) menu = '<div class="cor-escbar esc"><b><span class="spinner"></span> Escaneando… el mail se abre solo cuando termina</b></div>';
-  else if (corEscMenu) menu = `<div class="cor-escbar esc">${corEscVivo ? '<b>🖨️ Escanear</b><button class="cor-chip" onclick="corEscPedir(1)">1 cara</button><button class="cor-chip" onclick="corEscPedir(2)">2 caras</button>' : '<b>🖨️ Escaneá con el botón del escáner</b>'}<button class="cor-chip" onclick="corEscDesconectar()">Desconectar</button></div>`;
+  // (v209, JP: «que me pregunte si quiero todo dentro del mismo pdf o 1 pdf por cara (múltiple)») segundo paso del menú
+  else if (corEscMenu && corEscVivo && corEscCaras) menu = `<div class="cor-escbar esc"><b>🖨️ ${corEscCaras === 2 ? '2 caras' : '1 cara'} · ¿cómo lo guardo?</b><button class="cor-chip" onclick="corEscPedir(${corEscCaras}, false)" title="Todas las hojas y caras en un solo archivo">Un solo PDF</button><button class="cor-chip" onclick="corEscPedir(${corEscCaras}, true)" title="Un archivo PDF por cada cara escaneada">Múltiple</button><button class="cor-chip" onclick="corEscCaras = 0; corPintarLista()">Volver</button></div>`;
+  else if (corEscMenu) menu = `<div class="cor-escbar esc">${corEscVivo ? '<b>🖨️ Escanear</b><button class="cor-chip" onclick="corEscCaras = 1; corPintarLista()">1 cara</button><button class="cor-chip" onclick="corEscCaras = 2; corPintarLista()">2 caras</button>' : '<b>🖨️ Escaneá con el botón del escáner</b>'}<button class="cor-chip" onclick="corEscDesconectar()">Desconectar</button></div>`;
   if (!corEscQuedan.length) return menu;
   const n = corEscQuedan.length;
-  return menu + `<div class="cor-escbar" title="${escHtml(corEscQuedan.join(', '))}"><b>🖨️ ${n === 1 ? '1 escaneo sin mandar' : n + ' escaneos sin mandar'}</b><button class="cor-chip" onclick="corEscTraer()">Adjuntar a un mail</button><button class="cor-chip" onclick="corEscLimpiar()">Borrar</button></div>`;
+  // (v209) el cartel de pendientes va ARRIBA del menú: así, cuando el menú se cierra, «Borrar» no queda bajo el cursor
+  return `<div class="cor-escbar" title="${escHtml(corEscQuedan.join(', '))}"><b>🖨️ ${n === 1 ? '1 escaneo sin mandar' : n + ' escaneos sin mandar'}</b><button class="cor-chip" onclick="corEscTraer()">Adjuntar a un mail</button><button class="cor-chip" onclick="corEscLimpiar()">Borrar</button></div>` + menu;
 }
 async function corEscTraer() {
   if (!corEscDir || !corEscQuedan.length) return;
@@ -8116,16 +8119,16 @@ async function corEscDesconectar() {
   if (confirm('El escáner está conectado a la carpeta «' + corEscDir.name + '».\n\n¿Desconectarlo en esta computadora?')) { _corEscApagar(); try { await _corEscGuardar(null); } catch (_) {} toast('Escáner desconectado'); }
 }
 // deja el pedido en la carpeta; el programita de la PC lo ve, escanea y guarda el PDF ahí mismo
-async function corEscPedir(caras) {
+async function corEscPedir(caras, multi) {
   if (!corEscDir || corEscPidiendo) return;
   try {
     const w = await (await corEscDir.getFileHandle('escanear.pedido', { create: true })).createWritable();
-    await w.write(caras === 2 ? '2' : '1'); await w.close();
-    corEscPidiendo = Date.now(); corEscMenu = false; corPintarLista();
+    await w.write((caras === 2 ? '2' : '1') + (multi ? 'm' : '')); await w.close();
+    corEscPidiendo = Date.now(); corEscMenu = false; corEscCaras = 0; corPintarLista();
   } catch (e) { _errAviso('❌ No se pudo pedir el escaneo: ' + (e && e.message || e)); }
 }
 async function corEscaner() {
-  if (corEscDir) { corEscMenu = !corEscMenu; corPintarLista(); return; }
+  if (corEscDir) { corEscMenu = !corEscMenu; corEscCaras = 0; corPintarLista(); return; }
   try {
     let h = corEscEspera;
     if (h && (await h.requestPermission({ mode: 'readwrite' })) !== 'granted') h = null;
@@ -8158,7 +8161,7 @@ async function _corEscMirar() {
     let pintar = vivo !== corEscVivo; corEscVivo = vivo;
     if (errTxt !== null) { try { await corEscDir.removeEntry('escanear.error'); } catch (_) {} if (corEscPidiendo) pintar = true; corEscPidiendo = 0; _errAviso('❌ Escáner: ' + (errTxt.trim() || 'no se pudo escanear')); }
     if (corEscPidiendo && nuevos.length) { corEscPidiendo = 0; pintar = true; }
-    if (corEscPidiendo && hayPedido && Date.now() - corEscPidiendo > 8000) {   // nadie lo tomó: el programita no está corriendo
+    if (corEscPidiendo && hayPedido && Date.now() - corEscPidiendo > 30000) {   // nadie lo tomó: el programita no está corriendo
       try { await corEscDir.removeEntry('escanear.pedido'); } catch (_) {}
       corEscPidiendo = 0; pintar = true; _errAviso('❌ El escáner no contestó. Probá con el botón del escáner, o avisá que revisen el programa de escaneo de esta computadora.');
     }
@@ -12625,7 +12628,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v208-correo-escaner-pendientes';
+const CRM_VERSION = 'crm-adorno-v209-correo-escaner-multiple';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12773,7 +12776,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=136"></script>
+<script src="manual.js?v=137"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
