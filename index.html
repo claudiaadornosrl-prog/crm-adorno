@@ -8150,17 +8150,18 @@ function corReintentar(i) {
 // (25-nov-2026) filtros de la Entrada por lo que analizó el sistema
 function _corFiltrar(l) {
   if (!corFiltro || corCarpeta !== 'entrada') return l;
+  if (corFiltro === 'sinleer') return l.filter(m => !m.leido);   // (v203, JP: «me esta faltando el filtro de los no leidos»)
   if (corFiltro === 'urgente') return l.filter(m => { const a = _corAn(m); return a && a.urgente && !m.respondido && !a.resuelto_at; });
   if (corFiltro === 'contestar') return l.filter(m => { const a = _corAn(m); return a && a.requiere_respuesta && !m.respondido && !a.resuelto_at; });
   return l.filter(m => { const a = _corAn(m); return a && a.categoria === corFiltro; });
 }
 function corFiltrar(f) { corFiltro = corFiltro === f ? '' : f; corPintarLista(); }
 function _corFiltrosHtml() {
-  if (corCarpeta !== 'entrada' || !corLista.some(m => _corAn(m))) return '';
+  if (corCarpeta !== 'entrada' || !corLista.some(m => _corAn(m) || !m.leido)) return '';
   const cuenta = f => { const g = corFiltro; corFiltro = f; const n = _corFiltrar(corLista).length; corFiltro = g; return n; };
   const ch = (f, t) => { const n = cuenta(f); return n || corFiltro === f ? `<button class="cor-chip f${corFiltro === f ? ' on' : ''}" onclick="corFiltrar('${f}')">${t}<span style="opacity:.7">${n}</span></button>` : ''; };
   const cats = Object.keys(COR_CAT).map(k => ch(k, COR_CAT[k].i + ' ' + COR_CAT[k].t)).join('');
-  return `<div class="cor-filtros"><button class="cor-chip f${corFiltro ? '' : ' on'}" onclick="corFiltrar('')">Todos</button>${ch('urgente', '⚠️ Urgentes')}${ch('contestar', '↩ Para contestar')}${cats}</div>`;
+  return `<div class="cor-filtros"><button class="cor-chip f${corFiltro ? '' : ' on'}" onclick="corFiltrar('')">Todos</button>${ch('sinleer', '● Sin leer')}${ch('urgente', '⚠️ Urgentes')}${ch('contestar', '↩ Para contestar')}${cats}</div>`;
 }
 function corPintarLista() {
   const el = document.getElementById('cor-lista'); if (!el) return;
@@ -12402,7 +12403,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v202-correo-borrar-bloquear';
+const CRM_VERSION = 'crm-adorno-v203-correo-sin-leer';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12550,7 +12551,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=130"></script>
+<script src="manual.js?v=131"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
