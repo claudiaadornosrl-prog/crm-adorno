@@ -2018,6 +2018,67 @@ html.dark .cor-selbar { background: #1e3a8a; color: #dbeafe; }
 .cor-ov-cuerpo pre { align-self: stretch; flex: 1; margin: 0; padding: 14px; background: #fff; color: #1f2937; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; overflow: auto; }
 .cor-bloq { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 13px; }
 .cor-bloq div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+/* (v207, JP: «está todo muy blanco… renglones con colores alternos… del lado derecho más color para dividir las secciones»)
+   Opción B elegida por JP: lista cebra verde, mail abierto en paneles redondeados y numerados (encabezado verde, análisis
+   celeste, adjuntos amarillo, mensaje blanco). Va al final para ganarle a los estilos de arriba. */
+.cor.wab { background: #eef2ea; }
+.cor .wab-lista { background: var(--card); }
+.cor .wab-lista-top { background: #dcebc8; }
+.cor .wab-lista-top .cor-chip.on { background: #5c7445; border-color: #5c7445; }
+.cor .wab-lista-top .cor-chip.on .n { color: #27500a; }
+.cor .wab-av { background: #c0dd97; color: #27500a; }
+.cor .wab-it-prev, .cor .cor-an-txt, .cor .wab-it-hora { color: #3b4654; }
+.cor .wab-item:nth-child(even) { background: #eaf3de; }
+.cor .wab-item:hover { background: #d3e6b8; }
+.cor .wab-item.marc { background: #dbeafe; }
+.cor .wab-item.cor-fallo { background: #fef2f2; }
+.cor .wab-item.sel, .cor .wab-item.sel:hover { background: #fac775; }
+.cor .wab-item.sel .wab-it-nom, .cor .wab-item.sel .wab-it-prev, .cor .wab-item.sel .cor-an-txt, .cor .wab-item.sel .wab-it-hora { color: #412402; }
+.cor .wab-item.sel .wab-av { background: #fff; color: #633806; }
+.cor #cor-ver { background: #eef2ea; counter-reset: corsec; }
+.cor #cor-ver .wab-vacio { background: none; color: #3b4654; }
+.cor-p { margin: 8px 10px 0; border-radius: 16px; padding: 9px 14px; flex-shrink: 0; }
+.cor-p-lb { display: flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 800; margin-bottom: 5px; }
+.cor-p-n::before, .cor #cor-ver .cor-anc-top b::before { counter-increment: corsec; content: counter(corsec); display: inline-flex; align-items: center; justify-content: center; min-width: 19px; height: 19px; border-radius: 999px; font-size: 11.5px; font-weight: 800; color: #fff; background: var(--pn, #3b4654); }
+.cor #cor-ver .cor-anc-top b::before { margin-right: 6px; }
+.cor-p-hd, .cor #cor-ver > .wab-chat-head { background: #5c7445; color: #fff; }
+.cor #cor-ver > .wab-chat-head { margin: 8px 10px 0; border-radius: 16px; border: 0; }
+.cor-p-hd .wab-chat-head { background: none; border: 0; padding: 0; }
+.cor #cor-ver .wab-chat-head .wab-chat-tit b { color: #fff; font-size: 15px; }
+.cor #cor-ver .wab-chat-head .wab-chat-tit span { color: #e4f0d2; }
+.cor #cor-ver .wab-chat-head .act { color: #fff; }
+.cor #cor-ver .wab-chat-head .act:hover { background: #fff; color: #27500a; }
+.cor-p-hd .cor-meta { border: 0; padding: 5px 0 0; color: #e4f0d2; }
+.cor-p-hd .cor-meta b { color: #fff; }
+.cor #cor-ver .cor-anc { margin: 8px 10px 0; background: #b5d4f4; border: 0; color: #042c53; --pn: #0c447c; }
+.cor #cor-ver .cor-anc-top b { color: #0c447c; font-weight: 800; display: inline-flex; align-items: center; }
+.cor #cor-ver .cor-anc-sec { border-top-color: #378add; }
+.cor #cor-ver .cor-anc-nota { color: #0c447c; }
+.cor #cor-ver .cor-anc-btn { background: #0c447c; }
+.cor #cor-ver .cor-anc-btn.sec { background: #fff; color: #0c447c; border-color: #0c447c; }
+.cor-p-adj { background: #fac775; color: #412402; --pn: #633806; }
+.cor-p-adj .cor-p-lb { color: #633806; }
+.cor-p-adj .cor-adjs { padding: 0; border: 0; }
+.cor-p-adj .cor-adj { background: #fff; color: #412402; border-color: #ba7517; }
+.cor-p-adj .cor-adj small { color: #633806; }
+.cor-p-msg { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0; overflow: hidden; background: #fff; border: 1px solid #b7c2ad; margin-bottom: 10px; }
+.cor-p-msg .cor-p-lb { padding: 8px 14px 6px; margin: 0; color: #3b4654; border-bottom: 1px solid #dfe6d8; }
+.cor .cor-form { background: var(--card); margin: 8px 10px 0; border-radius: 16px 16px 0 0; }
+.cor .cor-form-pie { margin: 0 10px 10px; border-radius: 0 0 16px 16px; }
+html.dark .cor.wab, html.dark .cor #cor-ver { background: #1b2217; }
+html.dark .cor .wab-lista-top { background: #26331f; }
+html.dark .cor .wab-it-prev, html.dark .cor .cor-an-txt, html.dark .cor .wab-it-hora, html.dark .cor #cor-ver .wab-vacio { color: #c5cfbd; }
+html.dark .cor .wab-item:nth-child(even) { background: #232d1d; }
+html.dark .cor .wab-item:hover { background: #2f3d26; }
+html.dark .cor .wab-item.marc { background: #1e3a8a; }
+html.dark .cor .wab-item.cor-fallo { background: #450a0a; }
+html.dark .cor .wab-item.sel, html.dark .cor .wab-item.sel:hover { background: #854f0b; }
+html.dark .cor .wab-item.sel .wab-it-nom, html.dark .cor .wab-item.sel .wab-it-prev, html.dark .cor .wab-item.sel .cor-an-txt, html.dark .cor .wab-item.sel .wab-it-hora { color: #fff; }
+html.dark .cor-p-hd, html.dark .cor #cor-ver > .wab-chat-head { background: #3f5a2a; }
+html.dark .cor #cor-ver .cor-anc { background: #0c447c; color: #e6f1fb; --pn: #042c53; }
+html.dark .cor #cor-ver .cor-anc-top b, html.dark .cor #cor-ver .cor-anc-nota { color: #e6f1fb; }
+html.dark .cor-p-adj { background: #633806; color: #faeeda; }
+html.dark .cor-p-adj .cor-p-lb { color: #faeeda; }
 .cor-bloq small { display: block; color: var(--muted); font-size: 11.5px; }
 .cor-adj-bj { font-weight: 800; color: #2563eb; padding: 0 2px; }
 /* (v202, JP: «agenda de contactos») sugerencias mientras se escribe la dirección */
@@ -8342,12 +8403,14 @@ function corPintarVer() {
     + (puede && corCarpeta !== 'papelera' ? _act('', 'corBorrar()', 'Mandar a la Papelera', COR_ICO.borrar) : '');
   // (v202, JP: «un preview de los documentos adjuntos») fotos, PDF y textos se ven acá; el resto se baja. La flecha baja siempre.
   const adjs = (a.adjuntos || []).map(x => { const v = _corPrevTipo(x.tipo, x.nombre); return `<button class="cor-adj" onclick="corAdjunto(${Number(x.i)})" title="${v ? 'Ver' : 'Bajar'} ${escHtml(x.nombre)}">${v ? '👁' : '📎'} ${escHtml(x.nombre)} <small>${_corTam(x.tam)}</small>${v ? `<span class="cor-adj-bj" onclick="event.stopPropagation(); corAdjBajar(${Number(x.i)})" title="Bajar ${escHtml(x.nombre)}">⬇</span>` : ''}</button>`; }).join('');
-  el.innerHTML = `<div class="wab-chat-head">${volver}<div class="wab-chat-tit"><b>${escHtml(a.asunto || '(sin asunto)')}</b><span>${escHtml(a.de || '')}</span></div><div class="cor-hd-acts">${acts}</div></div>
-    <div class="cor-meta"><b>Fecha:</b> ${escHtml(_corFechaLarga(a.fecha))}<br><b>Para:</b> ${escHtml(a.para || '')}${a.cc ? `<br><b>CC:</b> ${escHtml(a.cc)}` : ''}</div>
+  // (v207) opción B de JP: cada parte del mail es un panel de color numerado (el número lo pone el CSS, según cuáles haya)
+  el.innerHTML = `<div class="cor-p cor-p-hd"><div class="wab-chat-head">${volver}<div class="wab-chat-tit"><b>${escHtml(a.asunto || '(sin asunto)')}</b><span>${escHtml(a.de || '')}</span></div><div class="cor-hd-acts">${acts}</div></div>
+    <div class="cor-meta"><b>Fecha:</b> ${escHtml(_corFechaLarga(a.fecha))}<br><b>Para:</b> ${escHtml(a.para || '')}${a.cc ? `<br><b>CC:</b> ${escHtml(a.cc)}` : ''}</div></div>
     ${_corAnCard(a)}
-    ${adjs ? `<div class="cor-adjs">${adjs}</div>` : ''}
+    ${adjs ? `<div class="cor-p cor-p-adj"><div class="cor-p-lb"><span class="cor-p-n"></span>Adjuntos</div><div class="cor-adjs">${adjs}</div></div>` : ''}
+    <div class="cor-p cor-p-msg"><div class="cor-p-lb"><span class="cor-p-n"></span>Mensaje</div>
     ${!a.verImg && _corTieneAfuera(a) ? '<div class="cor-img-aviso" id="cor-img-aviso">🖼 Las imágenes de este mail no se cargaron, para que el que lo mandó no sepa que lo abriste. <button class="cor-chip" onclick="corVerImg()">Mostrar imágenes</button></div>' : ''}
-    <iframe class="cor-cuerpo" id="cor-cuerpo" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" title="Contenido del mail"></iframe>`;
+    <iframe class="cor-cuerpo" id="cor-cuerpo" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" title="Contenido del mail"></iframe></div>`;
   document.getElementById('cor-cuerpo').srcdoc = _corDoc(a);
 }
 // (25-nov-2026) La tarjeta «🤖 Análisis» arriba del mail abierto
@@ -12496,7 +12559,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v206-correo-escaner';
+const CRM_VERSION = 'crm-adorno-v207-correo-color';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12644,7 +12707,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=134"></script>
+<script src="manual.js?v=135"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
