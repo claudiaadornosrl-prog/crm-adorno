@@ -11481,6 +11481,7 @@ function ptsSigno(n) { n = Number(n || 0); return `<span class="${n >= 0 ? 'pts-
 function ptsDetalle(m) {
   const partes = [];
   if (m.tipo === 'compra' && Number(m.multiplicador) > 1) partes.push('puntos ×' + Number(m.multiplicador));
+  if (m.espera_encuesta) partes.push('esperan la encuesta');
   if (m.motivo) partes.push(m.motivo);
   if (m.comprobante_id && m.comprobante_id > 0) partes.push('comprobante ' + m.comprobante_id);
   return partes.map(escHtml).join(' · ');
@@ -11505,7 +11506,7 @@ async function loadPuntosAdmin() {
     const [cfg, promos, movs] = await Promise.all([
       supaGet('crm_puntos_config', { select: '*', id: 'eq.1' }),
       supaGet('crm_puntos_promos', { select: '*,clientes(nombre_completo)', order: 'desde.desc', limit: '200' }),
-      supaGet('crm_puntos_mov', { select: 'id,creado_at,tipo,puntos,local,motivo,multiplicador,comprobante_id,disponible_desde,vence,creado_por,clientes(nombre_completo)', es_prueba: 'eq.false', order: 'id.desc', limit: '200' }),
+      supaGet('crm_puntos_mov', { select: 'id,creado_at,tipo,puntos,local,motivo,multiplicador,comprobante_id,disponible_desde,vence,creado_por,espera_encuesta,clientes(nombre_completo)', es_prueba: 'eq.false', order: 'id.desc', limit: '200' }),
     ]);
     ptsAdmin = { cfg: cfg[0] || {}, promos, movs };
     renderPuntosAdmin();
@@ -11644,7 +11645,7 @@ async function ptsPromoActivo(id, activo) {
 async function ptsCargarFicha(globalid) {
   const [s, movs] = await Promise.all([
     _rpcBot('crm_puntos_saldo', { p_globalid: globalid }),
-    supaGet('crm_puntos_mov', { select: 'id,creado_at,tipo,puntos,local,motivo,multiplicador,comprobante_id,disponible_desde,vence,creado_por', cliente_globalid: 'eq.' + globalid, es_prueba: 'eq.false', order: 'id.desc', limit: '200' }),
+    supaGet('crm_puntos_mov', { select: 'id,creado_at,tipo,puntos,local,motivo,multiplicador,comprobante_id,disponible_desde,vence,creado_por,espera_encuesta', cliente_globalid: 'eq.' + globalid, es_prueba: 'eq.false', order: 'id.desc', limit: '200' }),
   ]);
   return { s: (Array.isArray(s) ? s[0] : s) || {}, movs: movs || [] };
 }
@@ -11664,7 +11665,8 @@ function ptsFichaSeccion() {
         ${session && session.isAdmin ? `<button class="pts-btn sec" style="padding:4px 13px;font-size:12px" onclick="const a=document.getElementById('pts-ajuste');a.style.display=a.style.display==='none'?'block':'none'">Ajustar</button>` : ''}</div>
       <div class="pts-cajas">
         <div class="pts-caja"><b>${ptsNum(s.disponible)}</b><span>Para usar hoy${Number(s.disponible) ? ' · ' + fmtCurrency(Number(s.disponible) * Number(s.valor_punto || 1)) : ''}</span></div>
-        <div class="pts-caja"><b>${ptsNum(s.por_liberar)}</b><span>Todavía en espera</span></div>
+        <div class="pts-caja"><b>${ptsNum(s.por_liberar)}</b><span>En espera por la fecha</span></div>
+        <div class="pts-caja"><b>${ptsNum(s.por_encuesta)}</b><span>Esperan la encuesta</span></div>
         <div class="pts-caja"><b>${s.proximo_vence ? ptsFecha(s.proximo_vence) : '—'}</b><span>${s.proximo_vence ? 'Vencen ' + ptsNum(s.proximo_vence_puntos) + ' puntos' : 'Próximo vencimiento'}</span></div>
       </div>${ajuste}
       ${p.movs.length ? `<div style="overflow-x:auto;margin-bottom:10px"><table class="pts-tabla"><thead><tr><th>Fecha</th><th>Qué</th><th class="num">Puntos</th><th>Local</th><th>Se usan desde</th><th>Vencen</th><th>Detalle</th></tr></thead><tbody>${p.movs.map(m => `<tr>
@@ -12656,7 +12658,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v214-alertas-solo-pedidos';
+const CRM_VERSION = 'crm-adorno-v215-puntos-esperan-encuesta';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12804,7 +12806,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=142"></script>
+<script src="manual.js?v=143"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
