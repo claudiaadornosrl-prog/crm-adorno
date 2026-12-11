@@ -6621,7 +6621,7 @@ function pedidosVencidos60() {
 function updateAlertBadge() {
   const listos = pedidosCache.filter(p => p.estado === 'Listo para avisar').length;
   const vencidos = pedidosVencidos60().length;
-  const mensajes = pedidosConMensajeSinResponder().length;   // (27-oct) WhatsApp sin responder / sugerencias del bot
+  const mensajes = 0;   // (v211, 11-dic-2026, JP: «lo de whap eliminalo de este apartado, eso va en el apartado de whatapp») ya no cuenta acá
   const datosCli = sugerenciasCache.length;                   // (27-oct) datos de clientes sacados de los chats
   const mailsAt = (correoAlertasCache || []).length;          // (25-nov) mails para atender
   const total = listos + vencidos + mensajes + datosCli + mailsAt;
@@ -6634,7 +6634,7 @@ function updateAlertBadge() {
     if (listos > 0) partes.push(listos === 1 ? '1 listo para avisar' : `${listos} listos para avisar`);
     if (vencidos > 0) partes.push(vencidos === 1 ? '1 esperando confirmar respuesta' : `${vencidos} esperando confirmar respuesta`);
     if (mensajes > 0) partes.push(mensajes === 1 ? '1 WhatsApp para responder' : `${mensajes} WhatsApp para responder`);
-    if (datosCli > 0) partes.push(datosCli === 1 ? '1 cliente para confirmar datos' : `${datosCli} clientes para confirmar datos`);
+    if (datosCli > 0) partes.push(datosCli === 1 ? '1 cliente con datos para revisar' : `${datosCli} clientes con datos para revisar`);
     if (mailsAt > 0) partes.push(mailsAt === 1 ? '1 mail para atender' : `${mailsAt} mails para atender`);
     if (tabAl) { tabAl.classList.add('has-alert'); tabAl.title = partes.join(' · '); }
   } else {
@@ -9274,7 +9274,7 @@ function renderAlertas() {
   if (mirandoOtroLocal()) { if (caja) caja.style.display = 'none'; if (resto) resto.style.display = 'none'; if (tit) tit.style.display = 'none'; _pedTopPintar(); return; }
   const listos = pedidosCache.filter(p => p.estado === 'Listo para avisar');
   const vencidos = pedidosVencidos60();
-  const mensajes = permVe('crm.wa_ver') ? pedidosConMensajeSinResponder() : [];   // (14-nov) Hub: sin «Ver las charlas», sin esta sección
+  const mensajes = [];   // (v211, 11-dic-2026, JP) los WhatsApp para responder se ven en la pestaña WhatsApp, no en Alertas
   const mails = correoAlertasCache || [];   // (25-nov) mails urgentes, para contestar o pedidos de clientas por mail
   const total = listos.length + vencidos.length + mensajes.length + sugerenciasCache.length + mails.length;
   if (caja) caja.style.display = total ? '' : 'none';
@@ -9373,7 +9373,7 @@ function renderAlertas() {
 
   // (27-oct-2026) Sección 4: datos que el cliente dio por WhatsApp (DNI, mail, cumpleaños) para confirmar y cargar
   if (sugerenciasCache.length) {
-    html += `<div class="alert-sec-title" style="color:#5b21b6;${html ? 'margin-top:18px;' : ''}">🪪 ${sugerenciasCache.length} ${sugerenciasCache.length === 1 ? 'cliente con datos para confirmar' : 'clientes con datos para confirmar'}</div>`;
+    html += `<div class="alert-sec-title" style="color:#5b21b6;${html ? 'margin-top:18px;' : ''}">🪪 ${sugerenciasCache.length} ${sugerenciasCache.length === 1 ? 'cliente con datos que no se cargaron solos' : 'clientes con datos que no se cargaron solos'}</div>`;
     html += sugerenciasCache.map(renderSugerenciaCard).join('');
   }
 
@@ -9419,6 +9419,7 @@ function renderSugerenciaCard(s) {
           DNI ${_sugCampo(d.dni, 'DNI')} · ${d.email ? '✉ ' + escHtml(d.email) : '<span style="opacity:.6">sin mail</span>'}${fnac ? ' · 🎂 ' + fnac : ''}${cel ? ' · 📱 ' + escHtml(cel) : ''}
         </div>
         ${s.evidencia ? `<div class="sug-evidencia">“${escHtml(s.evidencia)}”</div>` : ''}
+        ${s.nota ? `<div style="font-size:12px;font-weight:700;color:#b91c1c;margin-top:4px">No se cargó solo: ${escHtml(s.nota)}</div>` : ''}
       </div>
       ${permVe('crm.datos_sugeridos', s.local_id) ? `<div class="alert-actions">
         ${_act('primary ok', `abrirSugerencia(${s.id})`, alta ? 'Revisar y dar de alta en Clientes y Dragonfish' : 'Revisar y completar la ficha del cliente', ICO.check)}
@@ -12628,7 +12629,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v210-puntos-menos-con-descuento';
+const CRM_VERSION = 'crm-adorno-v211-alertas-sin-whatsapp';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12776,7 +12777,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=138"></script>
+<script src="manual.js?v=139"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
