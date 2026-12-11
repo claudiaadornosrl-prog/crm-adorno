@@ -254,12 +254,12 @@ function _manualSecciones() {
       desc: 'Todos los pedidos que están esperando una acción tuya. Están arriba de todo en la pestaña Pedidos.',
       pasos: [
         'Cómo se ven los pedidos (desde el 11-dic-2026): tanto en Alertas como en «Los demás pedidos» cada pedido va en una ficha rectangular, tres por fila (dos si la ventana es angosta, una en el celular). En las fichas de Alertas: arriba, sobre verde, el código y el artículo (si el nombre es largo se corta; pasando el mouse se lee entero); al medio la clienta, el celular y la vendedora, y la nota del pedido resaltada en naranja; abajo, hace cuánto se cargó el pedido y los botones.',
-        'Primero aparecen siempre los artículos que ya llegaron y hay que avisar; abajo, los pedidos avisados hace más de una hora que esperan que cargues si el cliente respondió. Cuando los avisos salgan por la API, esa segunda parte se completa sola.',
+        'En Alertas aparecen los artículos que ya llegaron y hay que avisar. Desde el 11-dic-2026 ya no se muestran ahí los pedidos avisados que esperan respuesta (la respuesta de la clienta se carga sola), ni los WhatsApp para responder (están en la pestaña WhatsApp), ni los mails para atender (están en la pestaña Correo).',
         'Concentra los avisados sin respuesta (+60 min) y otros vencimientos.',
         'El numerito rojo del encabezado te dice cuántas alertas hay sin resolver.',
         'Abajo de todo, "🪪 Clientes con datos que no se cargaron solos" (desde el 11-dic-2026): los datos que una clienta pasa por WhatsApp (DNI, mail, cumpleaños) se cargan solos; si es nueva se da de alta en Dragonfish (lo sube la PC de Oficina cada 15 min) y si ya era clienta se completa lo que le faltaba, sin pisar nada. Acá quedan solo los que el sistema no pudo cargar, con el motivo en rojo: con ✓ los corregís y los cargás, con ✗ los descartás.',
         'Los WhatsApp para responder ya no aparecen acá (desde el 11-dic-2026): se ven en la pestaña WhatsApp, que se pone verde cuando hay una charla para atender.',
-        'Desde el 25-nov-2026, al final, "✉️ Mails para atender": los mails urgentes, los que esperan respuesta hace más de 3 horas y los pedidos de clientas que llegaron por mail y todavía no se cargaron (de los últimos 14 días y de las casillas que ve tu cuenta). Con el sobre abrís el mail, con la bolsita cargás el pedido y con ✓ («Listo, ya lo vi») lo sacás de la lista. Cuando se contesta el mail, por acá o por el Outlook, sale solo.',
+        'Los mails urgentes, los que esperan respuesta y los pedidos de clientas que llegan por mail se atienden desde la pestaña Correo (hasta el 11-dic-2026 también aparecían en Alertas como «Mails para atender»).',
       ],
     },
     {

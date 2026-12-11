@@ -6639,10 +6639,10 @@ function pedidosVencidos60() {
 
 function updateAlertBadge() {
   const listos = pedidosCache.filter(p => p.estado === 'Listo para avisar').length;
-  const vencidos = pedidosVencidos60().length;
+  const vencidos = 0;   // (v214, 11-dic-2026, JP: «eso ya sacalo… no hace falta que se muestre, tampoco me interesa que las chicas lo completen a mano»)
   const mensajes = 0;   // (v211, 11-dic-2026, JP: «lo de whap eliminalo de este apartado, eso va en el apartado de whatapp») ya no cuenta acá
   const datosCli = sugerenciasCache.length;                   // (27-oct) datos de clientes sacados de los chats
-  const mailsAt = (correoAlertasCache || []).length;          // (25-nov) mails para atender
+  const mailsAt = 0;   // (v214, 11-dic-2026, JP: «este aviso tampoco lo quiero en pedidos, es de correo»)
   const total = listos + vencidos + mensajes + datosCli + mailsAt;
   const badge = document.getElementById('alertas-badge');
   const tabAl = document.querySelector('.tab-btn[data-tab="pedidos"]');  // (26-oct) la pestaña entera se pone verde · (4-nov) ahora Pedidos, que tiene las alertas arriba
@@ -9281,7 +9281,7 @@ async function renderSatisfaccionForm() {
 // (4-nov-2026, JP) Las alertas ya no tienen pestaña propia: van arriba de todo en Pedidos (#ped-alertas), en verde,
 // y abajo quedan los demás pedidos. Sin alertas, el bloque no se muestra.
 function _pedidosEnAlertas() {
-  return new Set([...pedidosCache.filter(p => p.estado === 'Listo para avisar'), ...pedidosVencidos60(), ...pedidosConMensajeSinResponder()].map(p => p.id));
+  return new Set([...pedidosCache.filter(p => p.estado === 'Listo para avisar')].map(p => p.id));   // (v211/v214) en Alertas quedan solo los listos para avisar
 }
 // (v212) hace cuánto se cargó el pedido, para el pie de la ficha
 function _pedHace(f) {
@@ -9298,9 +9298,9 @@ function renderAlertas() {
   const tit = document.getElementById('ped-alertas-tit');
   if (mirandoOtroLocal()) { if (caja) caja.style.display = 'none'; if (resto) resto.style.display = 'none'; if (tit) tit.style.display = 'none'; _pedTopPintar(); return; }
   const listos = pedidosCache.filter(p => p.estado === 'Listo para avisar');
-  const vencidos = pedidosVencidos60();
+  const vencidos = [];   // (v214, 11-dic-2026, JP) los avisados sin respuesta ya no se muestran en Alertas
   const mensajes = [];   // (v211, 11-dic-2026, JP) los WhatsApp para responder se ven en la pestaña WhatsApp, no en Alertas
-  const mails = correoAlertasCache || [];   // (25-nov) mails urgentes, para contestar o pedidos de clientas por mail
+  const mails = [];   // (v214, 11-dic-2026, JP) los mails para atender se ven en Correo, no en Pedidos
   const total = listos.length + vencidos.length + mensajes.length + sugerenciasCache.length + mails.length;
   if (caja) caja.style.display = total ? '' : 'none';
   if (resto) resto.style.display = total ? '' : 'none';
@@ -12656,7 +12656,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v213-whatsapp-ancho-completo';
+const CRM_VERSION = 'crm-adorno-v214-alertas-solo-pedidos';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12804,7 +12804,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=141"></script>
+<script src="manual.js?v=142"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
