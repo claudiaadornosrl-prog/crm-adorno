@@ -1800,7 +1800,8 @@ html.dark .wab-sug-btn { background: transparent; color: #c4b5fd; border-color: 
 
 /* ── (4-nov-2026) Bandeja de WhatsApp: todas las charlas del número del local, como el WhatsApp Web ── */
 #panel-whatsapp.active { display: block; overflow: hidden; padding: 12px; }
-.wab { display: flex; height: 100%; max-width: 1180px; margin: 0 auto; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+/* (v213, 11-dic-2026, JP: «el apartado de whatsapp… que ocupe toda la ventana que no tenga espacios libres a los costados») antes max-width: 1180px */
+.wab { display: flex; height: 100%; max-width: none; margin: 0 auto; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
 .wab-lista { width: 340px; flex-shrink: 0; display: flex; flex-direction: column; border-right: 1px solid var(--border); min-height: 0; }
 .wab-lista-top { padding: 10px 12px 8px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
 .wab-num { font-size: 11px; color: var(--muted); }
@@ -12655,7 +12656,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v212-pedidos-fichas-en-filas';
+const CRM_VERSION = 'crm-adorno-v213-whatsapp-ancho-completo';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12803,7 +12804,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=140"></script>
+<script src="manual.js?v=141"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>

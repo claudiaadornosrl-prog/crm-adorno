@@ -140,6 +140,7 @@ function _manualSecciones() {
       icon: '💬', titulo: 'WhatsApp',
       desc: 'Todas las charlas del número del local en el sistema (el del bot), tengan o no un pedido. Funciona como el WhatsApp Web.',
       pasos: [
+        'La pestaña WhatsApp ocupa todo el ancho de la ventana (desde el 11-dic-2026), igual que Correo.',
         'A la izquierda está la lista de charlas, la más nueva arriba. El número verde son los mensajes que nadie del local leyó todavía. Las que necesitan a una persona aparecen primero y con la cara en amarillo: "para atender", "sugerencia" (el bot dejó una respuesta para aprobar) o "pasada al local" (el bot la derivó).',
         'Cuando hay una charla para atender, la pestaña WhatsApp se pone verde con el número (cuenta las de las últimas 24 horas) y suma en el número rojo del ícono de la ventana. Arriba de la lista podés filtrar Todas, Para atender o Sin leer, y buscar por nombre o celular.',
         'Aviso cuando entra una charla para atender: en la PC del local suena un aviso y sale un cartel abajo, aunque estés en otra pestaña del CRM. Si tocás "🔔 Activar avisos en esta PC" (arriba de la lista, una sola vez por PC) y le das Permitir, también aparece la notificación de Windows aunque el CRM esté minimizado; tocándola se abre la charla.',
