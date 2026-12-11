@@ -217,7 +217,8 @@ function _manualSecciones() {
       icon: '⭐', titulo: 'Puntos',
       desc: 'Las clientas juntan puntos con cada compra en los locales y después los usan como descuento.',
       pasos: [
-        'Cómo funciona: cada compra en un local suma en puntos el 5 % de lo que pagó la clienta (una compra de $ 100.000 suma 5.000 puntos). Cada punto vale $ 1 de descuento en una compra siguiente.',
+        'Cómo funciona: cada compra en un local suma en puntos hasta el 5 % de lo que pagó la clienta (una compra de $ 100.000 sin descuento suma 5.000 puntos). Cada punto vale $ 1 de descuento en una compra siguiente.',
+        'Cuanto más descuento tiene la factura, menos puntos suma: por cada 5 % de descuento, el porcentaje que se devuelve en puntos baja 1 punto. Sin descuento devuelve 5 %; con 5 % de descuento, 4 %; con 10 %, 3 %; con 15 %, 2 %; con 20 %, 1 %; con 25 % o más no suma puntos. La seña, la gift card usada y los puntos canjeados no cuentan como descuento. Vale para las compras desde el 10 de diciembre de 2026; lo ya sumado no cambia.',
         'Los puntos se pueden usar recién a los 7 días de la compra y vencen al año. Al canjear se gastan primero los más viejos.',
         'Suman las facturas y también las ventas sin factura, siempre que la venta tenga la clienta cargada. No suma lo que se paga con vale o gift card, ni la compra de una gift card, ni una seña (suma cuando se factura).',
         'Participan Alcorta, Unicenter y el Atelier Libertador. La Oficina y la tienda web no suman puntos. Cuentan las compras desde el 1 de enero de 2027: las anteriores no dan puntos.',
@@ -228,7 +229,7 @@ function _manualSecciones() {
         'Si una compra se anula o se devuelve con nota de crédito, se quitan los puntos que había sumado y se devuelven los que se habían canjeado en ella.',
         'En la ficha de cada clienta (pestaña Clientes) está el apartado «⭐ Puntos»: cuántos tiene para usar hoy, cuántos están todavía en espera, cuándo es el próximo vencimiento y la lista de movimientos (compras, canjes, ajustes, vencimientos).',
         'Ajustar puntos a mano: solo un administrador, con el botón «Ajustar» de la ficha. Se escribe la cantidad (con un menos adelante para quitar) y el motivo, que es obligatorio y queda guardado con quién lo hizo.',
-        'Admin › «⭐ Puntos» (solo administradores) tiene tres partes. Reglas: la llave general para prender o apagar todo, el porcentaje, los días de espera, a los cuántos días vencen, desde qué fecha cuentan las compras, los locales que participan y el regalo de cumpleaños.',
+        'Admin › «⭐ Puntos» (solo administradores) tiene tres partes. Reglas: la llave general para prender o apagar todo, el porcentaje máximo (el que suma una compra sin descuento), los días de espera, a los cuántos días vencen, desde qué fecha cuentan las compras, los locales que participan y el regalo de cumpleaños.',
         'Puntos dobles o triples: en Admin › «⭐ Puntos» se carga un «momento» con nombre, por cuánto se multiplican los puntos y desde y hasta qué día (por ejemplo el cumpleaños de la empresa). Puede valer en todos los locales o en algunos, y también para una sola clienta poniendo su DNI o CUIT (una clienta habitual con puntos dobles todo el año). Si dos momentos coinciden, vale el que más multiplica. Se apagan con el botón «Apagar».',
         'Regalo de cumpleaños: en las reglas se pone cuántos puntos se regalan y cuántos días duran. Con 0 no se regala nada (así está hoy, hasta que se defina la cantidad). El regalo se acredita solo el día del cumpleaños a las clientas que tienen la fecha cargada.',
         'Últimos movimientos: en Admin › «⭐ Puntos», abajo, la lista de los 200 movimientos más nuevos de todas las clientas.',

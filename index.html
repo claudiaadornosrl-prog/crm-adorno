@@ -11499,8 +11499,8 @@ function renderPuntosAdmin() {
         <label class="pts-llave"><input type="checkbox" id="pts-activo"${c.activo ? ' checked' : ''}> ${c.activo ? 'Prendido' : 'Apagado: no suma ni canjea'}</label></div>
       <div class="pts-parte"><div class="pts-parte-t"><span class="pts-n">1</span> Cuánto se gana</div>
         <div class="pts-fila">
-          <label class="pts-campo">Porcentaje de la compra<input class="pts-in corto" id="pts-pct" type="number" min="0" max="100" step="0.5" value="${Number(c.pct_base || 0)}"></label>
-          <span class="pts-nota">Cada punto vale $ 1. Hoy una compra de $ 100.000 suma <b>${ptsNum(ejemplo)} puntos</b>. No suma lo que se paga con vale o gift card.</span>
+          <label class="pts-campo">Porcentaje máximo de la compra<input class="pts-in corto" id="pts-pct" type="number" min="0" max="100" step="0.5" value="${Number(c.pct_base || 0)}"></label>
+          <span class="pts-nota">Cada punto vale $ 1. Hoy una compra de $ 100.000 sin descuento suma <b>${ptsNum(ejemplo)} puntos</b>. Por cada 5 % de descuento de la factura el porcentaje baja 1 punto; con 25 % o más no suma. No suma lo que se paga con vale o gift card.</span>
         </div></div>
       <div class="pts-parte"><div class="pts-parte-t"><span class="pts-n">2</span> Cuándo se pueden usar y cuándo vencen</div>
         <div class="pts-fila">
@@ -12628,7 +12628,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v209-correo-escaner-multiple';
+const CRM_VERSION = 'crm-adorno-v210-puntos-menos-con-descuento';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12776,7 +12776,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=137"></script>
+<script src="manual.js?v=138"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
