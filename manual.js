@@ -252,6 +252,7 @@ function _manualSecciones() {
       icon: '⏰', titulo: 'Alertas',
       desc: 'Todos los pedidos que están esperando una acción tuya. Están arriba de todo en la pestaña Pedidos.',
       pasos: [
+        'Cómo se ven los pedidos (desde el 11-dic-2026): tanto en Alertas como en «Los demás pedidos» cada pedido va en una ficha rectangular, tres por fila (dos si la ventana es angosta, una en el celular). En las fichas de Alertas: arriba, sobre verde, el código y el artículo (si el nombre es largo se corta; pasando el mouse se lee entero); al medio la clienta, el celular y la vendedora, y la nota del pedido resaltada en naranja; abajo, hace cuánto se cargó el pedido y los botones.',
         'Primero aparecen siempre los artículos que ya llegaron y hay que avisar; abajo, los pedidos avisados hace más de una hora que esperan que cargues si el cliente respondió. Cuando los avisos salgan por la API, esa segunda parte se completa sola.',
         'Concentra los avisados sin respuesta (+60 min) y otros vencimientos.',
         'El numerito rojo del encabezado te dice cuántas alertas hay sin resolver.',

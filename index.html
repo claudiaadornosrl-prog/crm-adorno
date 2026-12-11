@@ -881,6 +881,24 @@ html.dark .ofi-chip { background: #1e2434; }
 /* (27-oct-2026, JP) Tarjetas con colores alternos para leer más fácil */
 #pedidos-list > .pedido-card:nth-child(even of .pedido-card) { background: #e6ecfa; box-shadow: 0 1px 3px rgba(30,41,90,.12), inset 0 0 0 1px #d5def5; }
 #alertas-list > .alert-card:nth-child(even of .alert-card) { background: #eef2fc; }
+/* (v212, 11-dic-2026, JP: «cambiar la ficha de los pedidos, por fichas rectangulares, dos o tres por filas»; eligió la opción A: tres por fila) */
+body #panel-pedidos > * { max-width: 1180px; }
+#alertas-list, #pedidos-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+#alertas-list > :not(.alert-card), #pedidos-list > :not(.pedido-card) { grid-column: 1 / -1; margin-bottom: 0; }
+#alertas-list > .alert-card, #pedidos-list > .pedido-card { margin-bottom: 0; display: flex; flex-direction: column; min-width: 0; border-radius: 16px; }
+#alertas-list .alert-card-header { align-items: flex-start; gap: 8px; }
+#alertas-list .alert-card-header > div { min-width: 0; }
+#alertas-list .alert-card-header > span { flex-shrink: 0; white-space: nowrap; }
+#alertas-list .alert-desc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#alertas-list .alert-body { flex: 1; flex-direction: column; align-items: stretch; gap: 0; padding: 0; }
+#alertas-list .alert-client-info { padding: 10px 12px; flex: 1; }
+#alertas-list .alert-actions { padding: 6px 10px; background: #d1fae5; border-top: 1px solid #6ee7b7; justify-content: flex-end; align-items: center; }
+.alert-hace { margin-right: auto; font-size: 11px; font-weight: 700; color: #065f46; }
+.alert-nota { font-size: 12px; font-weight: 600; color: #7c2d12; background: #ffedd5; border-radius: 10px; padding: 4px 8px; margin-top: 6px; }
+#pedidos-list .pedido-header { flex-wrap: wrap; }
+#pedidos-list .pedido-footer { margin-top: auto; padding-top: 6px; }
+@media (max-width: 1000px) { #alertas-list, #pedidos-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { #alertas-list, #pedidos-list { grid-template-columns: 1fr; } }
 /* (4-nov-2026, JP) Alertas adentro de Pedidos: arriba de todo, en verde, con el número; abajo los demás pedidos */
 .ped-alertas { margin-bottom: 16px; }
 .ped-alertas-tit { display: flex; align-items: center; gap: 8px; background: linear-gradient(135deg, #15803d, #22c55e); color: #fff; font-weight: 700; font-size: 14px; padding: 10px 14px; border-radius: var(--radius); margin-bottom: 10px; box-shadow: 0 4px 14px rgba(22,163,74,.25); }
@@ -9264,6 +9282,12 @@ async function renderSatisfaccionForm() {
 function _pedidosEnAlertas() {
   return new Set([...pedidosCache.filter(p => p.estado === 'Listo para avisar'), ...pedidosVencidos60(), ...pedidosConMensajeSinResponder()].map(p => p.id));
 }
+// (v212) hace cuánto se cargó el pedido, para el pie de la ficha
+function _pedHace(f) {
+  if (!f) return '';
+  const d = Math.floor((Date.now() - new Date(f).getTime()) / 86400000);
+  return d <= 0 ? 'Pedido de hoy' : d === 1 ? 'Pedido de ayer' : `Pedido hace ${d} días`;
+}
 function renderAlertas() {
   const el = document.getElementById('alertas-list');
   const caja = document.getElementById('ped-alertas'), resto = document.getElementById('ped-resto-tit');
@@ -9296,16 +9320,18 @@ function renderAlertas() {
         <div class="alert-card-header">
           <div>
             <div class="alert-sku-tag">${escHtml(p.sku_resuelto||p.sku||'')}</div>
-            <div class="alert-desc">${escHtml(p.descripcion_sku||'')}${(p.sku_resuelto && p.sku && p.sku_resuelto !== p.sku) ? ' <small style="opacity:0.6">('+escHtml(p.sku)+')</small>' : ''}</div>
+            <div class="alert-desc" title="${escHtml(p.descripcion_sku||'')}">${escHtml(p.descripcion_sku||'')}${(p.sku_resuelto && p.sku && p.sku_resuelto !== p.sku) ? ' <small style="opacity:0.6">('+escHtml(p.sku)+')</small>' : ''}</div>
           </div>
           <span style="font-size:11px;opacity:0.8">Stock ✓</span>
         </div>
         <div class="alert-body">
           <div class="alert-client-info">
             <div class="alert-client-name">${escHtml(p.nombre_cliente||'Sin nombre')}</div>
-            <div class="alert-client-cel">📱 ${escHtml(p.celular||'')} · ${escHtml(p.vendedora||'')}${p.notas ? ' · ' + escHtml(p.notas) : ''}</div>
+            <div class="alert-client-cel">📱 ${escHtml(p.celular||'')} · ${escHtml(p.vendedora||'')}</div>
+            ${p.notas ? `<div class="alert-nota">${escHtml(p.notas)}</div>` : ''}
           </div>
           ${permVe('crm.pedido_gestionar', p.local_id) ? `<div class="alert-actions">
+            <span class="alert-hace">${_pedHace(p.created_at)}</span>
             ${api ? _act('primary wa', `enviarAvisoApi(${p.id},'pedido_listo')`, 'Enviar el aviso por WhatsApp desde el número del local (marca Avisado)', ICO.enviar) : ''}
             ${waUrl ? _actLink(api ? 'wa' : 'primary wa', waUrl, api ? '' : `onWaClick(${p.id})`, api ? 'Abrir la charla en la pestaña WhatsApp' : 'Avisar por WhatsApp (marca Avisado)', waSvg()) : ''}
             ${_act('', `markEstado(${p.id},'Avisado')`, 'Ya le avisé por otro medio: marcar Avisado', ICO.campana)}
@@ -12629,7 +12655,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v211-alertas-sin-whatsapp';
+const CRM_VERSION = 'crm-adorno-v212-pedidos-fichas-en-filas';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12777,7 +12803,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=139"></script>
+<script src="manual.js?v=140"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
