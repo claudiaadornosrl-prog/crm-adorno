@@ -5946,6 +5946,7 @@ function _wabEscRepintar() {
   if (!p || !p.classList.contains('active') || !wabSel) return;
   const ta = _wabCuadro(), foco = !!ta && document.activeElement === ta;
   if (ta) wabBorr[_wabKey(wabSel.local_id, wabSel.celular)] = ta.value;
+  wabPieFirma = '';   // (v219) el pie solo se redibuja si cambia su firma, y el menú del escáner no está en ella
   waBandejaRenderPie();
   const t2 = _wabCuadro();
   if (foco && t2) { t2.focus(); t2.setSelectionRange(t2.value.length, t2.value.length); }
@@ -12734,7 +12735,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v218-whatsapp-escanear';
+const CRM_VERSION = 'crm-adorno-v219-whatsapp-escanear-menu';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
