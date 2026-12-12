@@ -8138,6 +8138,14 @@ async function _corEscGuardar(h) { const db = await _corEscDb(); await new Promi
 async function _corEscLeer() { const db = await _corEscDb(); const h = await new Promise(ok => { const q = db.transaction('kv').objectStore('kv').get('dir'); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); db.close(); return h; }
 function _corEscPrender(h) { corEscDir = h; corEscEspera = null; corEscVistos = null; corEscPend = {}; clearInterval(corEscTimer); corEscTimer = setInterval(_corEscMirar, 3000); _corEscMirar(); if (_corActiva()) corPintarLista(); }
 let corEscDestino = null;   // (v218) el escaneo se pidió desde una charla de WhatsApp: { k, hasta }
+// (v221, 12-dic-2026, JP: «¿podemos hacerlo para que el botón sirva para cualquier computadora?») Varias compus pueden
+// mirar la MISMA carpeta del escáner (compartida en la red del local). La que pide deja «escanear.quien» con su código;
+// las demás, mientras ese archivo sea de otra y tenga menos de 4 minutos, no tocan los escaneos que llegan (ni los
+// cuentan como «sin mandar») ni se comen el «escanear.error». Así el escaneo le llega solo a la compu que lo pidió.
+const COR_ESC_PC = (() => { try { let v = localStorage.getItem('crm_esc_pc'); if (!v) { v = Math.random().toString(36).slice(2, 10); localStorage.setItem('crm_esc_pc', v); } return v; } catch (_) { return Math.random().toString(36).slice(2, 10); } })();
+let corEscAjenos = (() => { try { return JSON.parse(localStorage.getItem('crm_esc_ajenos') || '{}') || {}; } catch (_) { return {}; } })();
+let corEscQuienHasta = 0;   // cuándo retirar mi «escanear.quien» (20 s después de que llegó lo pedido)
+function _corEscAjenosGuardar() { try { localStorage.setItem('crm_esc_ajenos', JSON.stringify(corEscAjenos)); } catch (_) {} }
 let corEscNoEsta = 0;   // (v217) pasadas seguidas en que un archivo desapareció mientras se miraba la carpeta
 function _corEscApagar() { corEscDir = null; corEscQuedan = []; corEscVivo = false; corEscMenu = false; corEscPidiendo = 0; clearInterval(corEscTimer); corEscTimer = null; if (_corActiva()) corPintarLista(); }
 // al entrar: si esta computadora ya tenía la carpeta conectada y el navegador conserva el permiso, sigue vigilando sola
@@ -8199,6 +8207,8 @@ async function corEscPedir(caras, multi) {
   // vacío: el programita igual escaneaba (1 cara) y acá salía un aviso de error. Ahora se reintenta hasta 3 veces en
   // menos de 2 segundos sobre el mismo archivo; si el programita ya se lo llevó, vale; si no se pudo, se borra el vacío.
   const txt = (caras === 2 ? '2' : '1') + (multi ? 'm' : '');
+  try { const q = await corEscDir.getFileHandle('escanear.quien', { create: true }); const wq = await q.createWritable(); await wq.write(COR_ESC_PC); await wq.close(); } catch (_) {}   // (v221) este escaneo es de esta compu
+  corEscQuienHasta = 0;
   let ok = false, creado = false, err = null;
   for (let i = 0; i < 3 && !ok; i++) {
     try {
@@ -8231,19 +8241,36 @@ async function _corEscMirar() {
   corEscOcupado = true;
   try {
     const ahora = {}, nuevos = [], todos = [], primera = corEscVistos === null;
-    let vivo = false, errTxt = null, hayPedido = false;
+    let vivo = false, errTxt = null, hayPedido = false, quien = null, cambioAj = false;
+    const lista = [];
     for await (const [n, h] of corEscDir.entries()) {
       if (h.kind === 'file' && n === 'escanear.vivo') { vivo = Date.now() - (await h.getFile()).lastModified < 90000; continue; }
       if (h.kind === 'file' && n === 'escanear.error') { errTxt = await (await h.getFile()).text(); continue; }
       if (h.kind === 'file' && n === 'escanear.pedido') { hayPedido = true; continue; }
+      if (h.kind === 'file' && n === 'escanear.quien') { const fq = await h.getFile(); quien = { id: (await fq.text()).trim(), t: fq.lastModified }; continue; }
       if (h.kind !== 'file' || !/\.(pdf|jpe?g|png|tiff?)$/i.test(n)) continue;
-      const f = await h.getFile(), k = n + '|' + f.lastModified;
+      lista.push([n, await h.getFile()]);
+    }
+    const ajeno = !!(quien && quien.id && quien.id !== COR_ESC_PC && Date.now() - quien.t < 240000);   // (v221) lo pidió otra compu
+    if (ajeno && errTxt !== null) errTxt = null;   // el aviso de error es para la que pidió
+    for (const [n, f] of lista) {
+      const k = n + '|' + f.lastModified;
       ahora[k] = 1;
+      if (corEscAjenos[n]) continue;
       if (f.size > 0) todos.push(n);
       if (primera || corEscVistos[k]) continue;
       const firma = f.size + '|' + f.lastModified;
-      if (f.size > 0 && corEscPend[n] === firma) { nuevos.push(f); corEscVistos[k] = 1; delete corEscPend[n]; }
-      else corEscPend[n] = firma;
+      if (f.size > 0 && corEscPend[n] === firma) {
+        corEscVistos[k] = 1; delete corEscPend[n];
+        if (ajeno) { corEscAjenos[n] = 1; cambioAj = true; todos.pop(); } else nuevos.push(f);
+      } else corEscPend[n] = firma;
+    }
+    const estan = new Set(lista.map(x => x[0]));
+    for (const n of Object.keys(corEscAjenos)) if (!estan.has(n)) { delete corEscAjenos[n]; cambioAj = true; }
+    if (cambioAj) _corEscAjenosGuardar();
+    if (quien && quien.id === COR_ESC_PC) {   // mi marca: se retira 20 s después de terminar (o si quedó vieja)
+      if (!corEscPidiendo && !corEscQuienHasta) corEscQuienHasta = Date.now() + 20000;
+      if (!corEscPidiendo && Date.now() > corEscQuienHasta) { corEscQuienHasta = 0; try { await corEscDir.removeEntry('escanear.quien'); } catch (_) {} }
     }
     corEscNoEsta = 0;
     if (primera) corEscVistos = ahora;
@@ -12755,7 +12782,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v220-correo-escanear-en-la-respuesta';
+const CRM_VERSION = 'crm-adorno-v221-escaner-compartido';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12903,7 +12930,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=145"></script>
+<script src="manual.js?v=146"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
