@@ -8140,11 +8140,25 @@ async function corEscDesconectar() {
 // deja el pedido en la carpeta; el programita de la PC lo ve, escanea y guarda el PDF ahí mismo
 async function corEscPedir(caras, multi) {
   if (!corEscDir || corEscPidiendo) return;
-  try {
-    const w = await (await corEscDir.getFileHandle('escanear.pedido', { create: true })).createWritable();
-    await w.write((caras === 2 ? '2' : '1') + (multi ? 'm' : '')); await w.close();
-    corEscPidiendo = Date.now(); corEscMenu = false; corEscCaras = 0; corPintarLista();
-  } catch (e) { _errAviso('❌ No se pudo pedir el escaneo: ' + (e && e.message || e)); }
+  // (v216, 11-dic-2026) A veces Chrome no llega a cerrar el archivo del pedido («se cortó antes de terminar») y quedaba
+  // vacío: el programita igual escaneaba (1 cara) y acá salía un aviso de error. Ahora se reintenta hasta 3 veces en
+  // menos de 2 segundos sobre el mismo archivo; si el programita ya se lo llevó, vale; si no se pudo, se borra el vacío.
+  const txt = (caras === 2 ? '2' : '1') + (multi ? 'm' : '');
+  let ok = false, creado = false, err = null;
+  for (let i = 0; i < 3 && !ok; i++) {
+    try {
+      const fh = await corEscDir.getFileHandle('escanear.pedido', { create: true }); creado = true;
+      const w = await fh.createWritable(); await w.write(txt); await w.close(); ok = true;
+    } catch (e) {
+      err = e; await new Promise(r => setTimeout(r, 600));
+      if (creado) { try { await corEscDir.getFileHandle('escanear.pedido'); } catch (_) { ok = true; } }   // ya no está: lo tomó el programita
+    }
+  }
+  if (!ok) {
+    try { await corEscDir.removeEntry('escanear.pedido'); } catch (_) {}
+    _errAviso('❌ No se pudo pedir el escaneo: ' + (err && err.message || err)); return;
+  }
+  corEscPidiendo = Date.now(); corEscMenu = false; corEscCaras = 0; corPintarLista();
 }
 async function corEscaner() {
   if (corEscDir) { corEscMenu = !corEscMenu; corEscCaras = 0; corPintarLista(); return; }
@@ -12658,7 +12672,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v215-puntos-esperan-encuesta';
+const CRM_VERSION = 'crm-adorno-v216-escaner-pedido-firme';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
