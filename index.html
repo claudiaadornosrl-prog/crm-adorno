@@ -1934,6 +1934,8 @@ html.dark .wab-item.sel { background: #134e4a; }
 .cor-escbar b { margin-right: auto; display: inline-flex; gap: 6px; align-items: center; }
 .cor-escbar.esc { background: #b5d4f4; color: #042c53; }
 .wab-esc { margin: 0 0 8px; }
+.cor-red-esc { font-size: 12.5px; font-weight: 600; color: #042c53; display: inline-flex; gap: 6px; align-items: center; }
+span.cor-adjuntar.cor-red-esc { cursor: default; background: #b5d4f4; border-color: #185fa5; }
 .wab-esc .cor-chip { background: #fff; color: #042c53; border-color: #185fa5; }
 .cor .wab-lista-top .cor-escbar.esc .cor-chip { color: #042c53; border-color: #185fa5; }
 .cor .wab-lista-top .cor-escbar .cor-chip { background: #fff; color: #412402; border-color: #ba7517; }
@@ -8256,6 +8258,7 @@ async function _corEscMirar() {
     if (!corEscPidiendo && corEscDestino && !corEscDestino.hasta) corEscDestino = null;   // (v218) falló o venció: ya no hay charla esperando
     if (pintar && _corActiva()) corPintarLista();
     if (pintar) _wabEscRepintar();
+    if (pintar && _corActiva() && corRedac) corPintarRedactar();   // (v220) el botón de escanear del mail que se está escribiendo
     if (nuevos.length) await _corEscLlego(nuevos);
     // (v208) lo que está en la carpeta y no viaja en el mail que se está escribiendo quedó sin mandar
     const enUso = new Set(corAdjNuevos.filter(x => x.esc).map(x => x.esc));
@@ -8876,6 +8879,22 @@ function corRedactar(modo) {
     if (t) { t.focus(); if (t.id === 'cor-texto') { t.setSelectionRange(0, 0); t.scrollTop = 0; } }
   }, 50);
 }
+// (v220, 12-dic-2026, JP: «que esté el botón adentro de cada respuesta… para que las chicas no tengan que adjuntar el
+// archivo, sino que desde la respuesta del mail tengan el botoncito para escanear algo y mandarlo») El mismo pedido de la
+// impresora de arriba, pero desde el mail que se está escribiendo (nuevo, responder, reenviar): lo que llega se adjunta ahí.
+let corRedEsc = 0;   // 0 cerrado · -1 eligiendo caras · 1 o 2: caras elegidas, falta «Un solo PDF / Múltiple»
+function _corRedEscHtml() {
+  if (!COR_ESC_OK || !corEscDir || !corEscVivo) return '';
+  if (corEscPidiendo) return '<span class="cor-adjuntar cor-red-esc"><span class="spinner"></span> Escaneando… se adjunta solo</span>';
+  if (corRedEsc > 0) return `<span class="cor-red-esc">🖨️ ${corRedEsc === 2 ? '2 caras' : '1 cara'}:</span><button type="button" class="cor-adjuntar" onclick="corRedEscPedir(${corRedEsc}, false)" title="Todas las hojas y caras en un solo archivo">Un solo PDF</button><button type="button" class="cor-adjuntar" onclick="corRedEscPedir(${corRedEsc}, true)" title="Un archivo PDF por cada cara escaneada">Múltiple</button><button type="button" class="cor-adjuntar" onclick="corRedEsc = -1; corPintarRedactar()">Volver</button>`;
+  if (corRedEsc < 0) return '<span class="cor-red-esc">🖨️ Escanear:</span><button type="button" class="cor-adjuntar" onclick="corRedEsc = 1; corPintarRedactar()">1 cara</button><button type="button" class="cor-adjuntar" onclick="corRedEsc = 2; corPintarRedactar()">2 caras</button><button type="button" class="cor-adjuntar" onclick="corRedEsc = 0; corPintarRedactar()">Cerrar</button>';
+  return '<button type="button" class="cor-adjuntar" onclick="corRedEsc = -1; corPintarRedactar()" title="Escanear una hoja y adjuntarla a este mail (la hoja va boca abajo)">🖨️ Escanear</button>';
+}
+async function corRedEscPedir(caras, multi) {
+  corRedEsc = 0; corEscDestino = null;
+  await corEscPedir(caras, multi);
+  if (corRedac) corPintarRedactar();
+}
 function corPintarRedactar() {
   const el = document.getElementById('cor-ver'), r = corRedac, c = _corC(); if (!el || !r || !c) return;
   _corContactos();
@@ -8891,6 +8910,7 @@ function corPintarRedactar() {
     </div>
     <div class="cor-form-pie">
       <label class="cor-adjuntar">📎 Adjuntar<input type="file" multiple hidden onchange="corSumarAdj(this.files); this.value = ''"></label>
+      ${_corRedEscHtml()}
       ${adj}
       <button class="cor-enviar" id="cor-enviar" onclick="corEnviar()">Enviar</button>
     </div>`;
@@ -12735,7 +12755,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v219-whatsapp-escanear-menu';
+const CRM_VERSION = 'crm-adorno-v220-correo-escanear-en-la-respuesta';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12883,7 +12903,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=144"></script>
+<script src="manual.js?v=145"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
