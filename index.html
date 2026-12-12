@@ -8085,6 +8085,7 @@ function _corEscDb() { return new Promise((ok, mal) => { const r = indexedDB.ope
 async function _corEscGuardar(h) { const db = await _corEscDb(); await new Promise((ok, mal) => { const t = db.transaction('kv', 'readwrite'); if (h) t.objectStore('kv').put(h, 'dir'); else t.objectStore('kv').delete('dir'); t.oncomplete = ok; t.onerror = () => mal(t.error); }); db.close(); }
 async function _corEscLeer() { const db = await _corEscDb(); const h = await new Promise(ok => { const q = db.transaction('kv').objectStore('kv').get('dir'); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); db.close(); return h; }
 function _corEscPrender(h) { corEscDir = h; corEscEspera = null; corEscVistos = null; corEscPend = {}; clearInterval(corEscTimer); corEscTimer = setInterval(_corEscMirar, 3000); _corEscMirar(); if (_corActiva()) corPintarLista(); }
+let corEscNoEsta = 0;   // (v217) pasadas seguidas en que un archivo desapareció mientras se miraba la carpeta
 function _corEscApagar() { corEscDir = null; corEscQuedan = []; corEscVivo = false; corEscMenu = false; corEscPidiendo = 0; clearInterval(corEscTimer); corEscTimer = null; if (_corActiva()) corPintarLista(); }
 // al entrar: si esta computadora ya tenía la carpeta conectada y el navegador conserva el permiso, sigue vigilando sola
 async function _corEscArrancar() {
@@ -8190,6 +8191,7 @@ async function _corEscMirar() {
       if (f.size > 0 && corEscPend[n] === firma) { nuevos.push(f); corEscVistos[k] = 1; delete corEscPend[n]; }
       else corEscPend[n] = firma;
     }
+    corEscNoEsta = 0;
     if (primera) corEscVistos = ahora;
     let pintar = vivo !== corEscVivo; corEscVivo = vivo;
     if (errTxt !== null) { try { await corEscDir.removeEntry('escanear.error'); } catch (_) {} if (corEscPidiendo) pintar = true; corEscPidiendo = 0; _errAviso('❌ Escáner: ' + (errTxt.trim() || 'no se pudo escanear')); }
@@ -8211,7 +8213,11 @@ async function _corEscMirar() {
     }
   } catch (e) {
     console.warn('[correo] escáner:', e);
-    if (e && (e.name === 'NotAllowedError' || e.name === 'NotFoundError')) { const h = corEscDir; _corEscApagar(); corEscEspera = h; if (_corActiva()) corPintarLista(); }
+    // (v217, 12-dic-2026) Un archivo que desaparece justo mientras se mira la carpeta (el programita reescribe
+    // «escanear.vivo», o se acaban de borrar escaneos) da NotFoundError: eso NO es perder la carpeta. Antes desconectaba
+    // el escáner y había que volver a dar permiso. Ahora solo se desconecta si pasa 5 veces seguidas (~15 s).
+    const perdida = e && (e.name === 'NotAllowedError' || (e.name === 'NotFoundError' && ++corEscNoEsta >= 5));
+    if (perdida) { corEscNoEsta = 0; const h = corEscDir; _corEscApagar(); corEscEspera = h; if (_corActiva()) corPintarLista(); }
   }
   corEscOcupado = false;
 }
@@ -12672,7 +12678,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v216-escaner-pedido-firme';
+const CRM_VERSION = 'crm-adorno-v217-escaner-no-se-desconecta';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
