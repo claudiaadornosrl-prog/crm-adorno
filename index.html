@@ -1933,6 +1933,8 @@ html.dark .wab-item.sel { background: #134e4a; }
 .cor-escbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; background: #fac775; color: #412402; border-radius: 16px; padding: 6px 10px; font-size: 12.5px; }
 .cor-escbar b { margin-right: auto; display: inline-flex; gap: 6px; align-items: center; }
 .cor-escbar.esc { background: #b5d4f4; color: #042c53; }
+.wab-esc { margin: 0 0 8px; }
+.wab-esc .cor-chip { background: #fff; color: #042c53; border-color: #185fa5; }
 .cor .wab-lista-top .cor-escbar.esc .cor-chip { color: #042c53; border-color: #185fa5; }
 .cor .wab-lista-top .cor-escbar .cor-chip { background: #fff; color: #412402; border-color: #ba7517; }
 .cor-enviar:disabled { opacity: .6; cursor: wait; }
@@ -5826,7 +5828,7 @@ function waBandejaRenderPie() {
         <span class="wab-adj-txt">${adj.length === 1 ? 'Listo para mandar' : `${adj.length} listos para mandar`}. Lo que escribas abajo va como texto ${adj.length === 1 ? (adj[0].tipo === 'image' ? 'de la foto' : 'del archivo') : 'del primero'}. Enter ${adj.length === 1 ? 'lo manda' : 'los manda'}.</span></div>`
     : '';
   const btnFoto = _act('wab-clip', "document.getElementById('wab-file').click()", 'Mandar fotos o archivos (también los podés pegar con Ctrl+V o arrastrar a la charla)', WAB_ICO_CLIP)
-    + `<input type="file" id="wab-file" multiple accept="${WAB_ADJ_ACCEPT}" hidden onchange="_wabSumarAdj([...this.files]); this.value = ''">`;
+    + `<input type="file" id="wab-file" multiple accept="${WAB_ADJ_ACCEPT}" hidden onchange="_wabSumarAdj([...this.files]); this.value = ''">` + _wabEscBoton();
   // (25-nov) fuera de las 24 h: si un botón dejó el mensaje armado (cumpleaños, ficha de la clienta…), se muestra para copiarlo
   const borr = String(wabBorr[k] || '').trim();
   const borrHtml = !dentro && borr
@@ -5838,7 +5840,7 @@ function waBandejaRenderPie() {
   const webHtml = porWeb
     ? `<div class="wa-reply wab-web">${_wabWebAdj() ? btnFoto : ''}<textarea id="wab-web-txt" data-no-upper rows="1" placeholder="${adj.length ? 'Texto (opcional)' : 'Escribí un mensaje'}" title="Sale por WhatsApp Web: Enter abre la ventanita para mandarlo" onpaste="_wabPegar(event)" oninput="wabBorr['${k}'] = this.value" onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); waBandejaPorWeb(); }">${escHtml(wabBorr[k] || '')}</textarea><button type="button" class="wab-web-btn" onclick="waBandejaPorWeb()" title="Abre una ventana chica de WhatsApp Web con este mensaje ya escrito: revisalo y apretá Enter">Mandar por WhatsApp Web</button></div>`
     : '';
-  el.innerHTML = sugHtml + firmaHtml + adjHtml + (dentro
+  el.innerHTML = sugHtml + firmaHtml + _wabEscMenuHtml(k) + adjHtml + (dentro
     ? `<div class="wa-reply">${btnPedido}${btnFoto}<textarea id="wab-txt" data-no-upper rows="1" placeholder="${adj.length ? 'Texto (opcional)' : 'Escribí un mensaje'}" title="Enter manda · Shift+Enter, otra línea · Ctrl+V pega una foto o un archivo" oninput="wabBorr['${k}'] = this.value" onpaste="_wabPegar(event)" onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); waBandejaEnviar(); }">${escHtml(wabBorr[k] || '')}</textarea>${_act('primary wa', 'waBandejaEnviar()', adj.length ? 'Mandar por WhatsApp (Enter)' : 'Mandar el mensaje por WhatsApp (Enter)', ICO.enviar)}</div>`
     : `<div style="display:flex;gap:6px;align-items:center">${btnPedido}<div class="wa-reply-nota" style="margin-top:0;flex:1">${ultIn ? `Pasaron más de ${WA_VENTANA_H} h desde el último mensaje` : 'La clienta todavía no le escribió a este número: WhatsApp no deja escribirle primero (solo salen los avisos automáticos de los pedidos).'}${porWeb ? '' : borrHtml}</div></div>${webHtml}`);
 }
@@ -5920,6 +5922,52 @@ async function _wabWebOcultoMandar(sel, url) {
   return true;
 }
 function _wabCuadro() { return document.getElementById('wab-txt') || (_wabWebAdj() ? document.getElementById('wab-web-txt') : null); }
+// (v218, 12-dic-2026, JP: «podremos usar este mismo botón para el apartado de whatsapp? estaría bueno que las chicas
+// tengan la función esta desde ahí también») Escanear desde la charla: en las compus con el escáner conectado y el
+// programita corriendo, al lado del clip hay una impresora. El pedido es el mismo de Correo (corEscPedir); lo que llega
+// se pone arriba del cuadro como cualquier adjunto y, cuando sale, se borra de la carpeta del escáner.
+let wabEscMenu = false, wabEscCaras = 0;
+const WAB_ICO_ESC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>';
+function _wabEscBoton() {
+  if (!COR_ESC_OK || !corEscDir || !corEscVivo) return '';
+  return _act('wab-clip', 'wabEscAbrir()', 'Escanear una hoja y mandarla en esta charla', WAB_ICO_ESC);
+}
+function wabEscAbrir() { wabEscMenu = !wabEscMenu; wabEscCaras = 0; _wabEscRepintar(); }
+function _wabEscMenuHtml(k) {
+  if (!corEscDir) return '';
+  if (corEscPidiendo && corEscDestino && corEscDestino.k === k) return '<div class="cor-escbar esc wab-esc"><b><span class="spinner"></span> Escaneando… la hoja aparece acá cuando termina</b></div>';
+  if (!wabEscMenu || !corEscVivo) return '';
+  if (corEscPidiendo) return '<div class="cor-escbar esc wab-esc"><b>🖨️ El escáner está ocupado con otro pedido: esperá a que termine</b><button class="cor-chip" onclick="wabEscAbrir()">Cerrar</button></div>';
+  if (wabEscCaras) return `<div class="cor-escbar esc wab-esc"><b>🖨️ ${wabEscCaras === 2 ? '2 caras' : '1 cara'} · ¿cómo lo guardo?</b><button class="cor-chip" onclick="wabEscPedir(${wabEscCaras}, false)" title="Todas las hojas y caras en un solo archivo">Un solo PDF</button><button class="cor-chip" onclick="wabEscPedir(${wabEscCaras}, true)" title="Un archivo PDF por cada cara escaneada">Múltiple</button><button class="cor-chip" onclick="wabEscCaras = 0; _wabEscRepintar()">Volver</button></div>`;
+  return '<div class="cor-escbar esc wab-esc"><b>🖨️ Escanear para esta charla</b><button class="cor-chip" onclick="wabEscCaras = 1; _wabEscRepintar()">1 cara</button><button class="cor-chip" onclick="wabEscCaras = 2; _wabEscRepintar()">2 caras</button><button class="cor-chip" onclick="wabEscAbrir()">Cerrar</button></div>';
+}
+function _wabEscRepintar() {
+  const p = document.getElementById('panel-whatsapp');
+  if (!p || !p.classList.contains('active') || !wabSel) return;
+  const ta = _wabCuadro(), foco = !!ta && document.activeElement === ta;
+  if (ta) wabBorr[_wabKey(wabSel.local_id, wabSel.celular)] = ta.value;
+  waBandejaRenderPie();
+  const t2 = _wabCuadro();
+  if (foco && t2) { t2.focus(); t2.setSelectionRange(t2.value.length, t2.value.length); }
+}
+async function wabEscPedir(caras, multi) {
+  if (!wabSel || !corEscDir || corEscPidiendo) return;
+  wabEscMenu = false; wabEscCaras = 0;
+  corEscDestino = { k: _wabKey(wabSel.local_id, wabSel.celular), hasta: 0 };
+  await corEscPedir(caras, multi);
+  if (!corEscPidiendo) corEscDestino = null;   // no se pudo dejar el pedido (ya avisó corEscPedir)
+  _wabEscRepintar();
+}
+// llegó lo que se pidió desde una charla: va a esa charla si sigue abierta; si no, queda en la carpeta («sin mandar»)
+async function _wabEscLlego(d, files) {
+  const p = document.getElementById('panel-whatsapp');
+  const aca = p && p.classList.contains('active') && wabSel && _wabKey(wabSel.local_id, wabSel.celular) === d.k && _wabCuadro();
+  if (!aca) { toast('🖨️ El escaneo llegó, pero ya no estás en esa charla: quedó en Correo, en «escaneos sin mandar»'); return; }
+  const nombres = new Set(files.map(f => f.name));
+  await _wabSumarAdj(files);
+  (wabAdj[d.k] || []).forEach(a => { if (!a.esc && nombres.has(a.nombre)) a.esc = a.nombre; });   // para borrarlo de la carpeta cuando salga
+  toast('🖨️ Escaneo listo para mandar: ' + files.map(f => f.name).join(', '));
+}
 async function _wabSumarAdj(files) {
   if (!wabSel || !_wabCuadro() || !files || !files.length) return;
   const k = _wabKey(wabSel.local_id, wabSel.celular);
@@ -6205,6 +6253,7 @@ async function _waBandejaEnviar(sugerenciaId) {
         const l = wabAdj[k] || [], i = l.indexOf(a);
         if (i >= 0) l.splice(i, 1);
         if (!l.length) delete wabAdj[k];
+        if (a.esc && corEscDir) { try { await corEscDir.removeEntry(a.esc); } catch (e) { console.warn('[whatsapp] no se pudo borrar el escaneo', a.esc, e); } }   // (v218) ya salió: fuera de la carpeta del escáner
         if (primero && !sugerenciaId) { delete wabBorr[k]; if (ta) ta.value = ''; }   // el texto ya salió con el primero
         primero = false;
       }
@@ -8085,6 +8134,7 @@ function _corEscDb() { return new Promise((ok, mal) => { const r = indexedDB.ope
 async function _corEscGuardar(h) { const db = await _corEscDb(); await new Promise((ok, mal) => { const t = db.transaction('kv', 'readwrite'); if (h) t.objectStore('kv').put(h, 'dir'); else t.objectStore('kv').delete('dir'); t.oncomplete = ok; t.onerror = () => mal(t.error); }); db.close(); }
 async function _corEscLeer() { const db = await _corEscDb(); const h = await new Promise(ok => { const q = db.transaction('kv').objectStore('kv').get('dir'); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); db.close(); return h; }
 function _corEscPrender(h) { corEscDir = h; corEscEspera = null; corEscVistos = null; corEscPend = {}; clearInterval(corEscTimer); corEscTimer = setInterval(_corEscMirar, 3000); _corEscMirar(); if (_corActiva()) corPintarLista(); }
+let corEscDestino = null;   // (v218) el escaneo se pidió desde una charla de WhatsApp: { k, hasta }
 let corEscNoEsta = 0;   // (v217) pasadas seguidas en que un archivo desapareció mientras se miraba la carpeta
 function _corEscApagar() { corEscDir = null; corEscQuedan = []; corEscVivo = false; corEscMenu = false; corEscPidiendo = 0; clearInterval(corEscTimer); corEscTimer = null; if (_corActiva()) corPintarLista(); }
 // al entrar: si esta computadora ya tenía la carpeta conectada y el navegador conserva el permiso, sigue vigilando sola
@@ -8123,6 +8173,7 @@ async function corEscTraer() {
   const fs = [];
   for (const n of corEscQuedan) { try { fs.push(await (await corEscDir.getFileHandle(n)).getFile()); } catch (e) { console.warn('[correo] escáner:', n, e); } }
   if (!fs.length) { corEscQuedan = []; corPintarLista(); return; }
+  corEscDestino = null;
   await _corEscLlego(fs);
   if (corAdjNuevos.some(x => x.esc)) { corEscQuedan = []; if (_corActiva()) corPintarLista(); }
 }
@@ -8195,16 +8246,19 @@ async function _corEscMirar() {
     if (primera) corEscVistos = ahora;
     let pintar = vivo !== corEscVivo; corEscVivo = vivo;
     if (errTxt !== null) { try { await corEscDir.removeEntry('escanear.error'); } catch (_) {} if (corEscPidiendo) pintar = true; corEscPidiendo = 0; _errAviso('❌ Escáner: ' + (errTxt.trim() || 'no se pudo escanear')); }
-    if (corEscPidiendo && nuevos.length) { corEscPidiendo = 0; pintar = true; }
+    if (corEscPidiendo && nuevos.length) { corEscPidiendo = 0; pintar = true; if (corEscDestino) corEscDestino.hasta = Date.now() + 20000; }   // (v218) «Múltiple» puede llegar en dos pasadas
     if (corEscPidiendo && hayPedido && Date.now() - corEscPidiendo > 30000) {   // nadie lo tomó: el programita no está corriendo
       try { await corEscDir.removeEntry('escanear.pedido'); } catch (_) {}
       corEscPidiendo = 0; pintar = true; _errAviso('❌ El escáner no contestó. Probá con el botón del escáner, o avisá que revisen el programa de escaneo de esta computadora.');
     }
     if (corEscPidiendo && Date.now() - corEscPidiendo > 180000) { corEscPidiendo = 0; pintar = true; _errAviso('❌ El escaneo tardó demasiado y no llegó ningún archivo.'); }
+    if (!corEscPidiendo && corEscDestino && !corEscDestino.hasta) corEscDestino = null;   // (v218) falló o venció: ya no hay charla esperando
     if (pintar && _corActiva()) corPintarLista();
+    if (pintar) _wabEscRepintar();
     if (nuevos.length) await _corEscLlego(nuevos);
     // (v208) lo que está en la carpeta y no viaja en el mail que se está escribiendo quedó sin mandar
     const enUso = new Set(corAdjNuevos.filter(x => x.esc).map(x => x.esc));
+    Object.values(wabAdj).forEach(l => l.forEach(a => { if (a.esc) enUso.add(a.esc); }));   // (v218) los que esperan en una charla de WhatsApp
     const q = todos.filter(n => !enUso.has(n) && !corEscPend[n]).sort();
     if (q.join('|') !== corEscQuedan.join('|')) {
       const eran = corEscQuedan.length; corEscQuedan = q;
@@ -8223,6 +8277,8 @@ async function _corEscMirar() {
 }
 async function _corEscLlego(files) {
   if (!session || !corCasillas.length) return;
+  const dw = corEscDestino;   // (v218) se pidió desde una charla de WhatsApp: va ahí, no a un mail
+  if (dw && Date.now() < dw.hasta) { await _wabEscLlego(dw, files); return; }
   if (!_corActiva()) { switchTab('correo'); await new Promise(r => setTimeout(r, 400)); }
   const c = _corC();
   if (!_corPuedeEscribir(c)) { toast('🖨️ Llegó un escaneo, pero esta cuenta no puede mandar mails desde ' + (c ? c.nombre : 'esta casilla')); return; }
@@ -12678,7 +12734,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v217-escaner-no-se-desconecta';
+const CRM_VERSION = 'crm-adorno-v218-whatsapp-escanear';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12826,7 +12882,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=143"></script>
+<script src="manual.js?v=144"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
