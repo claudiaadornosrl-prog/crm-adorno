@@ -1925,6 +1925,7 @@ html.dark .wab-item.sel { background: #134e4a; }
 /* (10-dic-2026, JP) «Escribir»: solo el ícono, sin texto ni pastilla */
 .cor-escribir-ic { margin-left: auto; border: 0; background: none; padding: 2px 6px; font-size: 22px; line-height: 1; cursor: pointer; border-radius: 999px; }
 .cor-escribir-ic:hover { transform: scale(1.12); }
+.cor-escribir-ic + .cor-escribir-ic { margin-left: 2px; }
 /* (v206) escáner: gris si la carpeta no está conectada, a color con punto verde si está vigilando */
 .cor-escribir-ic.cor-esc { margin-left: 2px; position: relative; filter: grayscale(1); opacity: .55; }
 .cor-escribir-ic.cor-esc.on { filter: none; opacity: 1; }
@@ -8082,7 +8083,7 @@ async function corIniciar() {
   if (_corActiva()) corEntrar();
 }
 const _corUltCuenta = {};   // (25-nov) de cada casilla, lo de la cuenta anterior para el sonido: { v, u } o { n }
-async function corContar() {
+async function corContar(callado) {
   if (!corCasillas.some(c => c.configurada)) return;
   const subieron = [];
   try {
@@ -8102,12 +8103,13 @@ async function corContar() {
       _corUltCuenta[x.id] = nuevo;
     });
   } catch (e) { console.warn('[correo] contar:', e); }
-  if (subieron.length) {
+  if (subieron.length && !callado) {
     _sonar('mail');
     if (_sonidoOn()) toast(`✉️ Llegó un mail a ${subieron.map(c => c.nombre || c.direccion).join(', ')}`);
   }
   corPintarBadge();
   if (_corActiva()) corPintarLista();
+  if (!callado && corCarpeta === 'entrada' && !corBusca && subieron.some(c => c.id === corSel)) corRecibir();   // (v223) el mail nuevo aparece solo en la lista
   loadCorreoAlertas().then(() => { renderAlertas(); updateAlertBadge(); });   // (25-nov) los mails para atender, en Alertas
 }
 // (25-nov-2026) Alertas de Pedidos: mails urgentes, para contestar hace más de 3 h y pedidos de clientas sin cargar
@@ -8438,6 +8440,37 @@ function corElegirCarpeta(x) {
   corPintarVer(); corCargar();
 }
 function corBuscar(q) { q = String(q || '').trim(); if (q === corBusca) return; corBusca = q; corCargar(); }
+// (v223, 13-dic-2026, JP: «¿le podemos sumar el botón de enviar y recibir?») Trae lo último de la carpeta que se está viendo sin
+// vaciar la lista, sin moverla y sin tocar el mail abierto ni el que se escribe. Lo llama el 📥 (manual) y la cuenta de cada
+// 3 minutos cuando entró un mail. Enviar no hace falta: los mails salen en el momento.
+let corTrayendo = false;
+async function corRecibir(manual) {
+  const c = _corC(), k = corListaDe; if (!c || corTrayendo || corCargando || !k) return;
+  corTrayendo = true; if (manual) corPintarLista();
+  const antes = new Map(corLista.map(m => [Number(m.uid), !!m.leido]));
+  const sl = k.endsWith('|sinleer');
+  try {
+    const [j] = await Promise.all([
+      corApi({ accion: 'lista', casilla: c.id, carpeta: corCarpeta, buscar: corBusca || undefined, sinleer: sl || undefined }),
+      manual ? corContar(true) : null ]);
+    if (corListaDe !== k || corCargando) return;   // cambió de casilla, carpeta o búsqueda mientras tanto
+    const hoy = new Map(corLista.map(m => [Number(m.uid), m]));
+    const nuevos = (j.mensajes || []).filter(m => !antes.has(Number(m.uid)) || hoy.has(Number(m.uid)));   // lo borrado acá mientras tanto no vuelve
+    nuevos.forEach(m => { const h = hoy.get(Number(m.uid)); if (h && !!h.leido !== antes.get(Number(m.uid))) m.leido = h.leido; });
+    const llegaron = nuevos.filter(m => !antes.has(Number(m.uid))).length;
+    const piso = Math.min(...(j.mensajes || []).map(m => Number(m.uid)));
+    const viejos = corLista.filter(m => Number(m.uid) < piso);   // lo que se trajo con «Ver más viejos» queda
+    corLista = nuevos.concat(viejos);
+    if (!viejos.length) corHayMas = !!j.hay_mas;
+    const quedan = new Set(corLista.map(m => Number(m.uid))); [...corMarcados].forEach(u => { if (!quedan.has(Number(u))) corMarcados.delete(u); });
+    corErr = ''; if (corCarpeta === 'entrada') { c.error = null; corBloqN = Number(j.bloqueados) || 0; }
+    if (j.no_leidos != null) { c.no_leidos = j.no_leidos; corPintarBadge(); }
+    if (manual) toast(!llegaron ? '📥 No hay mails nuevos' : llegaron === 1 ? '📥 Llegó 1 mail' : `📥 Llegaron ${llegaron} mails`);
+  } catch (e) {
+    console.warn('[correo] recibir:', e);
+    if (manual) _errAviso('❌ No se pudieron traer los mails: ' + e.message);
+  } finally { corTrayendo = false; if (_corActiva()) corPintarLista(); }
+}
 async function corCargar(mas) {
   const c = _corC(); if (!c) return;
   const sl = corFiltro === 'sinleer' && corCarpeta === 'entrada';   // (v204) «Sin leer» se le pide al servidor: trae todos los no leídos de la casilla
@@ -8533,7 +8566,9 @@ function corPintarLista() {
   const el = document.getElementById('cor-lista'); if (!el) return;
   if (!corCasillas.length) { el.innerHTML = '<div class="wab-lista-vacia">Esta cuenta no tiene casillas de correo asignadas.</div>'; return; }
   const c = _corC();
-  const sc = (document.getElementById('cor-items') || {}).scrollTop || 0;
+  const it0 = document.getElementById('cor-items'), sc = (it0 || {}).scrollTop || 0, alto0 = (it0 || {}).scrollHeight || 0;
+  const prim0 = corPintarLista.prim, b0 = document.activeElement && document.activeElement.id === 'cor-busca' ? document.activeElement : null;
+  const busca0 = b0 && { v: b0.value, a: b0.selectionStart, z: b0.selectionEnd };   // (v223) si está escribiendo en el buscador, no se le borra
   // (v201, JP: «ocultalo para cuando no tengan más de una cuenta») con una sola casilla no hay nada que elegir
   const chips = (corCasillas.length > 1 ? corCasillas : []).map(k => `<button class="cor-chip${k.id === corSel ? ' on' : ''}${k.error ? ' err' : ''}" onclick="corElegir('${escHtml(k.id)}')" title="${escHtml(k.direccion)}">${escHtml(k.nombre)}${Number(k.no_leidos) ? `<span class="n">${Number(k.no_leidos)}</span>` : ''}</button>`).join('')
     + (_corVeTablero() ? '<button class="cor-chip" onclick="corTablero(true)" title="Tablero de atención: cuántos mails llegan, cuánto se tarda en contestar, clientas y facturas">📊 Tablero</button>' : '');
@@ -8556,14 +8591,18 @@ function corPintarLista() {
   }
   el.innerHTML = `<div class="wab-lista-top">
       ${chips ? `<div class="cor-fila">${chips}</div>` : ''}
-      <div class="cor-fila">${carps}${_corPuedeEscribir(c) ? '<button class="cor-escribir-ic" onclick="corRedactar(\'nuevo\')" title="Escribir un mail nuevo" aria-label="Escribir un mail nuevo">✏️</button>' : ''}${_corEscBoton(c)}</div>${_corEscBarra(c)}
+      <div class="cor-fila">${carps}${c && c.configurada ? `<button class="cor-escribir-ic" onclick="corRecibir(true)"${corTrayendo ? ' disabled' : ''} title="Recibir: traer los mails nuevos ahora" aria-label="Recibir los mails nuevos">${corTrayendo ? '<span class="spinner"></span>' : '📥'}</button>` : ''}${_corPuedeEscribir(c) ? '<button class="cor-escribir-ic" onclick="corRedactar(\'nuevo\')" title="Escribir un mail nuevo" aria-label="Escribir un mail nuevo">✏️</button>' : ''}${_corEscBoton(c)}</div>${_corEscBarra(c)}
       ${_corFiltrosHtml()}
       ${selbar}
       <input type="search" class="wab-busca" id="cor-busca" data-no-upper placeholder="Buscar en ${COR_CARPETAS[corCarpeta].toLowerCase()} (Enter)" value="${escHtml(corBusca)}" onkeydown="if (event.key === 'Enter') corBuscar(this.value)" onsearch="corBuscar(this.value)">
       ${estado}
     </div>
     <div class="wab-items${nm ? ' cor-eligiendo' : ''}" id="cor-items">${items}</div>`;
-  const it = document.getElementById('cor-items'); if (it && sc) it.scrollTop = sc;
+  const it = document.getElementById('cor-items'), prim = corLista.length ? Number(corLista[0].uid) : 0;
+  // (v223) si entraron mails arriba y la lista estaba corrida, se compensa para que no se mueva lo que se está mirando
+  if (it && sc) it.scrollTop = sc + (prim0 && prim > prim0 && corPintarLista.de === corListaDe ? Math.max(0, it.scrollHeight - alto0) : 0);
+  corPintarLista.prim = prim; corPintarLista.de = corListaDe;
+  if (busca0) { const b = document.getElementById('cor-busca'); if (b) { b.value = busca0.v; b.focus(); try { b.setSelectionRange(busca0.a, busca0.z); } catch (_) {} } }
 }
 async function corAbrir(uid) {
   const c = _corC(); if (!c) return;
@@ -12845,7 +12884,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v222-correo-miniatura-escaneo';
+const CRM_VERSION = 'crm-adorno-v223-correo-recibir';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12993,7 +13032,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=147"></script>
+<script src="manual.js?v=148"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
