@@ -2053,7 +2053,14 @@ html.dark .cor .wab-item.sel { background: #1e3a8a; }
 .cor-an-txt { flex: 1; min-width: 0; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cor-cat { flex-shrink: 0; display: inline-flex; align-items: center; gap: 3px; border-radius: 999px; padding: 1px 8px; font-size: 10.5px; font-weight: 700; background: var(--cc-bg, #f1f5f9); color: var(--cc, #475569); white-space: nowrap; }
 .cor-urg { flex-shrink: 0; border-radius: 999px; padding: 1px 8px; font-size: 10.5px; font-weight: 800; background: #fee2e2; color: #b91c1c; white-space: nowrap; }
-.cor-filtros { display: flex; gap: 5px; flex-wrap: wrap; }   /* (v202, JP: «las pastillas de los filtros salen cortadas») bajan de renglón */
+.cor-fila.una { flex-wrap: nowrap; }
+.cor-des { -webkit-appearance: none; appearance: none; flex: 0 1 auto; width: auto; min-width: 0; max-width: 170px; margin: 0; border: 1px solid #5c7445; border-radius: 999px; padding: 6px 24px 6px 11px; font: inherit; font-size: 12.5px; font-weight: 600; line-height: 1.3; text-transform: none; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; cursor: pointer; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%235c7445' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center / 10px auto; color: #2c2c2a; }
+.cor-des.on { background-color: #5c7445; color: #fff; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.cor-des option { background: #fff; color: #2c2c2a; }
+.cor-des:focus-visible { outline: 2px solid #185fa5; outline-offset: 1px; }
+.cor-fila.una > .cor-des:first-child { flex-shrink: 0; }
+.cor-fila.una .cor-escribir-ic { flex-shrink: 0; padding: 2px; }
+.cor-fila.una .cor-escribir-ic + .cor-escribir-ic { margin-left: 0; }
 /* (v202, JP: «que el apartado tome todo el ancho del navegador») */
 .cor.wab { max-width: none; }
 @media (min-width: 1200px) { .cor .wab-lista { width: 390px; } }
@@ -8596,9 +8603,9 @@ function _corFiltrosHtml() {
   const cs = _corC(), nl = cs ? Number(cs.no_leidos) || 0 : 0;
   if (corCarpeta !== 'entrada' || !(corFiltro || nl || corLista.some(m => _corAn(m) || !m.leido))) return '';
   const cuenta = f => { if (f === 'sinleer') return corBusca ? (corFiltro === f ? corLista.length : corLista.filter(m => !m.leido).length) : nl; const g = corFiltro; corFiltro = f; const n = _corFiltrar(corLista).length; corFiltro = g; return n; };
-  const ch = (f, t) => { const n = cuenta(f); return n || corFiltro === f ? `<button class="cor-chip f${corFiltro === f ? ' on' : ''}" onclick="corFiltrar('${f}')">${t}<span style="opacity:.7">${n}</span></button>` : ''; };
+  const ch = (f, t) => { const n = cuenta(f); return n || corFiltro === f ? `<option value="${f}"${corFiltro === f ? ' selected' : ''}>${t} (${n})</option>` : ''; };
   const cats = Object.keys(COR_CAT).map(k => ch(k, COR_CAT[k].i + ' ' + COR_CAT[k].t)).join('');
-  return `<div class="cor-filtros"><button class="cor-chip f${corFiltro ? '' : ' on'}" onclick="corFiltrar('')">Todos</button>${ch('sinleer', '● Sin leer')}${ch('urgente', '⚠️ Urgentes')}${ch('contestar', '↩ Para contestar')}${cats}</div>`;
+  return `<select class="cor-des${corFiltro ? ' on' : ''}" onchange="corFiltrar(this.value)" title="Qué mails mostrar" aria-label="Filtrar los mails"><option value="">Todos</option>${ch('sinleer', '● Sin leer')}${ch('urgente', '⚠️ Urgentes')}${ch('contestar', '↩ Para contestar')}${cats}</select>`;
 }
 function corPintarLista() {
   const el = document.getElementById('cor-lista'); if (!el) return;
@@ -8610,7 +8617,8 @@ function corPintarLista() {
   // (v201, JP: «ocultalo para cuando no tengan más de una cuenta») con una sola casilla no hay nada que elegir
   const chips = (corCasillas.length > 1 ? corCasillas : []).map(k => `<button class="cor-chip${k.id === corSel ? ' on' : ''}${k.error ? ' err' : ''}" onclick="corElegir('${escHtml(k.id)}')" title="${escHtml(k.direccion)}">${escHtml(k.nombre)}${Number(k.no_leidos) ? `<span class="n">${Number(k.no_leidos)}</span>` : ''}</button>`).join('')
     + (_corVeTablero() ? '<button class="cor-chip" onclick="corTablero(true)" title="Tablero de atención: cuántos mails llegan, cuánto se tarda en contestar, clientas y facturas">📊 Tablero</button>' : '');
-  const carps = Object.keys(COR_CARPETAS).map(x => `<button class="cor-chip${x === corCarpeta ? ' on' : ''}" onclick="corElegirCarpeta('${x}')">${COR_CARPETAS[x]}</button>`).join('');
+  // (v226, 13-dic-2026, JP: «que quede todo en un solo renglón») la carpeta y los filtros en desplegables, y los botones al lado
+  const carps = `<select class="cor-des on" onchange="corElegirCarpeta(this.value); corPintarLista()" title="Qué carpeta ver" aria-label="Carpeta de correo">${Object.keys(COR_CARPETAS).map(x => `<option value="${x}"${x === corCarpeta ? ' selected' : ''}>${COR_CARPETAS[x]}</option>`).join('')}</select>`;
   let estado = '';
   const err = corErr || (corCarpeta === 'entrada' && c && c.error) || '';
   if (c && !c.configurada) estado = '<span class="cor-estado mal">Falta configurar esta casilla (Admin › Correo).</span>';
@@ -8629,8 +8637,7 @@ function corPintarLista() {
   }
   el.innerHTML = `<div class="wab-lista-top">
       ${chips ? `<div class="cor-fila">${chips}</div>` : ''}
-      <div class="cor-fila">${carps}${c && c.configurada ? `<button class="cor-escribir-ic" onclick="corRecibir(true)"${corTrayendo ? ' disabled' : ''} title="Recibir: traer los mails nuevos ahora" aria-label="Recibir los mails nuevos">${corTrayendo ? '<span class="spinner"></span>' : '📥'}</button>` : ''}${_corPuedeEscribir(c) ? '<button class="cor-escribir-ic" onclick="corRedactar(\'nuevo\')" title="Escribir un mail nuevo" aria-label="Escribir un mail nuevo">✏️</button>' : ''}${_corEscBoton(c)}</div>${_corEscBarra(c)}
-      ${_corFiltrosHtml()}
+      <div class="cor-fila una">${carps}${_corFiltrosHtml()}${c && c.configurada ? `<button class="cor-escribir-ic" onclick="corRecibir(true)"${corTrayendo ? ' disabled' : ''} title="Recibir: traer los mails nuevos ahora" aria-label="Recibir los mails nuevos">${corTrayendo ? '<span class="spinner"></span>' : '📥'}</button>` : ''}${_corPuedeEscribir(c) ? '<button class="cor-escribir-ic" onclick="corRedactar(\'nuevo\')" title="Escribir un mail nuevo" aria-label="Escribir un mail nuevo">✏️</button>' : ''}${_corEscBoton(c)}</div>${_corEscBarra(c)}
       ${selbar}
       <input type="search" class="wab-busca" id="cor-busca" data-no-upper placeholder="Buscar en ${COR_CARPETAS[corCarpeta].toLowerCase()} (Enter)" value="${escHtml(corBusca)}" onkeydown="if (event.key === 'Enter') corBuscar(this.value)" onsearch="corBuscar(this.value)">
       ${estado}
@@ -13071,7 +13078,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v225-hojas-whatsapp';
+const CRM_VERSION = 'crm-adorno-v226-correo-un-renglon';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -13219,7 +13226,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=150"></script>
+<script src="manual.js?v=151"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
