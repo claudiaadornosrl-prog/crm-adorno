@@ -170,6 +170,20 @@ function _manualSecciones() {
       ],
     },
     {
+      icon: '🔔', titulo: 'Timbre',
+      desc: 'Cuando administración necesita que el local preste atención, toca el timbre y suena en las computadoras que tienen Clientes abierto.',
+      pasos: [
+        'En el local (o en la Oficina): suena un timbre fuerte y sale un cartel grande con el mensaje. Se repite cada 20 segundos durante 3 minutos. Tocá «Lo vi»: se corta en todas las computadoras del local y administración se entera de que lo vieron.',
+        'Si nadie toca «Lo vi», a los 3 minutos deja de sonar pero el cartel queda en la pantalla (hasta 4 horas).',
+        'Suena aunque en esa computadora esté apagado «🔔 Sonido», y también con Clientes minimizado o detrás de otra ventana. El volumen es el de la computadora: dejá los parlantes prendidos.',
+        'El navegador deja sonar a Clientes recién después del primer clic. Al abrirlo a la mañana, tocá cualquier parte de la pantalla.',
+        ...(admin ? [
+          'Para tocarlo (solo administradores): la campanita 🔔 de la barra de arriba. Elegí el local, tocá uno de los mensajes hechos o escribí uno corto (también puede ir sin mensaje) y tocá «Tocar». Puede tardar hasta 10 segundos en sonar.',
+          'Abajo, en «Últimos llamados», se ve qué pasó: si está sonando y en cuántas computadoras, a qué hora lo vieron, si sonó y nadie contestó, si salió el cartel sin ruido o si no hay ninguna computadora con Clientes abierto. «Cortar» lo apaga. Si tocás de nuevo para el mismo local, el llamado nuevo reemplaza al anterior.',
+        ] : []),
+      ],
+    },
+    {
       icon: '✉️', titulo: 'Correo',
       desc: 'El mail del local dentro del sistema, para no tener que abrir el Outlook (desde el 24-nov-2026).',
       pasos: [
