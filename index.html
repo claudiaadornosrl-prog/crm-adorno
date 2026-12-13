@@ -1933,6 +1933,20 @@ html.dark .wab-item.sel { background: #134e4a; }
 .cor-escbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; background: #fac775; color: #412402; border-radius: 16px; padding: 6px 10px; font-size: 12.5px; }
 .cor-escbar b { margin-right: auto; display: inline-flex; gap: 6px; align-items: center; }
 .cor-escbar.esc { background: #b5d4f4; color: #042c53; }
+/* (v222) miniaturas de lo que se adjunta */
+.cor-minis { display: flex; gap: 10px; overflow-x: auto; flex-shrink: 0; padding: 10px 14px; background: #faeeda; border-top: 1px solid #ef9f27; }
+.cor .cor-minis { margin: 0 10px; }
+.cor-mini { flex-shrink: 0; background: #fff; border: 1px solid #ef9f27; border-radius: 14px; padding: 8px; }
+.cor-mini-ver { display: flex; gap: 6px; align-items: center; background: none; border: 0; padding: 0; cursor: zoom-in; }
+.cor-mini-ver img { height: 120px; width: auto; max-width: 180px; object-fit: contain; border: 1px solid #d3d1c7; border-radius: 6px; background: #fff; display: block; }
+.cor-mini-ver:hover img { border-color: #185fa5; }
+.cor-mini-ver b { font-size: 15px; color: #633806; padding: 0 6px; }
+.cor-mini-pie { display: flex; gap: 6px; align-items: baseline; margin-top: 6px; font-size: 11.5px; color: #2c2c2a; }
+.cor-mini-pie span { width: 0; min-width: 90px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cor-mini-pie small { color: #5f5e5a; white-space: nowrap; }
+.cor-mini-pie a { color: #b91c1c; text-decoration: none; font-weight: 700; padding: 0 4px; }
+html.dark .cor-minis { background: #633806; }
+@media (max-height: 640px) { .cor-mini-ver img { height: 84px; } }
 .wab-esc { margin: 0 0 8px; }
 .cor-red-esc { font-size: 12.5px; font-weight: 600; color: #042c53; display: inline-flex; gap: 6px; align-items: center; }
 span.cor-adjuntar.cor-red-esc { cursor: default; background: #b5d4f4; border-color: #185fa5; }
@@ -8308,6 +8322,7 @@ async function _corEscMirar() {
 }
 async function _corEscLlego(files) {
   if (!session || !corCasillas.length) return;
+  files = [...files].sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true }));   // (v222) la cara 1 antes que la 2
   const dw = corEscDestino;   // (v218) se pidió desde una charla de WhatsApp: va ahí, no a un mail
   if (dw && Date.now() < dw.hasta) { await _wabEscLlego(dw, files); return; }
   if (!_corActiva()) { switchTab('correo'); await new Promise(r => setTimeout(r, 400)); }
@@ -8317,6 +8332,9 @@ async function _corEscLlego(files) {
   const antes = corAdjNuevos.length;
   await corSumarAdj(files);
   corAdjNuevos.slice(antes).forEach(x => { x.esc = x.name; });   // para borrarlo de la carpeta cuando el mail salga
+  // (v222) «Múltiple» puede llegar en dos pasadas: los escaneos quedan siempre en orden, después de los demás adjuntos
+  corAdjNuevos = [...corAdjNuevos.filter(x => !x.esc), ...corAdjNuevos.filter(x => x.esc).sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true }))];
+  corPintarRedactar();
   toast('🖨️ Escaneo adjuntado: ' + files.map(f => f.name).join(', '));
   if (!document.hasFocus()) { if (!corEscTitulo) corEscTitulo = document.title; document.title = '🖨️ Escaneo listo — ' + corEscTitulo; }
 }
@@ -8926,7 +8944,7 @@ function corPintarRedactar() {
   const el = document.getElementById('cor-ver'), r = corRedac, c = _corC(); if (!el || !r || !c) return;
   _corContactos();
   const tit = { nuevo: 'Mail nuevo', responder: 'Responder', todos: 'Responder a todos', reenviar: 'Reenviar' }[r.modo] || 'Mail';
-  const adj = corAdjNuevos.map((f, i) => `<span class="cor-adj">📎 ${escHtml(f.name)} <small>${_corTam(f.size)}</small> <a href="#" onclick="corQuitarAdj(${i}); return false" title="Sacar este adjunto">✕</a></span>`).join('')
+  const adj = corAdjNuevos.map((f, i) => f.mini ? '' : `<span class="cor-adj">📎 ${escHtml(f.name)} <small>${_corTam(f.size)}</small> <a href="#" onclick="corQuitarAdj(${i}); return false" title="Sacar este adjunto">✕</a></span>`).join('')
     + (r.adjOrig ? `<span class="cor-adj" title="Van los adjuntos del mail original">📎 ${r.adjOrig} adjunto${r.adjOrig > 1 ? 's' : ''} del original</span>` : '');
   el.innerHTML = `<div class="wab-chat-head">${_act('wab-volver', 'corCancelar()', 'Volver', WAB_ICO_VOLVER)}<div class="wab-chat-tit"><b>${tit}</b><span>Sale desde ${escHtml(c.direccion)}</span></div>${_act('', 'corCancelar()', 'Descartar', COR_ICO.cerrar)}</div>
     <div class="cor-form">
@@ -8935,6 +8953,7 @@ function corPintarRedactar() {
       <label for="cor-asunto">Asunto</label><input id="cor-asunto" type="text" data-no-upper autocomplete="off" value="${escHtml(r.asunto)}" oninput="corRedac.asunto = this.value">
       <textarea id="cor-texto" data-no-upper oninput="corRedac.texto = this.value"></textarea>
     </div>
+    ${_corMinisHtml()}
     <div class="cor-form-pie">
       <label class="cor-adjuntar">📎 Adjuntar<input type="file" multiple hidden onchange="corSumarAdj(this.files); this.value = ''"></label>
       ${_corRedEscHtml()}
@@ -8943,12 +8962,56 @@ function corPintarRedactar() {
     </div>`;
   document.getElementById('cor-texto').value = r.texto;
 }
+// (v222, 13-dic-2026, JP: «que cuando escanee del mail algo, me muestre el mensaje con una miniatura de lo que se escaneó»)
+// El PDF del programita de escaneo lleva cada hoja como un JPEG entero adentro: se saca de ahí, sin lector de PDF.
+// Un PDF de otro origen puede no tenerlo así: en ese caso queda la pastilla con el nombre, como siempre.
+const COR_MINI_MAX = 6;
+async function _corMini(blob) {
+  const url = URL.createObjectURL(blob);
+  try {
+    const im = new Image(); im.src = url; await im.decode();
+    const k = Math.min(1, 320 / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(im.naturalWidth * k)); cv.height = Math.max(1, Math.round(im.naturalHeight * k));
+    const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+    cx.imageSmoothingQuality = 'high'; cx.drawImage(im, 0, 0, cv.width, cv.height);
+    return cv.toDataURL('image/jpeg', .8);
+  } finally { URL.revokeObjectURL(url); }
+}
+async function _corMinis(f) {
+  const v = _corPrevTipo(f.type, f.name);
+  try {
+    if (v === 'img') return { pags: 1, imgs: [await _corMini(f)] };
+    if (v !== 'pdf') return null;
+    const u8 = new Uint8Array(await f.arrayBuffer()), txt = new TextDecoder('latin1').decode(u8);
+    const re = /\/Filter \/DCTDecode \/Length (\d+) >>\s*?stream\r?\n/g, imgs = []; let m, pags = 0;
+    while ((m = re.exec(txt))) {
+      const ini = m.index + m[0].length, fin = ini + Number(m[1]);
+      if (u8[ini] !== 0xFF || u8[ini + 1] !== 0xD8) continue;
+      pags++; re.lastIndex = fin;
+      if (imgs.length < COR_MINI_MAX) imgs.push(await _corMini(new Blob([u8.subarray(ini, fin)], { type: 'image/jpeg' })));
+    }
+    return imgs.length ? { pags, imgs } : null;
+  } catch (e) { console.warn('[correo] miniatura:', f.name, e); return null; }
+}
+let corNuevoUrl = '';
+function corAdjNuevoVer(i) {   // tocar la miniatura: el archivo entero, antes de mandarlo
+  const x = corAdjNuevos[i]; if (!x) return;
+  const v = _corPrevTipo(x.type, x.name), bin = atob(x.b64), u8 = new Uint8Array(bin.length);
+  for (let n = 0; n < bin.length; n++) u8[n] = bin.charCodeAt(n);
+  if (corNuevoUrl) URL.revokeObjectURL(corNuevoUrl);
+  corNuevoUrl = URL.createObjectURL(new Blob([u8], { type: v === 'pdf' ? 'application/pdf' : x.type }));
+  _corOv(x.name, v === 'pdf' ? `<iframe src="${corNuevoUrl}" title="${escHtml(x.name)}"></iframe>` : `<img src="${corNuevoUrl}" alt="${escHtml(x.name)}">`, '', true, 'prev');
+}
+function _corMinisHtml() {
+  const t = corAdjNuevos.map((x, i) => !x.mini ? '' : `<div class="cor-mini"><button type="button" class="cor-mini-ver" onclick="corAdjNuevoVer(${i})" title="Ver ${escHtml(x.name)}">${x.mini.imgs.map((s, n) => `<img src="${s}" alt="Hoja ${n + 1} de ${escHtml(x.name)}">`).join('')}${x.mini.pags > x.mini.imgs.length ? `<b>+${x.mini.pags - x.mini.imgs.length}</b>` : ''}</button><div class="cor-mini-pie"><span title="${escHtml(x.name)}">${escHtml(x.name)}</span><small>${x.mini.pags > 1 ? x.mini.pags + ' caras · ' : ''}${_corTam(x.size)}</small><a href="#" onclick="corQuitarAdj(${i}); return false" title="Sacar este adjunto">✕</a></div></div>`).join('');
+  return t ? `<div class="cor-minis">${t}</div>` : '';
+}
 async function corSumarAdj(files) {
   for (const f of [...(files || [])]) {
     if (corAdjNuevos.reduce((s, x) => s + x.size, 0) + f.size > 15 * 1024 * 1024) { _errAviso('❌ Los adjuntos pasan los 15 MB: mandá el resto en otro mail'); break; }
     try {
       const b64 = await new Promise((ok, mal) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] || ''); fr.onerror = () => mal(fr.error); fr.readAsDataURL(f); });
-      corAdjNuevos.push({ name: f.name, type: f.type, size: f.size, b64 });
+      corAdjNuevos.push({ name: f.name, type: f.type, size: f.size, b64, mini: await _corMinis(f) });
     } catch (e) { _errAviso('❌ No se pudo leer ' + f.name); }
   }
   corPintarRedactar();
@@ -12782,7 +12845,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v221-escaner-compartido';
+const CRM_VERSION = 'crm-adorno-v222-correo-miniatura-escaneo';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -12930,7 +12993,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=146"></script>
+<script src="manual.js?v=147"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
