@@ -1899,6 +1899,10 @@ html.dark .wab-bts span { background: rgba(255,255,255,.12); color: #53bdeb; }
 .wab-adj-prev { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; padding: 6px; border: 1px solid #a7f3d0; border-radius: 18px; background: #f0fdf4; max-height: 200px; overflow-y: auto; }
 .wab-adj { display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 4px; border-radius: 16px; background: #fff; border: 1px solid #d1fae5; max-width: 260px; }
 .wab-adj img { display: block; height: 64px; max-width: 110px; object-fit: cover; border-radius: 12px; }
+.wab-adj.hojas { max-width: 100%; flex-wrap: wrap; }
+.wab-adj-hojas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; background: none; border: 0; padding: 2px; cursor: zoom-in; }
+.wab-adj-hojas img { height: 104px; max-width: 150px; object-fit: contain; background: #fff; border: 1px solid #9ca3af; border-radius: 6px; }
+.wab-adj-hojas b { font-size: 14px; color: #065f46; padding: 0 4px; }
 .wab-adj-ico { font-size: 26px; line-height: 1; padding-left: 6px; }
 .wab-adj-nom { display: flex; flex-direction: column; min-width: 0; font-size: 12px; max-width: 150px; }
 .wab-adj-nom b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -5866,7 +5870,7 @@ function waBandejaRenderPie() {
   const porWeb = !dentro && _wabPuedeWeb();
   const adj = (dentro || (porWeb && _wabWebAdj())) ? (wabAdj[k] || []) : [];
   const adjHtml = adj.length
-    ? `<div class="wab-adj-prev">${adj.map((a, i) => `<div class="wab-adj">${a.tipo === 'image' ? `<img src="${a.url}" alt="">` : `<span class="wab-adj-ico">${a.tipo === 'video' ? '🎥' : '📄'}</span>`}<span class="wab-adj-nom" title="${escHtml(a.nombre)}"><b>${escHtml(a.tipo === 'image' ? 'Foto' : a.nombre)}</b><small>${escHtml(_wabTam(a.blob.size))}</small></span>${_act('bad', `_wabQuitarAdj(${i})`, 'Sacarlo (no se manda)', ICO.cruz)}</div>`).join('')}
+    ? `<div class="wab-adj-prev">${adj.map((a, i) => `<div class="wab-adj${a.mini ? ' hojas' : ''}">${a.mini ? _wabAdjHojas(a, i) : a.tipo === 'image' ? `<img src="${a.url}" alt="">` : `<span class="wab-adj-ico">${a.tipo === 'video' ? '🎥' : '📄'}</span>`}<span class="wab-adj-nom" title="${escHtml(a.nombre)}"><b>${escHtml(a.tipo === 'image' ? 'Foto' : a.nombre)}</b><small>${escHtml(_wabTam(a.blob.size))}</small></span>${_act('bad', `_wabQuitarAdj(${i})`, 'Sacarlo (no se manda)', ICO.cruz)}</div>`).join('')}
         <span class="wab-adj-txt">${adj.length === 1 ? 'Listo para mandar' : `${adj.length} listos para mandar`}. Lo que escribas abajo va como texto ${adj.length === 1 ? (adj[0].tipo === 'image' ? 'de la foto' : 'del archivo') : 'del primero'}. Enter ${adj.length === 1 ? 'lo manda' : 'los manda'}.</span></div>`
     : '';
   const btnFoto = _act('wab-clip', "document.getElementById('wab-file').click()", 'Mandar fotos o archivos (también los podés pegar con Ctrl+V o arrastrar a la charla)', WAB_ICO_CLIP)
@@ -5919,7 +5923,7 @@ async function _wabPrepararAdj(file) {
   if (!tipo) throw new Error(`«${nombre}»: WhatsApp no deja mandar ese tipo de archivo (sí fotos, videos MP4, PDF, Word, Excel, PowerPoint y texto)`);
   if (!file.size) throw new Error(`«${nombre}» está vacío`);
   if (file.size > WAB_ADJ_TOPE) throw new Error(`«${nombre}» pesa ${_wabTam(file.size)}: el tope es 16 MB`);
-  return { tipo, blob: file, url: URL.createObjectURL(file), nombre, mime };
+  return { tipo, blob: file, url: URL.createObjectURL(file), nombre, mime, mini: tipo === 'document' ? await _corMinis(file) : null };   // (v225) las hojas de un escaneo
 }
 // (v160, JP: «que en el mensaje por WhatsApp Web pueda adjuntar archivos también») El cuadro donde se adjunta: el de
 // siempre, o el de «Mandar por WhatsApp Web» si el complemento de esa compu ya sabe pasar archivos (1.1 o más).
@@ -6026,6 +6030,15 @@ async function _wabSumarAdj(files) {
   waBandejaRenderPie();
   const t2 = _wabCuadro();
   if (t2) { t2.focus(); t2.setSelectionRange(t2.value.length, t2.value.length); }
+}
+// (v225, 13-dic-2026, JP: «que en el módulo Clientes también se vean todas las hojas») lo escaneado, hoja por hoja, en la
+// charla: las mismas miniaturas que en el mail. Tocándolas se abre el PDF entero, antes de mandarlo.
+function _wabAdjHojas(a, i) {
+  return `<button type="button" class="wab-adj-hojas" onclick="_wabAdjVer(${i})" title="Ver ${escHtml(a.nombre)}">${a.mini.imgs.map((s, n) => `<img src="${s}" alt="Hoja ${n + 1} de ${escHtml(a.nombre)}">`).join('')}${a.mini.pags > a.mini.imgs.length ? `<b>+${a.mini.pags - a.mini.imgs.length}</b>` : ''}</button>`;
+}
+function _wabAdjVer(i) {
+  const a = wabSel && (wabAdj[_wabKey(wabSel.local_id, wabSel.celular)] || [])[i]; if (!a) return;
+  _corOv(a.nombre, `<iframe src="${a.url}" title="${escHtml(a.nombre)}"></iframe>`, '', true, 'prev');
 }
 function _wabSumarFoto(file) { return _wabSumarAdj([file]); }
 function _wabQuitarAdj(i) {
@@ -9029,7 +9042,7 @@ function corPintarRedactar() {
 // (v222, 13-dic-2026, JP: «que cuando escanee del mail algo, me muestre el mensaje con una miniatura de lo que se escaneó»)
 // El PDF del programita de escaneo lleva cada hoja como un JPEG entero adentro: se saca de ahí, sin lector de PDF.
 // Un PDF de otro origen puede no tenerlo así: en ese caso queda la pastilla con el nombre, como siempre.
-const COR_MINI_MAX = 6;
+const COR_MINI_MAX = 8;
 async function _corMini(blob) {
   const url = URL.createObjectURL(blob);
   try {
@@ -13058,7 +13071,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v224-timbre';
+const CRM_VERSION = 'crm-adorno-v225-hojas-whatsapp';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -13206,7 +13219,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=149"></script>
+<script src="manual.js?v=150"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
