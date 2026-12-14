@@ -1790,6 +1790,14 @@ html.dark .wab-it-nota { color: #fcd34d; background: rgba(180, 83, 9, .28); }
 @media (max-width: 700px) { .wab-nota-btn { max-width: 110px; } }
 .wab-ag-i { margin-left: auto; border: 0; background: none; color: #5b21b6; font-size: 16px; line-height: 1; cursor: pointer; padding: 2px 6px; border-radius: 999px; }
 .wab-ag-i:hover { background: #ede9fe; }
+.wab-at-btn { border-color: #86efac; color: #166534; white-space: nowrap; }
+.wab-at-btn:hover { background: #dcfce7; }
+.wab-at-btn.pend { border-color: #fca5a5; color: #991b1b; }
+.wab-at-btn.pend:hover { background: #fee2e2; }
+html.dark .wab-at-btn { background: transparent; color: #86efac; border-color: #16a34a; }
+html.dark .wab-at-btn.pend { color: #fca5a5; border-color: #b91c1c; }
+.wab-web-falta { margin-top: 4px; font-size: 12px; color: #92400e; }
+.wab-web-falta:empty { display: none; }
 .wab-ag-chip { border-color: #86efac; color: #166534; }
 html.dark .wab-ag-chip { color: #86efac; border-color: #16a34a; }
 .wab-ag-btn { border-color: #86efac; color: #166534; }
@@ -5170,7 +5178,7 @@ function waBandejaAvisar() {
   const nuevos = wabConvs.filter(c => c.atender && c.ult_in_at && puedeOperarLocal(c.local_id) && !wabAvisados.has(marca(c)));
   nuevos.forEach(c => wabAvisados.add(marca(c)));
   // (v171) el pase de Clodi se anota aparte («D|…»): suena aunque la charla ya hubiera avisado como «para atender»
-  const pases = wabConvs.filter(c => c.bot_estado === 'derivado' && c.ult_in_at && puedeOperarLocal(c.local_id) && !wabAvisados.has('D|' + marca(c)));
+  const pases = wabConvs.filter(c => c.bot_estado === 'derivado' && c.atender && c.ult_in_at && puedeOperarLocal(c.local_id) && !wabAvisados.has('D|' + marca(c)));
   pases.forEach(c => wabAvisados.add('D|' + marca(c)));
   if (nuevos.length || pases.length) { try { localStorage.setItem('ca_wab_avisados', JSON.stringify([...wabAvisados].slice(-600))); } catch(_) {} }
   const pasesAv = pases.filter(c => !viendo(c));
@@ -5255,7 +5263,7 @@ function waBandejaRenderLista() {
     const tags = [
       varios && !wabLocal ? `<span class="wab-tag local">${escHtml(_wabLocalNom(c.local_id))}</span>` : '',
       c.sugerencia ? `<span class="wab-tag">sugerencia</span>` : '',
-      c.bot_estado === 'derivado' ? `<span class="wab-tag derivado">pasada al local</span>` : '',
+      c.bot_estado === 'derivado' && c.atender ? `<span class="wab-tag derivado">pasada al local</span>` : '',
       c.atender && !c.sugerencia && c.bot_estado !== 'derivado' ? `<span class="wab-tag atender">para atender</span>` : '',
       c.sin_leer > 0 ? `<span class="wab-n">${c.sin_leer > 99 ? '99+' : c.sin_leer}</span>` : '',
     ].join('');
@@ -5314,7 +5322,7 @@ function waBandejaRenderHead() {
   const html = `${_act('wab-volver', 'waBandejaVolver()', 'Volver a la lista', WAB_ICO_VOLVER)}
     <div class="wab-av">${escHtml(_wabInicial(c))}</div>
     <div class="wab-chat-tit"><b>${escHtml(_wabNombre(c))}</b><span>${escHtml(sub)}</span></div>
-    ${_wabBotChip(c)}${_wabNotaBtn(c)}${_wabAgendarBtn(c)}${_wabSugBtn(c)}`;
+    ${_wabBotChip(c)}${_wabAtenderBtn(c)}${_wabNotaBtn(c)}${_wabAgendarBtn(c)}${_wabSugBtn(c)}`;
   if (h._html !== html) { h._html = html; h.innerHTML = html; }   // solo si cambió: si no, el botón se rehace bajo el mouse
 }
 function waBandejaRenderChat() {
@@ -5348,6 +5356,27 @@ function waBandejaRenderChat() {
   waBandejaRenderPie();
   // fotos y stickers (de la clienta o mandados desde el celular del local) se bajan solos; audios, videos y archivos, al tocarlos
   wabMsgs.forEach(x => { const tm = _wabTipoMedia(x); if ((tm === 'image' || tm === 'sticker') && !wabMedia[x.id]) _wabMedia(x.id); });
+}
+// (14-dic-2026, JP: «muchas charlas quedan pasadas al local, pero la charla no continúa, capaz es un cliente diciendo
+// "Ok, gracias"… las chicas tendrían que poder cambiarle el estado») El local marca la charla como atendida: deja de
+// figurar «para atender» / «pasada al local» hasta que la clienta vuelva a escribir. Y al revés: la puede dejar marcada
+// para atender. No cambia lo que hace el bot (crm_wa_marcar_atender).
+function _wabAtenderBtn(c) {
+  if (!c.ult_id || !puedeOperarLocal(c.local_id) || !permVe('crm.wa_responder', c.local_id)) return '';
+  return c.atender
+    ? `<button type="button" class="wab-sug-btn wab-at-btn" onclick="waBandejaAtender(false)" title="Ya está: no hay nada que responder. Sale de «para atender» hasta que vuelva a escribir">✔ Atendida</button>`
+    : `<button type="button" class="wab-sug-btn wab-at-btn pend" onclick="waBandejaAtender(true)" title="Dejarla marcada «para atender», para que no se pase">📌 Para atender</button>`;
+}
+async function waBandejaAtender(on) {
+  if (!wabSel) return;
+  const { local_id: local, celular } = wabSel;
+  try {
+    if (!(await _wabRegistra('crm.wa_responder', local, { celular, que: on ? 'marcar para atender' : 'marcar atendida' }, 'charla:' + celular))) return;
+    await _rpcBot('crm_wa_marcar_atender', { p_local: local, p_celular: celular, p_atender: !!on });
+    toast(on ? '📌 Quedó marcada para atender' : '✔ Charla atendida: vuelve a aparecer si escribe de nuevo');
+    await waBandejaCargar();
+    wabPieFirma = ''; waBandejaRenderChat();
+  } catch(e) { toast('❌ ' + _errTxt(e)); }
 }
 function _wabBotChip(c) {
   const modo = c.bot_modo || waBotModo[c.local_id] || 'off';
@@ -5830,7 +5859,7 @@ function waBandejaRenderPie() {
   const sug = [...wabMsgs].reverse().find(x => x.bot_estado === 'sugerido') || null;
   const ultIn = [...wabMsgs].reverse().find(x => x.direccion === 'in');
   const dentro = !!ultIn && (Date.now() - new Date(ultIn.creado_at).getTime()) < WA_VENTANA_H * 3600 * 1000;
-  const firma = `${k}|${sug ? sug.id : 0}|${dentro}|${wabEdit[k] || 0}|${ultIn ? ultIn.id : 0}|${_wabAtiendeVigente() ? wabAtiende.nombre : ''}|${(wabConvs.find(c => _wabKey(c.local_id, c.celular) === k) || {}).bot_estado || ''}|${(wabAdj[k] || []).map(a => a.url).join(',')}`;
+  const firma = `${k}|${sug ? sug.id : 0}|${dentro}|${wabEdit[k] || 0}|${ultIn ? ultIn.id : 0}|${_wabAtiendeVigente() ? wabAtiende.nombre : ''}|${(wabConvs.find(c => _wabKey(c.local_id, c.celular) === k) || {}).bot_estado || ''}|${(wabConvs.find(c => _wabKey(c.local_id, c.celular) === k) || {}).atender ? 1 : 0}|${(wabAdj[k] || []).map(a => a.url).join(',')}`;
   if (firma === wabPieFirma) return;
   wabPieFirma = firma;
   // (12-nov-2026, JP) La Oficina mira las charlas de los locales pero no les responde a sus clientes (wa-enviar también
@@ -5866,7 +5895,7 @@ function waBandejaRenderPie() {
   if (conv && conv.bot_estado === 'derivado' && dentro) {
     el.innerHTML = sugHtml + `<div class="wa-sug" style="border-color:#f59e0b"><div class="wa-sug-t">${ICO.robot} Clodi pasó esta consulta al local${conv.derivado_motivo ? ` · <span style="font-weight:400">${escHtml(conv.derivado_motivo)}</span>` : ''}</div>
       <div class="wa-sug-motivo">Al tomarla, el sistema te pregunta quién sos (por la cara o eligiendo tu nombre) y le manda a la clienta un saludo diciéndole que está hablando con vos.</div>
-      <div class="wa-sug-acts" style="align-items:center;gap:10px">${btnPedido}<button type="button" class="btn-pastilla wab-tomar" onclick="waBandejaTomar()" style="border-radius:999px;padding:8px 18px;background:#128c7e;color:#fff;border:0;font:inherit;font-weight:600;cursor:pointer">🙋 Tomar la consulta${_wabAtiendeVigente() ? ` como ${escHtml(wabAtiende.nombre)}` : ''}</button></div></div>`;
+      <div class="wa-sug-acts" style="align-items:center;gap:10px">${btnPedido}<button type="button" class="btn-pastilla wab-tomar" onclick="waBandejaTomar()" style="border-radius:999px;padding:8px 18px;background:#128c7e;color:#fff;border:0;font:inherit;font-weight:600;cursor:pointer">🙋 Tomar la consulta${_wabAtiendeVigente() ? ` como ${escHtml(wabAtiende.nombre)}` : ''}</button>${conv.atender ? `<button type="button" class="wab-sug-btn wab-at-btn" onclick="waBandejaAtender(false)" title="No hay nada que responder (por ejemplo, solo dijo «ok, gracias»): sale de «para atender» sin mandarle nada">✔ No hace falta responder</button>` : ''}</div></div>`;
     return;
   }
   const firmaHtml = _wabAtiendeVigente()
@@ -5895,7 +5924,7 @@ function waBandejaRenderPie() {
     : '';
   el.innerHTML = sugHtml + firmaHtml + _wabEscMenuHtml(k) + adjHtml + (dentro
     ? `<div class="wa-reply">${btnPedido}${btnFoto}<textarea id="wab-txt" data-no-upper rows="1" placeholder="${adj.length ? 'Texto (opcional)' : 'Escribí un mensaje'}" title="Enter manda · Shift+Enter, otra línea · Ctrl+V pega una foto o un archivo" oninput="wabBorr['${k}'] = this.value" onpaste="_wabPegar(event)" onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); waBandejaEnviar(); }">${escHtml(wabBorr[k] || '')}</textarea>${_act('primary wa', 'waBandejaEnviar()', adj.length ? 'Mandar por WhatsApp (Enter)' : 'Mandar el mensaje por WhatsApp (Enter)', ICO.enviar)}</div>`
-    : `<div style="display:flex;gap:6px;align-items:center">${btnPedido}<div class="wa-reply-nota" style="margin-top:0;flex:1">${ultIn ? `Pasaron más de ${WA_VENTANA_H} h desde el último mensaje` : 'La clienta todavía no le escribió a este número: WhatsApp no deja escribirle primero (solo salen los avisos automáticos de los pedidos).'}${porWeb ? '' : borrHtml}</div></div>${webHtml}`);
+    : `<div style="display:flex;gap:6px;align-items:center">${btnPedido}<div class="wa-reply-nota" style="margin-top:0;flex:1">${ultIn ? `Pasaron más de ${WA_VENTANA_H} h desde el último mensaje` : 'La clienta todavía no le escribió a este número: WhatsApp no deja escribirle primero (solo salen los avisos automáticos de los pedidos).'}${porWeb ? '' : borrHtml}${porWeb ? '' : `<div class="wab-web-falta">${_wabWebFalta()}</div>`}</div></div>${webHtml}`);
 }
 // (25-nov-2026, JP: «que en el chat de WhatsApp te deje pegar una imagen» y «que pueda arrastrar archivos a las
 // conversaciones») Fotos, videos y archivos a la clienta: se pegan con Ctrl+V en el cuadro, se arrastran a la charla o se
@@ -6107,6 +6136,14 @@ function _wabPegar(e) {
 }
 // (30-nov-2026) «Mandar por WhatsApp Web»: solo en la compu del local de la charla (WhatsApp Web está vinculado a ese
 // número) y con el complemento instalado (deja la marca data-ca-wa-cortina en la página).
+// (14-dic-2026, JP: «se borró el botón… para enviar mensaje cuando ya habían pasado más de 24 h») El botón no se ve
+// si falta alguna de estas condiciones: acá se dice cuál, para que no parezca que desapareció.
+function _wabWebFalta() {
+  if (VC) return 'En «Ver como» no se manda por WhatsApp Web.';
+  if (!session || _locMin(session.local_id) !== _locMin(wabSel && wabSel.local_id)) return `Para escribirle igual por WhatsApp Web hay que entrar con la cuenta de ${escHtml(_wabLocalNom(wabSel.local_id))}, en la compu del local.`;
+  if (!document.documentElement.getAttribute('data-ca-wa-cortina')) return 'Para escribirle igual falta el complemento de WhatsApp Web en este navegador (no está instalado o está apagado): por eso no aparece el botón «Mandar por WhatsApp Web».';
+  return '';
+}
 function _wabPuedeWeb() {
   return !!document.documentElement.getAttribute('data-ca-wa-cortina') && !!wabSel && !VC
     && _locMin(session && session.local_id) === _locMin(wabSel.local_id) && permVe('crm.wa_responder', wabSel.local_id);
@@ -13078,7 +13115,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v226-correo-un-renglon';
+const CRM_VERSION = 'crm-adorno-v227-charla-atendida';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -13226,7 +13263,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=151"></script>
+<script src="manual.js?v=152"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
