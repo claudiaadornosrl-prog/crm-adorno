@@ -1798,6 +1798,18 @@ html.dark .wab-at-btn { background: transparent; color: #86efac; border-color: #
 html.dark .wab-at-btn.pend { color: #fca5a5; border-color: #b91c1c; }
 .wab-web-falta { margin-top: 4px; font-size: 12px; color: #92400e; }
 .wab-web-falta:empty { display: none; }
+/* (14-dic-2026, JP) respuestas rápidas: la tira de pastillas arriba del cuadro y las filas del editor */
+.cor-escbar.wab-rap { margin: 0 0 8px; background: #d1fae5; color: #064e3b; }
+.wab-rap .cor-chip { background: #fff; color: #064e3b; border-color: #059669; }
+.wab-rap .cor-chip.ed { border-style: dashed; }
+.wab-rap-fila { display: flex; gap: 6px; align-items: center; background: #fff; border: 1px solid #cfe3f1; border-radius: 16px; padding: 7px 8px 7px 12px; margin-bottom: 6px; }
+.wab-rap-fila > div { flex: 1; min-width: 0; }
+.wab-rap-fila b { font-size: 13.5px; color: #0f172a; }
+.wab-rap-fila em { font-style: normal; font-size: 11px; font-weight: 600; color: #5b21b6; background: #ede9fe; border-radius: 999px; padding: 1px 8px; margin-left: 4px; }
+.wab-rap-fila small { display: block; color: #475569; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wab-rap-fila .cor-chip { flex: none; background: #fff; color: #1e293b; border-color: #94a3b8; }
+.wab-rap-fila .cor-chip.bo { color: #b91c1c; border-color: #fca5a5; }
+.wab-rap-form { display: flex; flex-direction: column; gap: 8px; }
 .wab-ag-chip { border-color: #86efac; color: #166534; }
 html.dark .wab-ag-chip { color: #86efac; border-color: #16a34a; }
 .wab-ag-btn { border-color: #86efac; color: #166534; }
@@ -5091,6 +5103,7 @@ async function waBandejaCargar() {
     // (14-nov) Hub: todos los locales si tiene «Ver otros locales» habilitado; si no, el suyo
     wabConvs = await _rpcBot('crm_wa_bandeja', { p_local: (session.isAdmin || perm('crm.ver_otros_locales') === 'h') ? null : session.local_id, p_dias: 60 }) || [];
     await waNotasCargar();
+    await waRapidasCargar();
   } catch(e) {
     console.warn('crm_wa_bandeja:', e);
     const el = document.getElementById('wab-items');
@@ -5910,7 +5923,7 @@ function waBandejaRenderPie() {
         <span class="wab-adj-txt">${adj.length === 1 ? 'Listo para mandar' : `${adj.length} listos para mandar`}. Lo que escribas abajo va como texto ${adj.length === 1 ? (adj[0].tipo === 'image' ? 'de la foto' : 'del archivo') : 'del primero'}. Enter ${adj.length === 1 ? 'lo manda' : 'los manda'}.</span></div>`
     : '';
   const btnFoto = _act('wab-clip', "document.getElementById('wab-file').click()", 'Mandar fotos o archivos (también los podés pegar con Ctrl+V o arrastrar a la charla)', WAB_ICO_CLIP)
-    + `<input type="file" id="wab-file" multiple accept="${WAB_ADJ_ACCEPT}" hidden onchange="_wabSumarAdj([...this.files]); this.value = ''">` + _wabEscBoton();
+    + `<input type="file" id="wab-file" multiple accept="${WAB_ADJ_ACCEPT}" hidden onchange="_wabSumarAdj([...this.files]); this.value = ''">` + _wabEscBoton() + _wabRapBoton();
   // (25-nov) fuera de las 24 h: si un botón dejó el mensaje armado (cumpleaños, ficha de la clienta…), se muestra para copiarlo
   const borr = String(wabBorr[k] || '').trim();
   const borrHtml = !dentro && borr
@@ -5920,11 +5933,11 @@ function waBandejaRenderPie() {
   // puedan ver el fondo del WhatsApp Web») Fuera de las 24 h, en las compus que tienen el complemento del local, el
   // mensaje sale por WhatsApp Web en una ventanita tapada: solo se ve el mensaje. Cuando contestan, la charla sigue acá.
   const webHtml = porWeb
-    ? `<div class="wa-reply wab-web">${_wabWebAdj() ? btnFoto : ''}<textarea id="wab-web-txt" data-no-upper rows="1" placeholder="${adj.length ? 'Texto (opcional)' : 'Escribí un mensaje'}" title="Sale por WhatsApp Web: Enter abre la ventanita para mandarlo" onpaste="_wabPegar(event)" oninput="wabBorr['${k}'] = this.value" onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); waBandejaPorWeb(); }">${escHtml(wabBorr[k] || '')}</textarea><button type="button" class="wab-web-btn" onclick="waBandejaPorWeb()" title="Abre una ventana chica de WhatsApp Web con este mensaje ya escrito: revisalo y apretá Enter">Mandar por WhatsApp Web</button></div>`
+    ? `<div class="wa-reply wab-web">${_wabWebAdj() ? btnFoto : _wabRapBoton()}<textarea id="wab-web-txt" data-no-upper rows="1" placeholder="${adj.length ? 'Texto (opcional)' : 'Escribí un mensaje'}" title="Sale por WhatsApp Web: Enter abre la ventanita para mandarlo" onpaste="_wabPegar(event)" oninput="wabBorr['${k}'] = this.value" onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); waBandejaPorWeb(); }">${escHtml(wabBorr[k] || '')}</textarea><button type="button" class="wab-web-btn" onclick="waBandejaPorWeb()" title="Abre una ventana chica de WhatsApp Web con este mensaje ya escrito: revisalo y apretá Enter">Mandar por WhatsApp Web</button></div>`
     : '';
-  el.innerHTML = sugHtml + firmaHtml + _wabEscMenuHtml(k) + adjHtml + (dentro
+  el.innerHTML = sugHtml + firmaHtml + _wabEscMenuHtml(k) + _wabRapMenuHtml(k) + adjHtml + (dentro
     ? `<div class="wa-reply">${btnPedido}${btnFoto}<textarea id="wab-txt" data-no-upper rows="1" placeholder="${adj.length ? 'Texto (opcional)' : 'Escribí un mensaje'}" title="Enter manda · Shift+Enter, otra línea · Ctrl+V pega una foto o un archivo" oninput="wabBorr['${k}'] = this.value" onpaste="_wabPegar(event)" onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); waBandejaEnviar(); }">${escHtml(wabBorr[k] || '')}</textarea>${_act('primary wa', 'waBandejaEnviar()', adj.length ? 'Mandar por WhatsApp (Enter)' : 'Mandar el mensaje por WhatsApp (Enter)', ICO.enviar)}</div>`
-    : `<div style="display:flex;gap:6px;align-items:center">${btnPedido}<div class="wa-reply-nota" style="margin-top:0;flex:1">${ultIn ? `Pasaron más de ${WA_VENTANA_H} h desde el último mensaje` : 'La clienta todavía no le escribió a este número: WhatsApp no deja escribirle primero (solo salen los avisos automáticos de los pedidos).'}${porWeb ? '' : borrHtml}${porWeb ? '' : `<div class="wab-web-falta">${_wabWebFalta()}</div>`}</div></div>${webHtml}`);
+    : `<div style="display:flex;gap:6px;align-items:center">${btnPedido}${porWeb ? '' : _wabRapBoton()}<div class="wa-reply-nota" style="margin-top:0;flex:1">${ultIn ? `Pasaron más de ${WA_VENTANA_H} h desde el último mensaje` : 'La clienta todavía no le escribió a este número: WhatsApp no deja escribirle primero (solo salen los avisos automáticos de los pedidos).'}${porWeb ? '' : borrHtml}${porWeb ? '' : `<div class="wab-web-falta">${_wabWebFalta()}</div>`}</div></div>${webHtml}`);
 }
 // (25-nov-2026, JP: «que en el chat de WhatsApp te deje pegar una imagen» y «que pueda arrastrar archivos a las
 // conversaciones») Fotos, videos y archivos a la clienta: se pegan con Ctrl+V en el cuadro, se arrastran a la charla o se
@@ -6228,6 +6241,130 @@ async function waBandejaPorWeb() {
 function _wabAltoCuadro(t) { if (!t) return; t.style.height = '34px'; if (t.scrollHeight > 36) t.style.height = Math.min(120, t.scrollHeight + 2) + 'px'; }
 document.addEventListener('input', e => { const t = e.target; if (t && (t.id === 'wab-txt' || t.id === 'wab-web-txt')) _wabAltoCuadro(t); });
 document.addEventListener('focusin', e => { const t = e.target; if (t && (t.id === 'wab-txt' || t.id === 'wab-web-txt')) _wabAltoCuadro(t); });
+// (14-dic-2026, JP: «respuestas rápidas: por ejemplo datos bancarios, de la cuenta de Mercado Pago o de la cuenta del
+// Galicia») Textos ya armados (tabla wa_respuestas_rapidas; sin local = todos los locales). El ⚡ del pie abre la tira; al
+// tocar una, el texto queda en el cuadro para revisarlo y mandarlo (no sale solo). Pasadas las 24 h sin WhatsApp Web queda
+// armado para copiarlo. Las carga y las cambia solo un administrador (un CBU mal escrito manda la plata a otro lado):
+// crm_wa_rapida_guardar / crm_wa_rapida_borrar. Si la tabla no está, no se muestra nada.
+let wabRap = [], wabRapMenu = '', wabRapAt = 0;
+const WAB_ICO_RAYO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>';
+async function waRapidasCargar(forzar) {
+  if (!forzar && Date.now() - wabRapAt < 5 * 60 * 1000) return;
+  try {
+    wabRap = await supaGet('wa_respuestas_rapidas', { select: 'id,titulo,texto,local_id,orden', order: 'orden.asc,id.asc', limit: '200' }) || [];
+    wabRapAt = Date.now();
+  } catch (_) { /* sin tabla o sin permiso: sin respuestas rápidas */ }
+}
+function _wabRapDe(local) { const l = String(local || '').toLowerCase(); return wabRap.filter(r => !r.local_id || String(r.local_id).toLowerCase() === l); }
+function _wabRapBoton() {
+  if (!wabSel || (!_wabRapDe(wabSel.local_id).length && !(session.isAdmin && !VC))) return '';
+  return _act('wab-clip', 'wabRapAbrir()', 'Respuestas rápidas: textos ya armados (datos para transferir…) para poner en el mensaje', WAB_ICO_RAYO);
+}
+function wabRapAbrir() {
+  if (!wabSel) return;
+  const k = _wabKey(wabSel.local_id, wabSel.celular);
+  wabRapMenu = wabRapMenu === k ? '' : k;
+  _wabEscRepintar();
+  _wabAltoCuadro(document.getElementById('wab-txt') || document.getElementById('wab-web-txt'));
+}
+function _wabRapMenuHtml(k) {
+  if (!wabSel || wabRapMenu !== k) return '';
+  const rs = _wabRapDe(wabSel.local_id);
+  return `<div class="cor-escbar wab-rap"><b>⚡ ${rs.length ? 'Respuestas rápidas' : 'Todavía no hay respuestas rápidas cargadas'}</b>${rs.map(r => `<button type="button" class="cor-chip" onclick="wabRapPoner(${Number(r.id)})" title="${escHtml(r.texto)}">${escHtml(r.titulo)}</button>`).join('')}${session.isAdmin && !VC ? '<button type="button" class="cor-chip ed" onclick="waRapidasEditar()" title="Cargar, cambiar o borrar respuestas rápidas">✏️ Editar</button>' : ''}<button type="button" class="cor-chip" onclick="wabRapAbrir()">Cerrar</button></div>`;
+}
+function wabRapPoner(id) {
+  if (!wabSel) return;
+  const r = wabRap.find(x => Number(x.id) === Number(id));
+  if (!r) return;
+  const k = _wabKey(wabSel.local_id, wabSel.celular);
+  const cuadro = () => document.getElementById('wab-txt') || document.getElementById('wab-web-txt');
+  const ta = cuadro();
+  const antes = String(ta ? ta.value : (wabBorr[k] || '')).replace(/\s+$/, '');
+  const nuevo = (antes ? antes + '\n\n' : '') + r.texto;
+  wabBorr[k] = nuevo;
+  if (ta) ta.value = nuevo;
+  wabRapMenu = '';
+  _wabEscRepintar();
+  const t2 = cuadro();
+  if (t2) { t2.focus(); t2.setSelectionRange(t2.value.length, t2.value.length); _wabAltoCuadro(t2); toast('⚡ Quedó en el mensaje: revisalo y mandalo'); }
+  else toast('⚡ Quedó armado abajo, para copiarlo');
+}
+function waRapidasEditar() {
+  if (_vcFrena() || !session.isAdmin) return;
+  let edit = null, borrar = null;
+  const f = document.createElement('div');
+  f.className = 'wab-sug-fondo';
+  f.setAttribute('data-adorno-superior', '1');
+  f.innerHTML = `<div class="wab-sug-caja" role="dialog" aria-modal="true" aria-label="Respuestas rápidas" style="max-width:560px">
+    <div class="wab-sug-cab"><b>⚡ Respuestas rápidas de WhatsApp</b><button type="button" class="wab-sug-x" data-x title="Cerrar" aria-label="Cerrar">✕</button></div>
+    <div class="wab-sug-cuerpo">
+      <div class="wab-sug-sec"><div class="wab-sug-tit"><i>1</i>Las que hay</div><div data-lista></div></div>
+      <div class="wab-sug-sec"><div class="wab-sug-tit"><i>2</i><span data-tit2>Nueva respuesta</span></div>
+        <div class="wab-rap-form">
+          <input type="text" data-no-upper data-t maxlength="40" class="wab-ag-in" placeholder="Título corto (ej.: Transferencia Galicia)">
+          <textarea data-no-upper data-tx maxlength="1500" rows="5" placeholder="El texto tal cual le va a llegar a la clienta (titular, CBU, alias…)"></textarea>
+          <select data-l class="wab-ag-in"><option value="">Todos los locales</option>${Object.keys(LOCALES).map(l => `<option value="${l}">Solo ${escHtml(LOCALES[l].nombre)}</option>`).join('')}</select>
+        </div>
+        <p class="wab-sug-ayuda">En la charla aparece como una pastilla con el título. Al tocarla, el texto queda en el cuadro del mensaje: la vendedora lo revisa y lo manda. Revisá bien los números antes de guardar.</p>
+      </div>
+    </div>
+    <div class="wab-sug-pie"><button type="button" class="wab-sug-b" data-x>Cerrar</button><button type="button" class="wab-sug-b" data-nueva hidden>Dejar de cambiar</button><button type="button" class="wab-sug-b ok" data-ok>Guardar</button></div>
+  </div>`;
+  document.body.appendChild(f);
+  const q = s => f.querySelector(s);
+  const lista = q('[data-lista]'), tit = q('[data-t]'), txt = q('[data-tx]'), loc = q('[data-l]'), ok = q('[data-ok]'), nueva = q('[data-nueva]');
+  const pintar = () => {
+    lista.innerHTML = wabRap.length
+      ? wabRap.map(r => `<div class="wab-rap-fila"><div><b>${escHtml(r.titulo)}</b><em>${r.local_id ? escHtml(_wabLocalNom(String(r.local_id).toLowerCase())) : 'Todos'}</em><small>${escHtml(String(r.texto).replace(/\s+/g, ' '))}</small></div><button type="button" class="cor-chip" data-ed="${Number(r.id)}">✏️ Cambiar</button><button type="button" class="cor-chip bo" data-bo="${Number(r.id)}">${borrar === Number(r.id) ? '¿Seguro? Borrar' : '🗑 Borrar'}</button></div>`).join('')
+      : '<p class="wab-sug-ayuda" style="margin-top:0">Todavía no hay ninguna. Cargá la primera acá abajo.</p>';
+  };
+  const formulario = r => {
+    edit = r ? Number(r.id) : null;
+    tit.value = r ? r.titulo : ''; txt.value = r ? r.texto : ''; loc.value = r && r.local_id ? String(r.local_id).toLowerCase() : '';
+    q('[data-tit2]').textContent = r ? `Cambiar «${r.titulo}»` : 'Nueva respuesta';
+    nueva.hidden = !r; ok.textContent = r ? 'Guardar el cambio' : 'Guardar';
+  };
+  const refrescar = async () => { await waRapidasCargar(true); pintar(); wabPieFirma = ''; waBandejaRenderPie(); };
+  const tecla = e => { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); } };
+  const cerrar = () => { document.removeEventListener('keydown', tecla, true); f.remove(); };
+  document.addEventListener('keydown', tecla, true);
+  f.querySelectorAll('[data-x]').forEach(b => { b.onclick = cerrar; });
+  nueva.onclick = () => formulario(null);
+  lista.onclick = async e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.ed) { borrar = null; pintar(); formulario(wabRap.find(r => Number(r.id) === Number(b.dataset.ed))); tit.focus(); return; }
+    const id = Number(b.dataset.bo);
+    if (!id) return;
+    if (borrar !== id) { borrar = id; pintar(); return; }
+    b.disabled = true;
+    try {
+      await _rpcBot('crm_wa_rapida_borrar', { p_id: id });
+      borrar = null;
+      if (edit === id) formulario(null);
+      await refrescar();
+      toast('🗑 Respuesta rápida borrada');
+    } catch (e2) { b.disabled = false; toast('❌ ' + _errTxt(e2)); }
+  };
+  ok.onclick = async () => {
+    const t = tit.value.replace(/\s+/g, ' ').trim(), x = txt.value.trim();
+    if (!t) { toast('⚠️ Falta el título'); tit.focus(); return; }
+    if (!x) { toast('⚠️ Falta el texto'); txt.focus(); return; }
+    const rot = ok.textContent;
+    ok.disabled = true; ok.textContent = 'Guardando…';
+    try {
+      await _rpcBot('crm_wa_rapida_guardar', { p_id: edit, p_titulo: t, p_texto: x, p_local: loc.value || null,
+        p_orden: edit ? null : wabRap.reduce((m, r) => Math.max(m, Number(r.orden) || 0), 0) + 1 });
+      const era = edit;
+      formulario(null);
+      await refrescar();
+      toast(era ? '⚡ Respuesta rápida cambiada' : '⚡ Respuesta rápida guardada');
+    } catch (e2) { toast('❌ ' + _errTxt(e2)); ok.textContent = rot; }
+    ok.disabled = false;
+  };
+  pintar(); formulario(null);
+  setTimeout(() => tit.focus(), 50);
+}
 async function _wabCopiarBorr() {
   if (!wabSel) return;
   const t = String(wabBorr[_wabKey(wabSel.local_id, wabSel.celular)] || '');
@@ -13115,7 +13252,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v227-charla-atendida';
+const CRM_VERSION = 'crm-adorno-v228-respuestas-rapidas';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -13263,7 +13400,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=152"></script>
+<script src="manual.js?v=153"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
