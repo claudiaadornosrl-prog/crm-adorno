@@ -97,6 +97,8 @@
   // apenas pasa el mínimo, salvo que WhatsApp todavía muestre el relojito de «enviando» en algún mensaje: ahí espera a
   // que se vaya (hasta el máximo), para no cortar un envío a medias.
   const pendiente = () => !!document.querySelector('#main [data-icon="msg-time"], #main [data-icon^="msg-time"]');
+  // (1.3.2, 15-dic-2026) Lo mandado por acá a veces no dejaba copia en el CRM (WhatsApp no le avisaba al sistema). Se espera
+  // 7 s con la ventana oculta abierta, para darle tiempo a avisar. El CRM ya recibió «enviado»: la persona no espera nada.
   function cerrarAlSalir(min, max) {
     const t = Date.now();
     const fin = () => { avisar('cerrar'); try { window.close(); } catch (_) {} estado = 'fin'; texto('Mensaje enviado ✓', 'Ya podés cerrar esta ventana.'); };
@@ -137,7 +139,7 @@
       } else if (adjEstado === 'editor' && gesto && Date.now() - gesto < 6000) {   // Enter y la pantalla de archivo se cerró: salió
         estado = 'enviado';
         texto('Mensaje enviado ✓', 'Esta ventana se cierra sola. Seguí en el sistema.'); verMsj(false);
-        cerrarAlSalir(2500, 20000);
+        cerrarAlSalir(7000, 20000);
       } else if (adjEstado === 'pegado' && Date.now() - tPegado > 8000) {
         texto('No se pudo adjuntar el archivo', 'Cerrá esta ventana. Mandalo sin el archivo, o desde el celular del local, y avisá.'); verMsj(false);
       } else if (adjEstado === 'editor') {
@@ -179,7 +181,7 @@
           if (salientes() > salAntes || (gesto && Date.now() - gesto < 3000)) {   // el mensaje ya salió
             estado = 'enviado'; hueco(null);
             texto('Mensaje enviado ✓', 'Esta ventana se cierra sola. Seguí en el sistema.'); verMsj(false);
-            cerrarAlSalir(500, 4000);
+            cerrarAlSalir(7000, 20000);
           }
         }
         return;
