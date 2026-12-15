@@ -2080,6 +2080,8 @@ html.dark .cor .wab-item.sel { background: #1e3a8a; }
 .cor-des option { background: #fff; color: #2c2c2a; }
 .cor-des:focus-visible { outline: 2px solid #185fa5; outline-offset: 1px; }
 .cor-fila.una > .cor-des:first-child { flex-shrink: 0; }
+.cor-des.cor-cuenta { max-width: 220px; }
+.cor-otras-n { background: #dc2626; color: #fff; border-radius: 999px; font-size: 11px; font-weight: 700; padding: 0 7px; min-width: 18px; text-align: center; line-height: 18px; margin-left: -2px; cursor: help; }
 .cor-fila.una .cor-escribir-ic { flex-shrink: 0; padding: 2px; }
 .cor-fila.una .cor-escribir-ic + .cor-escribir-ic { margin-left: 0; }
 /* (v202, JP: «que el apartado tome todo el ancho del navegador») */
@@ -2167,6 +2169,14 @@ html.dark .cor.wab, html.dark .cor #cor-ver { background: #1b2217; }
 html.dark .cor .wab-lista-top { background: #26331f; }
 html.dark .cor .wab-it-prev, html.dark .cor .cor-an-txt, html.dark .cor .wab-it-hora, html.dark .cor #cor-ver .wab-vacio { color: #c5cfbd; }
 html.dark .cor .wab-item:nth-child(even) { background: #232d1d; }
+/* (v234, 15-dic-2026, JP: «esta parte del whapp me la haces con los colores alternos como me armaste la parte del correo») lista de charlas de WhatsApp: renglones blanco y verde agua alternados, la charla abierta en amarillo */
+.wab:not(.cor) .wab-item:nth-child(even) { background: #e3f3ec; }
+.wab:not(.cor) .wab-item:hover { background: #cdeadf; }
+.wab:not(.cor) .wab-item.sel, .wab:not(.cor) .wab-item.sel:hover { background: #fac775; }
+html.dark .wab:not(.cor) .wab-item:nth-child(even) { background: #1a2b26; }
+html.dark .wab:not(.cor) .wab-item:hover { background: #22392f; }
+html.dark .wab:not(.cor) .wab-item.sel, html.dark .wab:not(.cor) .wab-item.sel:hover { background: #854f0b; }
+html.dark .wab:not(.cor) .wab-item.sel .wab-it-nom, html.dark .wab:not(.cor) .wab-item.sel .wab-it-prev, html.dark .wab:not(.cor) .wab-item.sel .wab-it-hora { color: #fff; }
 html.dark .cor .wab-item:hover { background: #2f3d26; }
 html.dark .cor .wab-item.marc { background: #1e3a8a; }
 html.dark .cor .wab-item.cor-fallo { background: #450a0a; }
@@ -8791,7 +8801,13 @@ function corPintarLista() {
   const prim0 = corPintarLista.prim, b0 = document.activeElement && document.activeElement.id === 'cor-busca' ? document.activeElement : null;
   const busca0 = b0 && { v: b0.value, a: b0.selectionStart, z: b0.selectionEnd };   // (v223) si está escribiendo en el buscador, no se le borra
   // (v201, JP: «ocultalo para cuando no tengan más de una cuenta») con una sola casilla no hay nada que elegir
-  const chips = (corCasillas.length > 1 ? corCasillas : []).map(k => `<button class="cor-chip${k.id === corSel ? ' on' : ''}${k.error ? ' err' : ''}" onclick="corElegir('${escHtml(k.id)}')" title="${escHtml(k.direccion)}">${escHtml(k.nombre)}${Number(k.no_leidos) ? `<span class="n">${Number(k.no_leidos)}</span>` : ''}</button>`).join('')
+  // (v234, 15-dic-2026, JP: «la seleccion de la cuenta, me lo armas en una pastilla desplegable, como me armaste en el apartado whatsapp»)
+  // las cuentas en un desplegable; cada una dice cuántos sin leer tiene, y al lado una burbuja roja con lo sin leer de las otras cuentas
+  const otrasN = corCasillas.reduce((s, k) => s + (k.id === corSel ? 0 : Number(k.no_leidos) || 0), 0);
+  const chips = (corCasillas.length > 1
+      ? `<select class="cor-des on cor-cuenta" onchange="corElegir(this.value); corPintarLista()" title="Qué cuenta de correo ver" aria-label="Cuenta de correo">${corCasillas.map(k => `<option value="${escHtml(k.id)}"${k.id === corSel ? ' selected' : ''}>${k.error ? '⚠️ ' : ''}${escHtml(k.nombre)}${Number(k.no_leidos) ? ' · ' + Number(k.no_leidos) : ''}</option>`).join('')}</select>`
+        + (otrasN ? `<span class="cor-otras-n" title="Mails sin leer en las otras cuentas: elegilas en el desplegable">${otrasN > 99 ? '99+' : otrasN}</span>` : '')
+      : '')
     + (_corVeTablero() ? '<button class="cor-chip" onclick="corTablero(true)" title="Tablero de atención: cuántos mails llegan, cuánto se tarda en contestar, clientas y facturas">📊 Tablero</button>' : '');
   // (v226, 13-dic-2026, JP: «que quede todo en un solo renglón») la carpeta y los filtros en desplegables, y los botones al lado
   const carps = `<select class="cor-des on" onchange="corElegirCarpeta(this.value); corPintarLista()" title="Qué carpeta ver" aria-label="Carpeta de correo">${Object.keys(COR_CARPETAS).map(x => `<option value="${x}"${x === corCarpeta ? ' selected' : ''}>${COR_CARPETAS[x]}</option>`).join('')}</select>`;
@@ -13346,7 +13362,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v233-puntos-promociones';
+const CRM_VERSION = 'crm-adorno-v234-correo-cuenta-desplegable';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -13494,7 +13510,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=158"></script>
+<script src="manual.js?v=159"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
