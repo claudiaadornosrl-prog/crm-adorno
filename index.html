@@ -11090,9 +11090,14 @@ async function openClienteDetail(globalid) {
     if (!clientes.length) throw new Error('Cliente no encontrado');
     const c = clientes[0];
 
+    // (4-dic-2026) 🏢 Empresas vinculadas: sus compras también se ven en la ficha de la clienta
+    let vinculo = null;
+    try { vinculo = await empCargarFicha(c); } catch (_) { vinculo = null; }
+    const idsCompras = [globalid].concat(vinculo ? vinculo.empresas.map(e => e.globalid) : []);
+
     const compras = await supaGet('compras', {
       select: '*',
-      cliente_globalid: 'eq.' + globalid,
+      cliente_globalid: idsCompras.length > 1 ? empIn(idsCompras) : 'eq.' + globalid,
       order: 'fecha.desc',
       limit: '100',
     });
@@ -11136,7 +11141,7 @@ async function openClienteDetail(globalid) {
     let comprasPos = [];
     try { comprasPos = await _rpcBot('crm_cliente_compras_pos', { p_globalid: c.globalid }) || []; } catch (_) { comprasPos = []; }
 
-    clienteDetailCache = { c, compras, pedidosCrm, waAnalisis, comprasWeb, puntos, descuento, comprasPos };
+    clienteDetailCache = { c, compras, pedidosCrm, waAnalisis, comprasWeb, puntos, descuento, comprasPos, vinculo };
     renderClienteDetail();
   } catch(e) {
     content.innerHTML = `<div class="empty" style="padding:60px"><div class="icon">❌</div><p>Error: ${escHtml(_errTxt(e))}</p></div>`;
@@ -11266,7 +11271,7 @@ function renderClienteDetail() {
     tipo: 'compra',
     compraId: co.id,
     title: `Factura ${co.letra || ''} ${co.punto_venta || ''}-${String(co.numero || '').padStart(8,'0')}`,
-    desc: `${co.local_id || ''} · vendió ${escHtml(co.vendedora || '—')} · ${Number(co.cantidad_items || 0)} ítems${co.anulado ? ' · ANULADO' : ''}`,
+    desc: `${co.local_id || ''} · vendió ${escHtml(co.vendedora || '—')} · ${Number(co.cantidad_items || 0)} ítems${co.anulado ? ' · ANULADO' : ''}${empNombreDe(co.cliente_globalid)}`,
     monto: co.total,
   }));
   pedidosCrm.forEach(p => timeline.push({
@@ -11342,6 +11347,7 @@ function renderClienteDetail() {
           <div class="cfb-k k4"><b>${escHtml(c.sucursal_favorita ? c.sucursal_favorita.charAt(0).toUpperCase() + c.sucursal_favorita.slice(1) : '—')}</b><span>Local favorito</span></div>
         </div>
         ${renderWaSabemos(waAnalisis)}
+        ${empFichaSeccion()}
         <div class="cfb-dto">${dtoFichaSeccion()}${_cfbDtoBarra()}</div>
         <div class="cfb-pts">${ptsFichaSeccion()}</div>
 
@@ -12153,9 +12159,91 @@ function dtoFichaSeccion() {
       <div class="cliente-section-title">🏷 Descuento negociable</div>
       <div class="pts-cajas">
         <div class="pts-caja"><b>${tope ? 'Hasta ' + dtoPct(tope) + ' %' : 'Sin descuento'}</b><span>${tope ? 'Es el tope para negociar: se le puede hacer menos' : 'Todavía no llega al primer tramo'}</span></div>
-        <div class="pts-caja"><b>${fmtCurrency(Number(d.gastado || 0))}</b><span>Compró en los últimos ${Number(d.dias || 360)} días</span></div>
+        <div class="pts-caja"><b>${fmtCurrency(Number(d.gastado || 0))}</b><span>Compró en los últimos ${Number(d.dias || 360)} días${empHayVinculo() ? ' · suma lo de la empresa vinculada' : ''}</span></div>
         ${hayProx ? `<div class="pts-caja"><b>${fmtCurrency(Number(d.falta || 0))}</b><span>Le falta comprar para pasar a «hasta ${dtoPct(d.proximo_pct)} %»</span></div>` : ''}
       </div>`;
+}
+
+// ── 🏢 Empresa vinculada a una clienta (4-dic-2026) ──
+// Un vínculo por empresa. Lo que compró la empresa suma para el descuento de la clienta y se ve en su ficha.
+function empEsEmpresa(c) { return ['30', '33', '34'].includes(String((c && c.cuit) || '').replace(/\D/g, '').slice(0, 2)); }
+function empIn(ids) { return 'in.(' + ids.map(x => '"' + String(x).replace(/"/g, '') + '"').join(',') + ')'; }
+async function empCargarFicha(c) {
+  const [comoPersona, comoEmpresa] = await Promise.all([
+    supaGet('crm_empresa_vinculos', { select: 'empresa_globalid,desde', persona_globalid: 'eq.' + c.globalid }),
+    supaGet('crm_empresa_vinculos', { select: 'persona_globalid,desde', empresa_globalid: 'eq.' + c.globalid }),
+  ]);
+  const ids = comoPersona.map(v => v.empresa_globalid).concat(comoEmpresa.map(v => v.persona_globalid));
+  let fichas = [];
+  if (ids.length) fichas = await supaGet('clientes', { select: 'globalid,nombre_completo,cuit,dni', globalid: empIn(ids) });
+  const de = id => fichas.find(f => f.globalid === id) || { globalid: id };
+  return {
+    empresas: comoPersona.map(v => ({ ...de(v.empresa_globalid), desde: v.desde })),
+    persona: comoEmpresa[0] ? { ...de(comoEmpresa[0].persona_globalid), desde: comoEmpresa[0].desde } : null,
+  };
+}
+function empHayVinculo() { const v = clienteDetailCache && clienteDetailCache.vinculo; return !!(v && (v.empresas.length || v.persona)); }
+function empNombreDe(gid) {
+  const v = clienteDetailCache && clienteDetailCache.vinculo;
+  const e = v && v.empresas.find(x => x.globalid === gid);
+  return e ? ' · 🏢 a nombre de ' + escHtml(e.nombre_completo || 'la empresa vinculada') : '';
+}
+function empLink(f) { return `<a href="#" onclick="openClienteDetail('${escHtml(f.globalid)}');return false" style="color:#1d4ed8;font-weight:700">${escHtml(f.nombre_completo || 'Sin nombre')}</a>`; }
+function empFichaSeccion() {
+  const cache = clienteDetailCache || {}, c = cache.c, v = cache.vinculo;
+  if (!c || !v) return '';
+  const admin = !!(session && session.isAdmin);
+  const desde = f => f.desde ? ' · desde el ' + formatDate(f.desde).split(' ')[0] : '';
+  if (v.empresas.length) {
+    return `
+      <div class="cliente-section-title">🏢 Empresas vinculadas</div>
+      ${v.empresas.map(e => `<div class="cliente-info-row"><span class="label">🏢 Empresa</span><span>${empLink(e)}${e.cuit ? ' · CUIT ' + escHtml(e.cuit) : ''}${desde(e)}</span></div>`).join('')}
+      <div class="pts-nota" style="margin:6px 0 10px">Lo que se compró a nombre de ${v.empresas.length === 1 ? 'esta empresa' : 'estas empresas'} suma para el descuento negociable de la clienta y aparece en su historial. No da puntos.</div>`;
+  }
+  if (!empEsEmpresa(c)) return '';
+  if (!v.persona && !admin) return '';
+  return `
+      <div class="cliente-section-title">👤 Clienta de esta empresa</div>
+      ${v.persona
+        ? `<div class="cliente-info-row"><span class="label">👤 Clienta</span><span>${empLink(v.persona)}${v.persona.dni ? ' · DNI ' + escHtml(v.persona.dni) : ''}${desde(v.persona)}</span></div>
+      <div class="pts-nota" style="margin:6px 0 10px">Lo que compró esta empresa suma para el descuento negociable de la clienta y se ve en su ficha.</div>`
+        : `<div class="pts-nota" style="margin:6px 0 10px">Todavía no tiene una clienta vinculada.</div>`}
+      ${admin ? `<div class="pts-fila" style="margin-bottom:10px">
+        <label class="pts-campo">DNI de la clienta<input class="pts-in" id="emp-dni" type="text" inputmode="numeric" maxlength="12" placeholder="Sin puntos"></label>
+        <button class="pts-btn" id="emp-ok" onclick="empVincular()">${v.persona ? 'Cambiar la clienta' : 'Vincular'}</button>
+        ${v.persona ? `<button class="pts-btn sec" id="emp-quitar" onclick="empQuitar()">Quitar el vínculo</button>` : ''}
+      </div>` : ''}`;
+}
+async function empRecargar(c) {
+  clienteDetailCache.vinculo = await empCargarFicha(c);
+  try { clienteDetailCache.descuento = await dtoCargarFicha(c.globalid); } catch (_) {}
+  renderClienteDetail();
+}
+async function empVincular() {
+  const c = clienteDetailCache.c, dni = document.getElementById('emp-dni').value.replace(/\D/g, '');
+  if (dni.length < 7) return _errAviso('⚠️ Escribí el DNI de la clienta, sin puntos');
+  const b = document.getElementById('emp-ok'); b.disabled = true;
+  try {
+    const fichas = await supaGet('clientes', { select: 'globalid,nombre_completo,dni,cuit', dni: 'eq.' + dni, limit: '5' });
+    const personas = fichas.filter(f => !empEsEmpresa(f));
+    if (!personas.length) { b.disabled = false; return _errAviso('⚠️ No hay ninguna clienta con el DNI ' + dni); }
+    if (personas.length > 1) { b.disabled = false; return _errAviso('⚠️ Hay más de una ficha con el DNI ' + dni + ': primero hay que unificarlas'); }
+    const p = personas[0];
+    if (!confirm(`¿Vincular «${c.nombre_completo || 'esta empresa'}» con ${p.nombre_completo || 'la clienta'} (DNI ${dni})?\n\nLo que compró la empresa va a sumar para el descuento de esa clienta.`)) { b.disabled = false; return; }
+    await _rpcBot('crm_empresa_corregir', { p_empresa: c.globalid, p_persona: p.globalid });
+    toast('✅ Empresa vinculada con ' + (p.nombre_completo || 'la clienta'));
+    await empRecargar(c);
+  } catch (e) { _errAviso('❌ ' + _errTxt(e)); b.disabled = false; }
+}
+async function empQuitar() {
+  const c = clienteDetailCache.c;
+  if (!confirm('¿Quitar el vínculo de esta empresa con su clienta?\n\nLas compras de la empresa dejan de sumar para el descuento de la clienta. No se borra ninguna venta.')) return;
+  const b = document.getElementById('emp-quitar'); b.disabled = true;
+  try {
+    await _rpcBot('crm_empresa_corregir', { p_empresa: c.globalid, p_persona: null });
+    toast('✅ Vínculo quitado');
+    await empRecargar(c);
+  } catch (e) { _errAviso('❌ ' + _errTxt(e)); b.disabled = false; }
 }
 
 // ── Admin › 🏷 Descuentos ──
@@ -12177,15 +12265,19 @@ async function loadDescuentosAdmin() {
 function dtoFilaHtml(t) {
   t = t || {};
   return `<div class="pts-fila dto-fila" style="margin-bottom:10px">
-          <label class="pts-campo">Compró más de ($)<input class="pts-in dto-desde" type="number" min="1" step="100000" value="${t.desde || ''}" placeholder="1000000" oninput="dtoEco(this)"></label>
+          <label class="pts-campo">Compró más de ($)<input class="pts-in dto-desde" type="text" inputmode="numeric" maxlength="15" value="${t.desde ? dtoMiles(t.desde) : ''}" placeholder="1.000.000" oninput="dtoEco(this)"></label>
           <label class="pts-campo">Se le puede hacer hasta (%)<input class="pts-in corto dto-pct" type="number" min="0.5" max="100" step="0.5" value="${t.pct || ''}" placeholder="15"></label>
-          <span class="pts-nota dto-eco" style="min-width:110px;padding-bottom:8px">${t.desde ? fmtCurrency(t.desde) : ''}</span>
           <button class="pts-btn sec" onclick="this.closest('.dto-fila').remove()">Quitar</button>
         </div>`;
 }
-function dtoEco(inp) {
-  const eco = inp.closest('.dto-fila').querySelector('.dto-eco'), n = Number(inp.value);
-  eco.textContent = n > 0 ? fmtCurrency(n) : '';
+function dtoMiles(v) { const d = String(v == null ? '' : v).split(/[.,]\d{1,2}$/)[0].replace(/\D/g, '').replace(/^0+/, ''); return d.replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function dtoEco(inp) {   // pone los puntos de miles mientras se escribe, sin mover el cursor de lugar
+  const antes = inp.value, pos = inp.selectionStart, digIzq = antes.slice(0, pos).replace(/\D/g, '').length;
+  const nuevo = dtoMiles(antes.replace(/\D/g, ''));
+  inp.value = nuevo;
+  let i = 0, vistos = 0;
+  while (i < nuevo.length && vistos < digIzq) { if (/\d/.test(nuevo[i])) vistos++; i++; }
+  try { inp.setSelectionRange(i, i); } catch (_) {}
 }
 function dtoAgregarFila() {
   document.getElementById('dto-filas').insertAdjacentHTML('beforeend', dtoFilaHtml());
@@ -12216,7 +12308,7 @@ function renderDescuentosAdmin() {
 }
 async function dtoGuardar() {
   const filas = [...document.querySelectorAll('#dto-filas .dto-fila')].map(f => ({
-    desde_monto: Number(f.querySelector('.dto-desde').value), tope_pct: Number(f.querySelector('.dto-pct').value) }));
+    desde_monto: Number(f.querySelector('.dto-desde').value.replace(/\D/g, '')), tope_pct: Number(f.querySelector('.dto-pct').value) }));
   const dias = parseInt(document.getElementById('dto-dias').value, 10);
   if (filas.some(t => !(t.desde_monto > 0))) return _errAviso('⚠️ Hay un tramo sin el monto');
   if (filas.some(t => !(t.tope_pct > 0 && t.tope_pct <= 100))) return _errAviso('⚠️ Hay un tramo con el porcentaje vacío o fuera de 1 a 100');
@@ -13254,7 +13346,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v230-clodi-no-tapa-enviar';
+const CRM_VERSION = 'crm-adorno-v231-empresa-vinculada';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -13402,7 +13494,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=155"></script>
+<script src="manual.js?v=156"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
