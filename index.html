@@ -1792,10 +1792,10 @@ html.dark .wab-it-nota { color: #fcd34d; background: rgba(180, 83, 9, .28); }
 .wab-ag-i:hover { background: #ede9fe; }
 .wab-at-btn { border-color: #86efac; color: #166534; white-space: nowrap; }
 .wab-at-btn:hover { background: #dcfce7; }
-.wab-at-btn.pend { border-color: #fca5a5; color: #991b1b; }
-.wab-at-btn.pend:hover { background: #fee2e2; }
+.wab-at-btn.pend { border-color: #94a3b8; color: #334155; }
+.wab-at-btn.pend:hover { background: #f1f5f9; }
 html.dark .wab-at-btn { background: transparent; color: #86efac; border-color: #16a34a; }
-html.dark .wab-at-btn.pend { color: #fca5a5; border-color: #b91c1c; }
+html.dark .wab-at-btn.pend { color: #cbd5e1; border-color: #64748b; }
 .wab-web-falta { margin-top: 4px; font-size: 12px; color: #92400e; }
 .wab-web-falta:empty { display: none; }
 /* (14-dic-2026, JP) respuestas rápidas: la tira de pastillas arriba del cuadro y las filas del editor */
@@ -1906,7 +1906,8 @@ html.dark .wab-bts span { background: rgba(255,255,255,.12); color: #53bdeb; }
 .wab-pie { padding: 8px 12px 10px; border-top: 1px solid var(--border); background: var(--card); }
 /* el asistente flotante de ayuda (abajo a la derecha) tapaba el botón de mandar */
 .wab-pie { padding-right: 84px; }
-@media (min-width: 1440px) { .wab-pie { padding-right: 12px; } }
+/* (15-dic-2026, JP: «el botón de enviar queda muchas veces abajo de Clodi») el lugar se deja siempre: desde la v213 la
+   bandeja ocupa toda la ventana, y en las pantallas de 1440 px o más Clodi quedaba encima del botón */
 .wab-pie .wa-reply { margin-top: 0; }
 /* (v159, JP: «compactá el cuadro de texto, para que ocupe solo un renglón») un renglón; crece solo al escribir más */
 .wab-pie .wa-reply textarea { box-sizing: border-box; min-height: 34px; height: 34px; line-height: 18px; padding: 7px 14px; border-radius: 17px; resize: none; overflow-y: auto; }
@@ -5374,11 +5375,12 @@ function waBandejaRenderChat() {
 // "Ok, gracias"… las chicas tendrían que poder cambiarle el estado») El local marca la charla como atendida: deja de
 // figurar «para atender» / «pasada al local» hasta que la clienta vuelva a escribir. Y al revés: la puede dejar marcada
 // para atender. No cambia lo que hace el bot (crm_wa_marcar_atender).
+// (15-dic-2026) decía «📌 Para atender», en rojo, y parecía el estado de la charla en vez de un botón.
 function _wabAtenderBtn(c) {
   if (!c.ult_id || !puedeOperarLocal(c.local_id) || !permVe('crm.wa_responder', c.local_id)) return '';
   return c.atender
     ? `<button type="button" class="wab-sug-btn wab-at-btn" onclick="waBandejaAtender(false)" title="Ya está: no hay nada que responder. Sale de «para atender» hasta que vuelva a escribir">✔ Atendida</button>`
-    : `<button type="button" class="wab-sug-btn wab-at-btn pend" onclick="waBandejaAtender(true)" title="Dejarla marcada «para atender», para que no se pase">📌 Para atender</button>`;
+    : `<button type="button" class="wab-sug-btn wab-at-btn pend" onclick="waBandejaAtender(true)" title="Dejarla marcada «para atender», para que no se pase">📌 Dejar pendiente</button>`;
 }
 async function waBandejaAtender(on) {
   if (!wabSel) return;
@@ -13252,7 +13254,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v229-gracias-no-atender';
+const CRM_VERSION = 'crm-adorno-v230-clodi-no-tapa-enviar';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -13400,7 +13402,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=154"></script>
+<script src="manual.js?v=155"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
