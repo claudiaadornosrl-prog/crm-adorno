@@ -4673,17 +4673,19 @@ function _compSemestre(d) {
   let n = 0;
   const filas = vend.map(v => `<tr class="${gana === v ? 'gana' : v.entra ? '' : 'fuera'}"><td>${v.entra ? ++n : '·'}</td><td>${escHtml(v.nombre || 'Sin nombre')}</td>
     <td class="num">${_compMil(v.facturas)}</td><td class="num">${_compMil(v.agendadas)}</td><td class="num">${_compN(v.pct_ag)} %</td>
-    <td><span class="adm-chip">Esperando a Google</span></td>
+    <td class="num">${_compMil(v.menciones || 0)}${v.extra ? ' <span class="adm-chip ok">+' + v.extra + '</span>' : ''}</td><td class="num"><b>${_compN(v.puntaje)}</b></td>
     <td>${gana === v ? '<span class="adm-chip comp-chip-oro">Franco en fin de semana</span>' : v.entra ? '' : `<span class="adm-chip no">Menos de ${min} facturas</span>`}</td></tr>`).join('');
+  const nombran = (d.resenas_nombran || []).filter(r => r.local === vendLocal);
+  const citas = nombran.length ? `<div class="comp-h">Reseñas que nombran a alguien · ${nombran.length}</div><div class="adm-fi"><table class="comp-tabla"><thead><tr><th>Fecha</th><th>Vendedora</th><th class="num">Estrellas</th><th>Qué escribió la clienta</th></tr></thead><tbody>${nombran.map(r => `<tr><td>${_compF(r.fecha)}</td><td>${escHtml(r.nombre || '')}</td><td class="num">${_compMil(r.estrellas)}</td><td>${escHtml(r.texto || '')}</td></tr>`).join('')}</tbody></table></div>` : '';
   const pastLoc = locs.map(l => `<button type="button" class="${l.id === vendLocal ? 'on' : ''}" onclick="setCompLocalVend('${escHtml(l.id)}')">${escHtml(l.nombre)}</button>`).join('');
   return `<div class="comp-h">Tabla de posiciones · puntaje sobre 100</div><div class="adm-grid">${fichas}</div>
     <div class="comp-h">Premios del semestre</div><div class="adm-grid">
       ${_admFicha({ tit: 'Premio del local', sub: 'para todas las del local ganador, encargada incluida', cuerpo: `<div class="comp-premio"><div class="ico">🗓️</div><div><b>Un franco más, en día de semana</b><span>${lider ? 'Hoy lo va ganando <b style="display:inline">' + escHtml(lider.nombre) + '</b> con ' + _compN(lider.total) + ' puntos.' : 'Todavía no hay un local adelante.'}</span></div></div>` })}
-      ${_admFicha({ color: 'naranja', tit: 'Premio individual', sub: 'la de mayor puntaje dentro del local ganador', cuerpo: `<div class="comp-premio"><div class="ico">⭐</div><div><b>Su franco pasa a ser en fin de semana</b><span>${gana ? 'Hoy lo va ganando <b style="display:inline">' + escHtml(gana.nombre || '') + '</b> con ' + _compN(gana.pct_ag) + ' % de agendados.' : lider ? 'Mirá el local que va ganando para ver quién lo lleva.' : 'Se define dentro del local que gane.'}</span></div></div>` })}
+      ${_admFicha({ color: 'naranja', tit: 'Premio individual', sub: 'la de mayor puntaje dentro del local ganador', cuerpo: `<div class="comp-premio"><div class="ico">⭐</div><div><b>Su franco pasa a ser en fin de semana</b><span>${gana ? 'Hoy lo va ganando <b style="display:inline">' + escHtml(gana.nombre || '') + '</b> con ' + _compN(gana.puntaje) + ' puntos.' : lider ? 'Mirá el local que va ganando para ver quién lo lleva.' : 'Se define dentro del local que gane.'}</span></div></div>` })}
     </div>
     <div class="comp-h">Vendedoras</div><div class="comp-nav">${pastLoc}</div>
-    ${vend.length ? `<div class="adm-fi"><table class="comp-tabla"><thead><tr><th>#</th><th>Vendedora</th><th class="num">Facturas que atendió</th><th class="num">Con cliente agendado</th><th class="num">% agendados</th><th>Reseñas que la nombran</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>` : '<div class="comp-nota">Todavía no hay facturas atendidas en este local en el período.</div>'}
-    <p class="comp-nota">Para el premio individual hay que haber atendido al menos ${min} facturas en el semestre. La factura cuenta para la que atendió.${d.sin_atender ? ' Hay ' + _compMil(d.sin_atender) + ' facturas sin vendedora asignada: suman para el local pero para ninguna vendedora.' : ''} «Reseñas que la nombran» se suma cuando Google habilite leer todas las reseñas.</p>`;
+    ${vend.length ? `<div class="adm-fi"><table class="comp-tabla"><thead><tr><th>#</th><th>Vendedora</th><th class="num">Facturas que atendió</th><th class="num">Con cliente agendado</th><th class="num">% agendados</th><th class="num">Reseñas que la nombran</th><th class="num">Puntaje</th><th></th></tr></thead><tbody>${filas}</tbody></table></div>` : '<div class="comp-nota">Todavía no hay facturas atendidas en este local en el período.</div>'}
+    <p class="comp-nota">Para el premio individual hay que haber atendido al menos ${min} facturas en el semestre. La factura cuenta para la que atendió.${d.sin_atender ? ' Hay ' + _compMil(d.sin_atender) + ' facturas sin vendedora asignada: suman para el local pero para ninguna vendedora.' : ''} Puntaje = % de agendados + 1 punto por cada reseña de Google de 4 o 5 estrellas que la nombra, hasta ${d.tope_menciones || 5}.</p>${citas}`;
 }
 function _compAnual(d) {
   const locs = d.locales || [];
@@ -4703,10 +4705,10 @@ function _compAnual(d) {
 function _compReglas() {
   const f = (color, tit, items) => _admFicha({ color, tit, cuerpo: `<ul class="comp-regla">${items.map(i => `<li>${i}</li>`).join('')}</ul>` });
   return `<div class="adm-grid">
-    ${f('', 'Clientes agendados · 50 puntos', ['De todas las facturas del local, qué porcentaje tiene un cliente cargado <b>con celular o mail</b>.', 'El local con mejor porcentaje se lleva los 50 puntos; los demás, en proporción.', 'En lo individual, la factura cuenta para <b>la que atendió</b>.'])}
+    ${f('', 'Clientes agendados · 50 puntos', ['De todas las facturas del local, qué porcentaje tiene un cliente cargado <b>con celular o mail</b>.', 'El local con mejor porcentaje se lleva los 50 puntos; los demás, en proporción.', 'En lo individual, la factura cuenta para <b>la que atendió</b>, y cada reseña de 4 o 5 estrellas que la nombra le suma <b>1 punto, hasta 5</b>.'])}
     ${f('naranja', 'Reseñas de Google · cantidad · 30 puntos', ['Cuánto creció la cantidad de reseñas contra el cierre del semestre anterior. De 100 a 160 = <b>+60 %</b>.', 'Se compara ese porcentaje, no la cantidad: así el local con más gente no corre con ventaja.', 'El que más creció se lleva los 30 puntos; los demás, en proporción.'])}
     ${f('naranja', 'Reseñas de Google · estrellas · 20 puntos', ['Cuánto subió el promedio de estrellas contra el cierre del semestre anterior.', '<b>Mantener el promedio vale igual que haberlo subido un 10 %</b>, para no castigar al que ya está cerca de 5.', 'Si el promedio baja, ese local saca 0 en estrellas (no resta).'])}
-    ${f('gris', 'Fechas y premios del semestre', ['Compiten Alcorta, Unicenter y el Atelier Libertador desde el <b>01/01/2027</b>. El Atelier suma por agendados desde el primer día y entra en reseñas el semestre siguiente a tener 20.', 'Dos semestres: enero a junio y julio a diciembre.', 'Un franco más de semana para todo el local ganador, encargada incluida; la mejor vendedora de ese local (con 150 facturas atendidas o más) lo tiene en fin de semana.'])}
+    ${f('gris', 'Fechas y premios del semestre', ['Compiten Alcorta, Unicenter y el Atelier Libertador desde el <b>01/01/2027</b>. El Atelier suma por agendados desde el primer día y entra en reseñas el semestre siguiente a tener 20.', 'Dos semestres: enero a junio y julio a diciembre.', 'Un franco más de semana para todo el local ganador, encargada incluida; la vendedora de mayor puntaje de ese local (con 150 facturas atendidas o más) lo tiene en fin de semana.'])}
     ${f('verde', 'Premio anual · por local', ['Variación contra el año anterior: <b>venta 50 puntos</b>, clientas que vuelven 25 y satisfacción (estrellas de Google y encuestas) 25.', 'En cada medida, el local que más mejoró se lleva todos los puntos y el otro en proporción.', 'El premio todavía no está definido.'])}
   </div>`;
 }
@@ -13362,7 +13364,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v234-correo-cuenta-desplegable';
+const CRM_VERSION = 'crm-adorno-v235-competencia-menciones';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -13510,7 +13512,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=159"></script>
+<script src="manual.js?v=160"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
