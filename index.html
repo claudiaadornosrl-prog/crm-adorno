@@ -1978,6 +1978,12 @@ html.dark .wab-bts span { background: rgba(255,255,255,.12); color: #53bdeb; }
 .wab-campana { padding: 3px 8px; font-size: 13px; line-height: 1.2; }
 .wab-item-nueva .wab-av { background: #128c7e; color: #fff; }
 .wab-item-nueva .wab-it-nom { color: #128c7e; }
+/* (v244) lo hallado adentro de los mensajes */
+.wab-bm-tit { padding: 10px 14px 6px; font-size: 11.5px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: #128c7e; display: flex; align-items: center; gap: 6px; }
+.wab-item-bm .wab-it-prev { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wab-item-bm .wab-it-prev mark, .wab-item-bm mark { background: #fde68a; color: #1f2937; border-radius: 4px; padding: 0 2px; font-weight: 600; }
+.wab-msgs .wa-msg.wab-hallado { outline: 3px solid #f59e0b; outline-offset: 2px; transition: outline-color .3s; }
+html.dark .wab-bm-tit { color: #5eead4; }
 .wab-web-btn { border: 0; border-radius: 999px; padding: 9px 18px; background: #128c7e; color: #fff; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .wab-web-btn:hover { background: #0e7468; }
 .wab-borr-fuera a { color: #128c7e; font-weight: 600; }
@@ -3669,6 +3675,15 @@ function _hubAdmin() {   // la sesión compartida, si es de un admin de Clientes
     return h && h.refresh_token && ADMIN_EMAILS.includes(mail) ? { mail, id: (h.user && h.user.id) || null } : null;
   } catch (_) { return null; }
 }
+// (v244, 18-dic-2026, JP: «estoy abriendo desde el Hub con el usuario genérico de la oficina y me pide contraseña. Debería
+// entrar directo») La sesión compartida, si es de una cuenta de la OFICINA. Los locales siguen con local + contraseña.
+function _hubOficina() {
+  try {
+    const h = JSON.parse(localStorage.getItem(ADORNO_SSO.KEY) || 'null');
+    const mail = String((h && h.user && h.user.email) || '').toLowerCase();
+    return h && h.refresh_token && OFICINA_EMAILS.includes(mail) ? { mail, id: (h.user && h.user.id) || null } : null;
+  } catch (_) { return null; }
+}
 let _hubAvisado = 0;
 async function _tokenHub(forzar) {   // token vigente de la sesión compartida (si hace falta, la renueva supabase-js)
   const c = _clienteHub();
@@ -3727,6 +3742,19 @@ function _sesionVerComo() {
       if (!ok) { localStorage.removeItem('ca_session'); authToken = null; session = { local_id: null, nombre: null, isAdmin: false }; return; }
       await _tokenHub();
     }
+    setTimeout(enterApp, 0);
+    return;
+  }
+  // (v244) La oficina entra con la sesión del Hub, sin copia propia del refresh token (como el admin). Solo si Clientes no
+  // tiene ya una sesión propia guardada (la de un local, o la de la oficina con contraseña): esa no se toca.
+  const hubOf = _hubOficina();
+  if (hubOf && (!s || (s.hub && !s.isAdmin && String(s.email || '').toLowerCase() === hubOf.mail))) {
+    const fresca = await _tokenHub();
+    if (!fresca) { localStorage.removeItem('ca_session'); authToken = authRefreshToken = null; return; }
+    authRefreshToken = null;
+    session = { hub: true, local_id: 'oficina', isAdmin: false, nombre: '', email: hubOf.mail,
+      user: { id: (fresca.user && fresca.user.id) || hubOf.id, email: hubOf.mail }, expires_at: fresca.expires_at };
+    try { localStorage.setItem('ca_session', JSON.stringify(session)); localStorage.setItem('ca_oficina_cuenta', hubOf.mail); } catch (_) {}   // solo quién es: sin tokens
     setTimeout(enterApp, 0);
     return;
   }
@@ -5359,7 +5387,9 @@ function waBandejaRenderLista() {
 
   const sel = wabSel ? _wabKey(wabSel.local_id, wabSel.celular) : '';
   const bq = document.getElementById('wab-busca');
-  if (bq) bq.placeholder = _wabPuedeNueva() ? 'Buscar por nombre o celular, o escribir un número nuevo' : 'Buscar por nombre o celular';
+  if (bq) bq.placeholder = _wabPuedeNueva() ? 'Buscar nombre, celular o texto, o escribir un número nuevo' : 'Buscar nombre, celular o texto de un mensaje';
+  _wabBmPedir();
+  const bmHtml = _wabBmHtml(varios);
   const celNuevo = _wabNuevaCel(wabBusca);
   const nuevaHtml = celNuevo
     ? `<div class="wab-item wab-item-nueva" onclick="waBandejaNuevaAbrir()" title="Abre la charla con este número: el mensaje sale por WhatsApp Web"><div class="wab-av">＋</div><div class="wab-it-body"><div class="wab-it-top"><span class="wab-it-nom">Nueva charla</span></div><div class="wab-it-bot"><span class="wab-it-prev">${escHtml(_wabFmtCel(celNuevo))} · Enter para abrirla</span></div></div></div>`
@@ -5380,7 +5410,7 @@ function waBandejaRenderLista() {
         <div class="wab-it-top"><span class="wab-it-nom">${escHtml(_wabNombre(c))}</span><span class="wab-it-hora">${escHtml(_wabHora(c.ult_at))}</span></div>
         <div class="wab-it-bot"><span class="wab-it-prev">${escHtml(quien + _wabTextoCorto(c.ult_texto, c.ult_tipo))}</span>${tags}</div>${_wabNota(c) ? `<div class="wab-it-nota" title="${escHtml(_wabNota(c))}">📝 ${escHtml(_wabNota(c))}</div>` : ''}
       </div></div>`;
-  }).join('') : celNuevo ? '' : `<div class="wab-lista-vacia">${wabConvs.length ? 'No hay charlas con ese filtro.' : 'Todavía no hay charlas.<br>Aparecen acá cuando un cliente le escribe al número del local en el sistema (el del bot).'}</div>`);
+  }).join('') : (celNuevo || bmHtml) ? '' : `<div class="wab-lista-vacia">${_wabNuevaFaltaLinea(wabBusca) ? 'Ese número no tiene charla. Para escribirle, elegí arriba desde qué línea (donde dice «Todos los locales») y aparece «Nueva charla».' : wabConvs.length ? 'No hay charlas con ese filtro.' : 'Todavía no hay charlas.<br>Aparecen acá cuando un cliente le escribe al número del local en el sistema (el del bot).'}</div>`) + bmHtml;
 }
 
 async function waBandejaAbrirChat(local, celular) {
@@ -5982,7 +6012,7 @@ function _wabBurbujas() {
     const quien = x.direccion === 'in' ? '' : bot ? '🤖 Clodi' : (x.bot_estado === 'aprobado' || x.bot_estado === 'editado' ? '🤖→ ' : '') + _wabQuien(x.enviado_por);
     const hora = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
     const fallo = (x.estado === 'failed' || x.bot_estado === 'error') ? ' failed' : '';
-    return sep + `<div class="wa-msg ${x.direccion}${bot ? ' bot' : ''}${fallo}${badge ? ' con-reac' : ''}" title="${escHtml(x.error || x.motivo || '')}">${_wabContenido(x)}<span class="wa-msg-meta">${escHtml([quien, hora].filter(Boolean).join(' · '))} ${_waEstadoTxt(x)}</span>${_wabBotonesHtml(x)}${badge}</div>`;
+    return sep + `<div class="wa-msg ${x.direccion}${bot ? ' bot' : ''}${fallo}${badge ? ' con-reac' : ''}" data-mid="${x.id}" title="${escHtml(x.error || x.motivo || '')}">${_wabContenido(x)}<span class="wa-msg-meta">${escHtml([quien, hora].filter(Boolean).join(' · '))} ${_waEstadoTxt(x)}</span>${_wabBotonesHtml(x)}${badge}</div>`;
   }).join('');
 }
 // (24-nov-2026) qué archivo trae el mensaje: el de la clienta, su audio ya pasado a texto (queda tipo 'text' para que Clodi
@@ -6083,8 +6113,11 @@ function waBandejaRenderPie() {
   el.classList.toggle('enviando', !!wabEnviando[k]);   // (25-nov) si se vuelve a una charla que está mandando
   const sug = [...wabMsgs].reverse().find(x => x.bot_estado === 'sugerido') || null;
   const ultIn = [...wabMsgs].reverse().find(x => x.direccion === 'in');
-  const dentro = !!ultIn && (Date.now() - new Date(ultIn.creado_at).getTime()) < WA_VENTANA_H * 3600 * 1000;
-  const firma = `${k}|${sug ? sug.id : 0}|${dentro}|${wabEdit[k] || 0}|${ultIn ? ultIn.id : 0}|${_wabAtiendeVigente() ? wabAtiende.nombre : ''}|${(wabConvs.find(c => _wabKey(c.local_id, c.celular) === k) || {}).bot_estado || ''}|${(wabConvs.find(c => _wabKey(c.local_id, c.celular) === k) || {}).atender ? 1 : 0}|${(wabAdj[k] || []).map(a => a.url).join(',')}`;
+  // (v244, 18-dic-2026) el sistema rechazó el envío por las 24 h aunque acá se la veía abierta (pasó con un número del
+  // exterior): mientras no llegue otro mensaje de la clienta, esta charla escribe por WhatsApp Web, si la compu puede
+  const forzWeb = wabForzarWeb[k] != null && wabForzarWeb[k] === (ultIn ? ultIn.id : 0) && _wabPuedeWeb();
+  const dentro = !forzWeb && !!ultIn && (Date.now() - new Date(ultIn.creado_at).getTime()) < WA_VENTANA_H * 3600 * 1000;
+  const firma = `${k}|${sug ? sug.id : 0}|${dentro}|${forzWeb ? 1 : 0}|${wabEdit[k] || 0}|${ultIn ? ultIn.id : 0}|${_wabAtiendeVigente() ? wabAtiende.nombre : ''}|${(wabConvs.find(c => _wabKey(c.local_id, c.celular) === k) || {}).bot_estado || ''}|${(wabConvs.find(c => _wabKey(c.local_id, c.celular) === k) || {}).atender ? 1 : 0}|${(wabAdj[k] || []).map(a => a.url).join(',')}`;
   if (firma === wabPieFirma) return;
   wabPieFirma = firma;
   // (12-nov-2026, JP) La Oficina mira las charlas de los locales pero no les responde a sus clientes (wa-enviar también
@@ -6149,7 +6182,7 @@ function waBandejaRenderPie() {
     : '';
   el.innerHTML = sugHtml + firmaHtml + _wabEscMenuHtml(k) + _wabRapMenuHtml(k) + adjHtml + (dentro
     ? `<div class="wa-reply">${btnPedido}${btnFoto}<textarea id="wab-txt" data-no-upper rows="1" placeholder="${adj.length ? 'Texto (opcional)' : 'Escribí un mensaje'}" title="Enter manda · Shift+Enter, otra línea · Ctrl+V pega una foto o un archivo" oninput="wabBorr['${k}'] = this.value" onpaste="_wabPegar(event)" onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); waBandejaEnviar(); }">${escHtml(wabBorr[k] || '')}</textarea>${_act('primary wa', 'waBandejaEnviar()', adj.length ? 'Mandar por WhatsApp (Enter)' : 'Mandar el mensaje por WhatsApp (Enter)', ICO.enviar)}</div>`
-    : `<div style="display:flex;gap:6px;align-items:center">${btnPedido}${porWeb ? '' : _wabRapBoton()}<div class="wa-reply-nota" style="margin-top:0;flex:1">${ultIn ? `Pasaron más de ${WA_VENTANA_H} h desde el último mensaje` : 'La clienta todavía no le escribió a este número: WhatsApp no deja escribirle primero (solo salen los avisos automáticos de los pedidos).'}${porWeb ? '' : borrHtml}${porWeb ? '' : `<div class="wab-web-falta">${_wabWebFalta()}</div>`}</div></div>${webHtml}`);
+    : `<div style="display:flex;gap:6px;align-items:center">${btnPedido}${porWeb ? '' : _wabRapBoton()}<div class="wa-reply-nota" style="margin-top:0;flex:1">${forzWeb ? 'El sistema no pudo mandarlo por el camino de siempre: mandalo por WhatsApp Web, acá abajo.' : ultIn ? `Pasaron más de ${WA_VENTANA_H} h desde el último mensaje` : 'La clienta todavía no le escribió a este número: WhatsApp no deja escribirle primero (solo salen los avisos automáticos de los pedidos).'}${porWeb ? '' : borrHtml}${porWeb ? '' : `<div class="wab-web-falta">${_wabWebFalta()}</div>`}</div></div>${webHtml}`);
 }
 // (25-nov-2026, JP: «que en el chat de WhatsApp te deje pegar una imagen» y «que pueda arrastrar archivos a las
 // conversaciones») Fotos, videos y archivos a la clienta: se pegan con Ctrl+V en el cuadro, se arrastran a la charla o se
@@ -6397,10 +6430,27 @@ function _wabPuedeWeb() {
 // «Nueva charla»: abre la charla de un número que todavía no está en la lista. Como WhatsApp no deja escribirle primero
 // desde el sistema, el mensaje sale por WhatsApp Web (la ventanita tapada): por eso solo aparece en las compus con el
 // complemento y en la cuenta del local. Si el número ya tiene charla, abre esa.
-function _wabPuedeNueva() {
+// (v244, 18-dic-2026, JP: «si yo escribo en el buscador un número que no está en ninguna charla, que me genere una charla
+// nueva… para no agregar un botón») También en las LÍNEAS de la oficina: con una línea elegida arriba, en una compu que
+// tiene el WhatsApp de las líneas, la charla nueva se abre en esa línea y el mensaje sale por su WhatsApp Web. Con «Todos
+// los locales» no hay desde qué número mandar: el buscador pide elegir una línea.
+function _wabNuevaLocal() {
+  if (VC) return '';
+  if (wabLocal && _waLinea(wabLocal)) {
+    const base = _waLineaBase(wabLocal);
+    return (base && _locMin(session && session.local_id) === base && _wabLineasPC() && _wabNumLinea(wabLocal) && permVe('crm.wa_responder', wabLocal)) ? _locMin(wabLocal) : '';
+  }
   const loc = _locMin(session && session.local_id);
-  return !!document.documentElement.getAttribute('data-ca-wa-cortina') && !VC && !!loc && !!waNumeroLocal[loc]
-    && puedeOperarLocal(loc) && permVe('crm.wa_responder', loc);
+  return (document.documentElement.getAttribute('data-ca-wa-cortina') && loc && waNumeroLocal[loc] && !_waLinea(loc)
+    && puedeOperarLocal(loc) && permVe('crm.wa_responder', loc)) ? loc : '';
+}
+function _wabPuedeNueva() { return !!_wabNuevaLocal(); }
+// en una compu con las líneas, sin línea elegida: lo escrito es un número y habría que elegir desde cuál escribirle
+function _wabNuevaFaltaLinea(q) {
+  const raw = String(q || '').trim();
+  if (VC || wabLocal || !_wabLineasPC() || !/^[\d\s()+.-]+$/.test(raw) || raw.replace(/\D/g, '').length < 8) return false;
+  const base = _locMin(session && session.local_id);
+  return Object.keys(waNumeroLocal).some(l => _waLinea(l) && _waLineaBase(l) === base && permVe('crm.wa_responder', l));
 }
 // (v157, JP: «ponelo adentro de buscar por nombre o celular: si escribo un celular que no está, me abre una nueva
 // charla. No hace falta un botón extra») Devuelve el celular normalizado si lo escrito en el buscador es un número
@@ -6410,7 +6460,7 @@ function _wabNuevaCel(q) {
   if (!raw || !/^[\d\s()+.-]+$/.test(raw) || raw.replace(/\D/g, '').length < 8 || !_wabPuedeNueva()) return '';
   const cel = /^\+(?!54)/.test(raw) ? raw.replace(/\D/g, '') : waCelular(raw);
   if (cel.startsWith('549') ? cel.length !== 13 : (cel.length < 10 || cel.length > 15)) return '';
-  const loc = _locMin(session.local_id), c10 = cel.slice(-10);
+  const loc = _wabNuevaLocal(), c10 = cel.slice(-10);
   if (String(waNumeroLocal[loc] || '').replace(/\D/g, '').slice(-10) === c10) return '';
   if (wabConvs.some(c => _locMin(c.local_id) === loc && String(c.celular || '').replace(/\D/g, '').slice(-10) === c10)) return '';
   return cel;
@@ -6420,7 +6470,65 @@ async function waBandejaNuevaAbrir() {
   if (!cel) return;
   wabBusca = '';
   const b = document.getElementById('wab-busca'); if (b) b.value = '';
-  await waBandejaAbrirChat(_locMin(session.local_id), cel);
+  await waBandejaAbrirChat(_wabNuevaLocal(), cel);
+}
+// (v244, 18-dic-2026, JP: «si escribo alguna palabra que está en un chat, ¿me trae como en WhatsApp los chats que tiene
+// esa palabra?») El buscador también mira ADENTRO de los mensajes: la base (crm_wa_buscar_mensajes, mismos permisos que
+// la bandeja) devuelve una fila por charla con el mensaje más nuevo que coincide. Se pide con una espera, para no llamar
+// por cada letra; los números no se buscan acá (ya los encuentra por celular).
+let wabBm = { clave: '', rows: [], cargando: false, t: 0 };
+function _wabBmPedir() {
+  const q = wabBusca.trim();
+  const vale = !VC && q.length >= 3 && !/^[\d\s()+.-]+$/.test(q) && permVe('crm.wa_ver');
+  const clave = vale ? (wabLocal || '') + '|' + q.toLowerCase() : '';
+  if (clave === wabBm.clave) return;
+  clearTimeout(wabBm.t);
+  wabBm.clave = clave; wabBm.rows = []; wabBm.cargando = !!clave;
+  if (!clave) return;
+  const loc = wabLocal || null;
+  wabBm.t = setTimeout(async () => {
+    let rows = [];
+    try { rows = await _rpcBot('crm_wa_buscar_mensajes', { p_local: loc, p_q: q, p_limite: 30 }) || []; }
+    catch (e) { console.warn('crm_wa_buscar_mensajes:', e); }
+    if (wabBm.clave !== clave) return;   // ya se está buscando otra cosa
+    wabBm.rows = rows; wabBm.cargando = false;
+    if (_wabPanelActivo()) waBandejaRenderLista();
+  }, 450);
+}
+function _wabSinAcentos(t) { return String(t || '').toLowerCase().replace(/[áàäâã]/g, 'a').replace(/[éèëê]/g, 'e').replace(/[íìïî]/g, 'i').replace(/[óòöôõ]/g, 'o').replace(/[úùüû]/g, 'u'); }
+// el pedacito del mensaje alrededor de lo buscado, con la coincidencia resaltada
+function _wabBmRecorte(texto, q) {
+  const t = String(texto || '').replace(/\s+/g, ' ').trim(), qq = _wabSinAcentos(q).replace(/ñ/g, 'n');
+  const i = _wabSinAcentos(t).replace(/ñ/g, 'n').indexOf(qq);
+  if (i < 0) return escHtml(t.slice(0, 90));
+  let a = Math.max(0, i - 18); const b = Math.min(t.length, i + qq.length + 70);
+  if (a) { const sp = t.indexOf(' ', a); if (sp >= 0 && sp < i) a = sp + 1; }   // arranca en una palabra entera
+  return (a ? '…' : '') + escHtml(t.slice(a, i)) + '<mark>' + escHtml(t.slice(i, i + qq.length)) + '</mark>' + escHtml(t.slice(i + qq.length, b)) + (b < t.length ? '…' : '');
+}
+function _wabBmHtml(varios) {
+  const q = wabBusca.trim();
+  if (!wabBm.clave || !q) return '';
+  if (wabBm.cargando) return `<div class="wab-bm-tit"><span class="spinner"></span> Buscando en los mensajes…</div>`;
+  if (!wabBm.rows.length) return `<div class="wab-bm-tit">Ningún mensaje dice «${escHtml(q)}»</div>`;
+  return `<div class="wab-bm-tit">En los mensajes · ${wabBm.rows.length}${wabBm.rows.length >= 30 ? '+' : ''}</div>` + wabBm.rows.map(r => {
+    const c10 = String(r.celular || '').replace(/\D/g, '').slice(-10);
+    const c = wabConvs.find(x => _locMin(x.local_id) === _locMin(r.local_id) && String(x.celular || '').replace(/\D/g, '').slice(-10) === c10) || { local_id: r.local_id, celular: r.celular, nombre: '' };
+    return `<div class="wab-item wab-item-bm" onclick="waBandejaAbrirHallado('${escHtml(r.local_id)}', '${escHtml(c.celular || r.celular)}', ${Number(r.msg_id) || 0})" title="Abrir la charla en ese mensaje">
+      <div class="wab-av">${escHtml(_wabInicial(c))}</div>
+      <div class="wab-it-body">
+        <div class="wab-it-top"><span class="wab-it-nom">${escHtml(_wabNombre(c))}</span><span class="wab-it-hora">${escHtml(_wabHora(r.creado_at))}</span></div>
+        <div class="wab-it-bot"><span class="wab-it-prev">${r.direccion === 'in' ? '' : 'Vos: '}${_wabBmRecorte(r.texto, q)}</span>${varios && !wabLocal ? `<span class="wab-tag local">${escHtml(_wabLocalNom(r.local_id))}</span>` : ''}${r.coincidencias > 1 ? `<span class="wab-tag">${r.coincidencias} mensajes</span>` : ''}</div>
+      </div></div>`;
+  }).join('');
+}
+async function waBandejaAbrirHallado(local, celular, id) {
+  await waBandejaAbrirChat(local, celular);
+  const m = document.getElementById('wab-msgs'), e = m && id ? m.querySelector(`[data-mid="${id}"]`) : null;
+  if (!e) { if (id) toast('🔎 Ese mensaje es más viejo que lo que muestra la charla: está más arriba en el historial del celular'); return; }
+  wabPegado = false;
+  e.scrollIntoView({ block: 'center' });
+  e.classList.add('wab-hallado');
+  setTimeout(() => e.classList.remove('wab-hallado'), 3500);
 }
 function _wabB64(blob) {
   return new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => mal(r.error); r.readAsDataURL(blob); });
@@ -6440,6 +6548,7 @@ function _wabAdjAlComplemento(phone, archivos) {
 // aviso; se da por enviado cuando el mensaje aparece en la charla (WhatsApp se lo informa al sistema). Mientras tanto el
 // botón queda apagado y el texto no se borra.
 let wabLanz = {};   // clave de la charla → { t, maxId }
+let wabForzarWeb = {};   // (v244) clave de la charla → id del último mensaje de la clienta cuando el sistema rechazó el envío
 function _wabLanzarLinea(k, linea, phone, t) {
   const num = _wabNumLinea(linea);
   if (!t || !num || !phone) return;
@@ -6774,6 +6883,18 @@ async function _waBandejaEnviar(sugerenciaId) {
     loadWaMensajes().then(() => { renderPedidos(); renderAlertas(); updateAlertBadge(); });   // la tarjeta del pedido también lo muestra
     document.getElementById('wab-txt')?.focus();
   } catch(e) {
+    // (v244) «pasaron más de 24 h» con la charla abierta acá: si esta compu puede, sigue por WhatsApp Web con el texto puesto
+    if (!adj.length && /Pasaron m[aá]s de \d+ h/i.test(String(e && e.message || '')) && wabSel && _wabKey(wabSel.local_id, wabSel.celular) === k) {
+      const ui = [...wabMsgs].reverse().find(x => x.direccion === 'in');
+      wabForzarWeb[k] = ui ? ui.id : 0;
+      if (_wabPuedeWeb()) {
+        wabBorr[k] = texto; wabPieFirma = ''; waBandejaRenderPie();
+        toast('⚠️ El sistema no lo pudo mandar. Quedó escrito abajo: tocá «Mandar por WhatsApp Web»');
+        document.getElementById('wab-web-txt')?.focus();
+        return;
+      }
+      delete wabForzarWeb[k];
+    }
     toast('❌ No se pudo mandar: ' + e.message);
     if (adj.length) { wabPieFirma = ''; waBandejaRenderPie(); waBandejaCargarChat(true); }   // quedan a la vista los que faltan
     const t2 = document.getElementById('wab-txt');
@@ -13630,7 +13751,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v243-logo-oficina';
+const CRM_VERSION = 'crm-adorno-v244-wa-buscar-mensajes';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -13778,7 +13899,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=166"></script>
+<script src="manual.js?v=167"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
