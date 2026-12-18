@@ -70,7 +70,7 @@
   const editor = () => [...document.querySelectorAll('[contenteditable="true"]')].find(e => !e.closest('#side') && !e.closest('#main footer') && e.getBoundingClientRect().width > 40) || null;
   const dx = () => { if (!dxOn) return; const a = document.activeElement, ce = document.querySelectorAll('[contenteditable="true"]').length; $('dx').style.display = 'block'; $('dx').textContent = `dx ${adjEstado || '-'} auto=${autoComo || '-'} ce=${ce} ed=${editor() ? 1 : 0} pie=${document.querySelector('#main footer') ? 1 : 0} foco=${a ? (a.closest && a.closest('#main footer') ? 'pie' : a.tagName + (a.isContentEditable ? '*' : '')) : '-'} blob=${document.querySelectorAll('img[src^="blob:"]').length} env=${document.querySelectorAll('[data-icon*="send"], [aria-label="Enviar"], [aria-label="Send"]').length} dlg=${document.querySelectorAll('[role="dialog"]').length}`; };
   $('n').textContent = para ? 'Para el +' + para : '';
-  $('x').addEventListener('click', () => { try { window.close(); } catch (_) {} texto('Ya podés cerrar esta ventana', 'Volvé al sistema.'); });
+  $('x').addEventListener('click', () => { avisar('cerrar'); try { window.close(); } catch (_) {} texto('Ya podés cerrar esta ventana', 'Volvé al sistema.'); });
 
   // El cuadro de escribir de la charla abierta: el pie de #main. Si WhatsApp cambia la pantalla, el último cuadro
   // editable que no esté en la lista de charlas.
@@ -123,10 +123,52 @@
       else if (edit) { autoComo = 'tecla'; edit.focus(); edit.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true })); }
     } catch (_) {}
   }
+  // (1.4.0, JP: tres números en la oficina, un perfil de Chrome por número) Control de número: si el CRM dijo desde qué
+  // número tiene que salir, se compara con el del WhatsApp Web de este perfil ANTES de mandar. Si es otro, o no se puede
+  // saber cuál es, no se manda nada: se avisa y la ventanita se cierra.
+  let esperado = '', esperadoListo = false, intentosEsp = 0;
+  // «Lanzada»: la ventanita la abrió el programita de la compu en el Chrome escondido de una línea (link calinea://),
+  // no el CRM de este perfil. El número esperado viene en la dirección (ca_num). El complemento la minimiza y, si hace
+  // falta una persona (QR, otro número), la muestra.
+  let lanzada = '';
+  try { lanzada = (new URLSearchParams(location.search).get('ca_num') || '').replace(/\D/g, ''); } catch (_) {}
+  function pedirEsperado() {
+    try {
+      if (lanzada) { esperado = lanzada; esperadoListo = true; try { chrome.runtime.sendMessage({ tipo: 'lanzada' }, () => void chrome.runtime.lastError); } catch (_) {} return; }
+      if (!(typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.sendMessage)) { esperadoListo = true; return; }
+      chrome.runtime.sendMessage({ tipo: 'esperado' }, r => {
+        void chrome.runtime.lastError;
+        if (r && r.sabe) { esperado = String(r.numero || '').replace(/\D/g, ''); esperadoListo = true; }
+        else if (++intentosEsp < 12) setTimeout(pedirEsperado, 300);
+        else esperadoListo = true;   // ventana que no abrió el complemento (el modo de antes): sin control
+      });
+    } catch (_) { esperadoListo = true; }
+  }
+  pedirEsperado();
+  // el número con que está vinculado este WhatsApp Web: lo guarda WhatsApp en la página («549…:12@c.us»)
+  function miNumero() {
+    for (const k of ['last-wid-md', 'last-wid']) {
+      try {
+        let v = localStorage.getItem(k);
+        if (!v) continue;
+        try { v = JSON.parse(v); } catch (_) {}
+        const n = String(v).split('@')[0].split(':')[0].replace(/\D/g, '');
+        if (n.length >= 8) return n;
+      } catch (_) {}
+    }
+    return '';
+  }
+  function frenar(motivo, t, s) { estado = 'fin'; hueco(null); verMsj(false); texto(t, s); avisar(motivo); }
   const t0 = Date.now();
   function paso() {
     poner();
     if (estado === 'enviado' || estado === 'fin') { hueco(null); return; }
+    if (!esperadoListo) { hueco(null); return; }
+    if (esperado && (document.querySelector('#side') || document.querySelector('#main'))) {   // ya entró a WhatsApp: se puede comparar
+      const mio = miNumero();
+      if (!mio) { frenar('sin_numero', 'El número de este WhatsApp no se pudo comprobar', 'El mensaje no se mandó. Cerrá esta ventana y avisá.'); return; }
+      if (mio.slice(-10) !== esperado.slice(-10)) { frenar('otro_numero', 'Este Chrome está vinculado a otro número', 'El mensaje no se mandó. Abrí el Chrome del número de esa charla.'); return; }
+    }
     dx();
     if (adjEstado === 'pegado' || adjEstado === 'editor') {   // (1.1.0) ya se le pasaron los archivos a WhatsApp
       hueco(null);
