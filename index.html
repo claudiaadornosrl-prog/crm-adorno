@@ -1802,6 +1802,29 @@ textarea.wab-nota-in { border-radius: 16px; resize: vertical; min-height: 70px; 
 .wab-it-nota { margin-top: 3px; font-size: 11px; color: #92400e; background: #fef3c7; border-radius: 999px; padding: 1px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: inline-block; }
 html.dark .wab-it-nota { color: #fcd34d; background: rgba(180, 83, 9, .28); }
 @media (max-width: 700px) { .wab-nota-btn { max-width: 110px; } }
+/* (18-dic-2026, JP) Lista de tareas de la charla: botón con el número rojo de pendientes y el cuadro con la lista */
+.wab-tar-btn { border-color: #5eead4; color: #115e59; }
+.wab-tar-btn:hover { background: #ccfbf1; }
+html.dark .wab-tar-btn { color: #5eead4; border-color: #0f766e; background: transparent; }
+.wab-tar-n { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 11px; font-weight: 700; font-style: normal; line-height: 1; }
+.wab-tar-lista { display: flex; flex-direction: column; gap: 6px; }
+.wab-tar-fila { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 6px; border: 1.5px solid #cbd5e1; border-radius: 22px; background: #fff; }
+.wab-tar-fila.hecha { background: #f1f5f9; border-color: #e2e8f0; }
+.wab-tar-chk { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 999px; border: 2px solid #0f766e; background: #fff; color: #fff; font: inherit; font-size: 15px; font-weight: 700; line-height: 1; cursor: pointer; padding: 0; }
+.wab-tar-fila.hecha .wab-tar-chk { background: #0f766e; }
+.wab-tar-chk:disabled { cursor: default; opacity: .6; }
+.wab-tar-txt { flex: 1 1 auto; min-width: 0; font-size: 14px; color: #1e293b; overflow-wrap: anywhere; padding: 4px 2px; border-radius: 12px; }
+.wab-tar-txt.edita { cursor: text; }
+.wab-tar-txt.edita:hover { background: #f1f5f9; }
+.wab-tar-fila.hecha .wab-tar-txt { text-decoration: line-through; color: #64748b; }
+.wab-tar-ed { flex: 1 1 auto; min-width: 0; padding: 6px 12px !important; }
+.wab-tar-del { flex: 0 0 auto; border: 0; background: transparent; color: #64748b; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; border-radius: 999px; padding: 6px 9px; white-space: nowrap; }
+.wab-tar-del:hover { background: #fee2e2; color: #b91c1c; }
+.wab-tar-del.si { background: #dc2626; color: #fff; font-size: 12px; padding: 6px 12px; }
+.wab-tar-vacia { margin: 6px 4px; font-size: 14px; color: #475569; }
+.wab-tar-nueva { display: flex; gap: 8px; padding: 10px 14px; border-top: 1px solid #e2e8f0; }
+.wab-tar-nueva input { flex: 1 1 auto; min-width: 0; background: #fff; color: #1e293b; border-color: #94a3b8; }
+.wab-tar-res { margin-right: auto; align-self: center; font-size: 13px; color: #475569; }
 .wab-ag-i { margin-left: auto; border: 0; background: none; color: #5b21b6; font-size: 16px; line-height: 1; cursor: pointer; padding: 2px 6px; border-radius: 999px; }
 .wab-ag-i:hover { background: #ede9fe; }
 .wab-at-btn { border-color: #86efac; color: #166534; white-space: nowrap; }
@@ -5130,6 +5153,7 @@ async function waBandejaCargar() {
     // (14-nov) Hub: todos los locales si tiene «Ver otros locales» habilitado; si no, el suyo
     wabConvs = await _rpcBot('crm_wa_bandeja', { p_local: (session.isAdmin || perm('crm.ver_otros_locales') === 'h') ? null : session.local_id, p_dias: 60 }) || [];
     await waNotasCargar();
+    await waTareasCargar();
     await waRapidasCargar();
   } catch(e) {
     console.warn('crm_wa_bandeja:', e);
@@ -5362,7 +5386,7 @@ function waBandejaRenderHead() {
   const html = `${_act('wab-volver', 'waBandejaVolver()', 'Volver a la lista', WAB_ICO_VOLVER)}
     <div class="wab-av">${escHtml(_wabInicial(c))}</div>
     <div class="wab-chat-tit"><b>${escHtml(_wabNombre(c))}</b><span>${escHtml(sub)}</span></div>
-    ${_wabBotChip(c)}${_wabAtenderBtn(c)}${_wabNotaBtn(c)}${_wabAgendarBtn(c)}${_wabSugBtn(c)}`;
+    ${_wabBotChip(c)}${_wabAtenderBtn(c)}${_wabNotaBtn(c)}${_wabTareasBtn(c)}${_wabAgendarBtn(c)}${_wabSugBtn(c)}`;
   if (h._html !== html) { h._html = html; h.innerHTML = html; }   // solo si cambió: si no, el botón se rehace bajo el mouse
 }
 function waBandejaRenderChat() {
@@ -5580,6 +5604,122 @@ function waNota() {
     } catch (e) { ok.disabled = false; ok.textContent = 'Guardar'; toast('❌ ' + e.message); }
   };
   setTimeout(() => { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }, 50);
+}
+// (18-dic-2026, JP) Lista de tareas de la charla: cada charla (local + número) tiene su lista (tabla wa_tareas). Se suman,
+// se tildan, se corrigen y se eliminan desde el botón «☑ Tareas» de arriba de la charla, igual en la compu y en el celular.
+// Con el cuadro cerrado, el botón muestra en rojo cuántas quedan sin tildar. La clienta no ve nada.
+// Queda con id propio, quién y cuándo, para engancharla más adelante con el módulo Tareas.
+let wabTareas = {};
+const WAB_TAR_SEL = 'id,local_id,c10,texto,hecha,creada_por,creada_at,hecha_por,hecha_at';
+function _wabTareasDe(c) { return (c && wabTareas[_wabKey(c.local_id, c.celular)]) || []; }
+async function waTareasCargar() {
+  try {
+    const ts = await supaGet('wa_tareas', { select: WAB_TAR_SEL, eliminada_at: 'is.null', order: 'id.asc', limit: '5000' }) || [];
+    const m = {};
+    ts.forEach(t => { const k = _wabKey(t.local_id, t.c10); (m[k] = m[k] || []).push(t); });
+    wabTareas = m;
+  } catch (_) { /* sin tabla o sin permiso: sin tareas */ }
+}
+function _wabTareasBtn(c) {
+  const ts = _wabTareasDe(c), pend = ts.filter(t => !t.hecha).length;
+  const puede = puedeOperarLocal(c.local_id) && permVe('crm.wa_responder', c.local_id);
+  if (!ts.length && !puede) return '';
+  const tit = pend ? (pend === 1 ? 'Queda 1 tarea sin tildar en esta charla' : `Quedan ${pend} tareas sin tildar en esta charla`) : 'Lista de tareas de esta charla: lo que hay que hacer por esta persona';
+  return `<button type="button" class="wab-sug-btn wab-tar-btn" onclick="waTareas()" title="${tit}">☑ Tareas${pend ? `<i class="wab-tar-n">${pend}</i>` : ''}</button>`;
+}
+function waTareas() {
+  if (!wabSel) return;
+  const local = wabSel.local_id, celular = wabSel.celular, k = _wabKey(local, celular);
+  const c = _wabConvSel() || { local_id: local, celular };
+  const puede = !VC && puedeOperarLocal(local) && permVe('crm.wa_responder', local);
+  const quien = () => _wabAtiendeVigente() ? wabAtiende.nombre : (session.nombre || '');
+  let editando = 0, borrando = 0, ocupado = false;
+  const f = document.createElement('div');
+  f.className = 'wab-sug-fondo';
+  f.setAttribute('data-adorno-superior', '1');
+  f.innerHTML = `<div class="wab-sug-caja" role="dialog" aria-modal="true" aria-label="Tareas de la charla">
+    <div class="wab-sug-cab"><b>☑ Tareas de la charla con ${escHtml(_wabNombre(c))}</b><button type="button" class="wab-sug-x" data-x title="Cerrar" aria-label="Cerrar">✕</button></div>
+    <div class="wab-sug-cuerpo"><div class="wab-tar-lista" data-lista></div></div>
+    ${puede ? `<form class="wab-tar-nueva" data-nueva><input data-no-upper maxlength="200" class="wab-ag-in" placeholder="Nueva tarea…" aria-label="Nueva tarea"><button type="submit" class="wab-sug-b ok">Sumar</button></form>` : ''}
+    <div class="wab-sug-pie"><span class="wab-tar-res" data-res></span><button type="button" class="wab-sug-b" data-x>Cerrar</button></div>
+  </div>`;
+  document.body.appendChild(f);
+  const lista = f.querySelector('[data-lista]'), res = f.querySelector('[data-res]'), nueva = f.querySelector('[data-nueva]');
+  const cuando = iso => { try { const d = new Date(iso); return d.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+  const pintar = () => {
+    const ts = wabTareas[k] || [];
+    const ord = ts.filter(t => !t.hecha).concat(ts.filter(t => t.hecha));
+    lista.innerHTML = ord.length ? ord.map(t => {
+      const meta = `La sumó ${_wabQuien(t.creada_por) || '—'} el ${cuando(t.creada_at)}` + (t.hecha ? ` · la tildó ${_wabQuien(t.hecha_por) || '—'} el ${cuando(t.hecha_at)}` : '') + (puede ? ' — tocá el texto para corregirlo' : '');
+      return `<div class="wab-tar-fila${t.hecha ? ' hecha' : ''}" data-id="${t.id}">
+        <button type="button" class="wab-tar-chk" data-chk ${puede ? '' : 'disabled'} aria-pressed="${t.hecha ? 'true' : 'false'}" title="${t.hecha ? 'Hecha: tocá para volver a dejarla pendiente' : 'Tocá para tildarla como hecha'}" aria-label="${t.hecha ? 'Hecha' : 'Pendiente'}">${t.hecha ? '✓' : ''}</button>
+        ${editando === t.id ? `<input data-no-upper data-ed maxlength="200" class="wab-ag-in wab-tar-ed" value="${escHtml(t.texto)}" aria-label="Texto de la tarea">` : `<span class="wab-tar-txt${puede ? ' edita' : ''}" data-txt title="${escHtml(meta)}">${escHtml(t.texto)}</span>`}
+        ${puede ? (borrando === t.id ? `<button type="button" class="wab-tar-del si" data-del>¿Eliminar?</button>` : `<button type="button" class="wab-tar-del" data-del title="Eliminar esta tarea" aria-label="Eliminar">✕</button>`) : ''}
+      </div>`;
+    }).join('') : `<p class="wab-tar-vacia">Esta charla todavía no tiene tareas.${puede ? ' Escribí abajo lo que hay que hacer por esta persona y tocá «Sumar».' : ''}</p>`;
+    const pend = ts.filter(t => !t.hecha).length;
+    res.textContent = ts.length ? (pend ? (pend === 1 ? '1 pendiente' : pend + ' pendientes') : 'Todo hecho ✓') + ' de ' + ts.length : '';
+    const ed = lista.querySelector('[data-ed]');
+    if (ed) { ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length); }
+    try { waBandejaRenderHead(); } catch (_) {}
+  };
+  const hacer = async (fn, body) => {
+    if (ocupado) return;
+    ocupado = true;
+    try { const r = await _rpcBot(fn, Object.assign({ p_quien: quien() }, body)); if (Array.isArray(r)) wabTareas[k] = r; }
+    catch (e) { toast('❌ ' + e.message); }
+    ocupado = false; pintar();
+  };
+  const guardarEd = inp => {
+    const id = +inp.closest('[data-id]').dataset.id;
+    if (editando !== id) return;
+    editando = 0;
+    const t = (wabTareas[k] || []).find(x => x.id === id), txt = inp.value.replace(/\s+/g, ' ').trim();
+    if (!t || !txt || txt === t.texto) { pintar(); return; }
+    hacer('crm_wa_tarea_cambiar', { p_id: id, p_texto: txt });
+  };
+  lista.addEventListener('click', e => {
+    const fila = e.target.closest('[data-id]');
+    if (!fila || !puede || ocupado) return;
+    const id = +fila.dataset.id, t = (wabTareas[k] || []).find(x => x.id === id);
+    if (!t) return;
+    if (e.target.closest('[data-chk]')) { borrando = 0; hacer('crm_wa_tarea_cambiar', { p_id: id, p_hecha: !t.hecha }); }
+    else if (e.target.closest('[data-del]')) {
+      if (borrando === id) { borrando = 0; hacer('crm_wa_tarea_borrar', { p_id: id }); }
+      else { borrando = id; pintar(); }
+    }
+    else if (e.target.closest('[data-txt]')) { borrando = 0; editando = id; pintar(); }
+  });
+  lista.addEventListener('focusout', e => { if (e.target.matches && e.target.matches('[data-ed]')) guardarEd(e.target); });
+  if (nueva) nueva.onsubmit = async e => {
+    e.preventDefault();
+    const inp = nueva.querySelector('input'), txt = inp.value.replace(/\s+/g, ' ').trim();
+    if (!txt || ocupado) return;
+    inp.value = '';
+    await hacer('crm_wa_tarea_agregar', { p_local: local, p_celular: celular, p_texto: txt });
+    inp.focus();
+  };
+  const tecla = e => {
+    const ed = e.target && e.target.matches && e.target.matches('[data-ed]');
+    if (e.key === 'Escape') { e.stopPropagation(); if (ed) { editando = 0; pintar(); } else cerrar(); }
+    else if (e.key === 'Enter' && ed) { e.preventDefault(); guardarEd(e.target); }
+  };
+  // con el cuadro abierto se vuelve a leer la lista cada 15 s: lo que se tilda en el celular aparece en la compu y al revés
+  const refrescar = async () => {
+    if (editando || ocupado) return;
+    try {
+      const ts = await supaGet('wa_tareas', { select: WAB_TAR_SEL, local_id: 'eq.' + String(local || '').toLowerCase(), c10: 'eq.' + k.split('|')[1], eliminada_at: 'is.null', order: 'id.asc' }) || [];
+      if (editando || ocupado || !document.body.contains(f)) return;
+      const fir = l => (l || []).map(t => t.id + '|' + t.hecha + '|' + t.texto).join('\n');
+      if (fir(ts) !== fir(wabTareas[k])) { if (ts.length) wabTareas[k] = ts; else delete wabTareas[k]; pintar(); }
+    } catch (_) {}
+  };
+  const reloj = setInterval(refrescar, 15000);
+  const cerrar = () => { clearInterval(reloj); document.removeEventListener('keydown', tecla, true); f.remove(); try { waBandejaRenderHead(); } catch (_) {} };
+  document.addEventListener('keydown', tecla, true);
+  f.querySelectorAll('[data-x]').forEach(b => { b.onclick = cerrar; });
+  pintar(); refrescar();
+  if (nueva && !('ontouchstart' in window)) setTimeout(() => nueva.querySelector('input').focus(), 50);
 }
 // (4-dic-2026, JP, v179) «📇 Agendar contacto» suelto: agenda un número que todavía no escribió, sin abrir charla.
 // Locales en los que quien mira puede agendar (cuenta autorizada + puede responder el WhatsApp de ese local).
@@ -13378,7 +13518,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v236-clodi-ocultar';
+const CRM_VERSION = 'crm-adorno-v237-wa-tareas';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -13526,7 +13666,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=161"></script>
+<script src="manual.js?v=162"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
