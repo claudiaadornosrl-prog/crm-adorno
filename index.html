@@ -1775,6 +1775,9 @@ html.dark .btn-wa-tpl { background: rgba(37, 211, 102, 0.2); color: #34d399; }
 .wa-msg.out .wa-reac { left: auto; right: 10px; }
 html.dark .wa-msg .wa-reac { background: #1f2c34; border-color: #2a3942; }
 .wa-msg.in .wa-msg-meta { text-align: left; }
+.wa-tilde { font-size: 12px; font-weight: 700; letter-spacing: -2.5px; margin-left: 2px; padding-right: 3px; }
+.wa-tilde.leido { color: #0b8fdc; }
+.wa-tilde.mal { color: #c0392b; letter-spacing: 0; }
 .wa-sug { margin-top: 6px; border: 1px dashed #8b5cf6; background: #f5f3ff; border-radius: 10px; padding: 8px 10px; }
 .wa-sug-t { font-weight: 700; color: #6d28d9; font-size: 11px; display: flex; align-items: center; gap: 6px; }
 .wa-sug-txt { white-space: pre-wrap; color: #1e1b4b; margin: 4px 0; line-height: 1.4; }
@@ -4417,7 +4420,10 @@ function _waHora(iso) {
 }
 function _waEstadoTxt(x) {
   if (x.direccion === 'in') return '';
-  return { sent: '✓', delivered: '✓✓', read: '✓✓ leído', failed: '✗ no salió', simulado: '(simulado)', sugerido: '', sin_respuesta: '', error: '✗ error' }[x.estado] ?? '';
+  // (18-dic-2026, JP) Tildes como en WhatsApp: ✓ enviado · ✓✓ entregado · ✓✓ azul leído. Devuelve HTML fijo (no lleva datos de la charla).
+  const t = { sent: ['✓', 'Enviado', ''], delivered: ['✓✓', 'Entregado', ''], read: ['✓✓', 'Leído', ' leido'], failed: ['✗ no salió', 'No salió', ' mal'], error: ['✗ error', 'No salió', ' mal'] }[x.estado];
+  if (t) return `<span class="wa-tilde${t[2]}" title="${t[1]}">${t[0]}</span>`;
+  return x.estado === 'simulado' ? '(simulado)' : '';
 }
 function toggleWaHilo(id) {
   if (waHiloAbierto.has(id)) waHiloAbierto.delete(id); else waHiloAbierto.add(id);
@@ -13940,7 +13946,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v245-correo-etiquetas';
+const CRM_VERSION = 'crm-adorno-v246-wa-tildes';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -14088,7 +14094,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=168"></script>
+<script src="manual.js?v=169"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
