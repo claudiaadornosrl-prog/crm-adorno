@@ -3891,7 +3891,7 @@ async function enterApp() {
   if (hdrLogo) {
     const lg = session.local_id ? logoLocal(session.local_id, 24) : '';
     hdrLogo.innerHTML = lg;
-    hdrLogo.classList.toggle('sin-fondo', session.local_id === 'unicenter' || session.local_id === 'alcorta');
+    hdrLogo.classList.toggle('sin-fondo', !!lg);   // (v243, 18-dic-2026, JP) sin recuadro blanco en ningún local: la ficha de la Oficina ya es redonda
     hdrLogo.classList.toggle('invertido', session.local_id === 'alcorta');
     hdrLogo.style.display = lg ? 'inline-flex' : 'none';
   }
@@ -13630,7 +13630,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v242-correo-buscar';
+const CRM_VERSION = 'crm-adorno-v243-logo-oficina';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
