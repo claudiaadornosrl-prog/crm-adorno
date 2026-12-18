@@ -3916,6 +3916,7 @@ async function enterApp() {
   // (12-nov-2026) Oficina: arranca mirando lo suyo; puede elegir mirar los otros locales (sin botones)
   oficinaVer = _locMin(session.local_id) || 'oficina'; pedidosMirar = []; delete _verAut['crm.ver_otros_locales'];
   if (esOficina()) wabLocal = '';   // la Oficina no tiene número del sistema: en WhatsApp arranca viendo todos los locales
+  if (_wabPred()) wabLocal = _wabPred();   // (18-dic) salvo que esta compu tenga una línea predeterminada (se valida al dibujar la lista)
   renderOficinaVer();
 
   // ── Modo simple (Clau): solo Satisfacción + Admin ──────────────
@@ -5117,6 +5118,19 @@ async function waBotToggle(id, on) {
 let wabConvs = [];
 let wabFiltro = 'todas';      // 'todas' | 'atender' | 'sinleer'
 let wabLocal = '';            // admin: '' = todos los locales
+// (18-dic-2026, JP: que cada compu de la oficina arranque en su número, «pero que tengan la opción de pasarse a las
+// otras cuentas») El local o la línea con que arranca la bandeja EN ESTA COMPU:
+// se guarda en el navegador (no en la base), así cada compu de la oficina arranca en la suya.
+const WAB_PRED_KEY = 'crm_wa_local_pred';
+function _wabPred() { try { return _locMin(localStorage.getItem(WAB_PRED_KEY) || ''); } catch (_) { return ''; } }
+function wabPredToggle() {
+  const ya = _wabPred();
+  try {
+    if (wabLocal && ya !== wabLocal) { localStorage.setItem(WAB_PRED_KEY, wabLocal); toast(`⭐ Esta compu arranca en «${_wabLocalNom(wabLocal)}»`); }
+    else { localStorage.removeItem(WAB_PRED_KEY); toast('Esta compu vuelve a arrancar con todas las charlas'); }
+  } catch (_) { toast('⚠️ Este navegador no deja guardar la preferencia'); }
+  waBandejaRenderLista();
+}
 let wabBusca = '';
 let wabSel = null;            // { local_id, celular } de la charla abierta
 let wabMsgs = [];
@@ -5316,6 +5330,10 @@ function waBandejaRenderLista() {
       </div>
       <div class="wab-items" id="wab-items"><div class="loading"><span class="spinner"></span> Cargando...</div></div>`;
   }
+  // (18-dic) el desplegable ofrece solo lo que esta cuenta puede abrir: locales, líneas que ve y lo que tenga charlas
+  const locs = (Object.keys(waNumeroLocal).length ? Object.keys(waNumeroLocal) : [...new Set(wabConvs.map(c => c.local_id))])
+    .filter(l => LOCALES[l] || _waLinea(l) || wabConvs.some(c => c.local_id === l));
+  if (wabLocal && (!varios || (Object.keys(waNumeroLocal).length && !locs.includes(wabLocal)))) wabLocal = '';
   let rows = wabConvs.filter(c => !wabLocal || c.local_id === wabLocal);
   const nAt = rows.filter(c => c.atender).length, nSl = rows.filter(c => c.sin_leer > 0).length;
   if (wabFiltro === 'atender') rows = rows.filter(c => c.atender);
@@ -5325,11 +5343,12 @@ function waBandejaRenderLista() {
   rows.sort((a, b) => (Number(!!b.atender) - Number(!!a.atender)) || (new Date(b.ult_at || 0) - new Date(a.ult_at || 0)));
 
   const chip = (v, t) => `<button class="wab-chipf${wabFiltro === v ? ' on' : ''}" onclick="wabFiltro='${v}'; waBandejaRenderLista()">${t}</button>`;
-  const locs = Object.keys(waNumeroLocal).length ? Object.keys(waNumeroLocal) : [...new Set(wabConvs.map(c => c.local_id))];
+  const pred = _wabPred(), esPred = !!wabLocal && pred === wabLocal;
   document.getElementById('wab-filtros').innerHTML = chip('todas', 'Todas') + chip('atender', `Para atender${nAt ? ' · ' + nAt : ''}`) + chip('sinleer', `Sin leer${nSl ? ' · ' + nSl : ''}`)
     + `<button type="button" class="wab-chipf wab-campana${_sonidoOn() ? ' on' : ''}" onclick="_sonidoToggle()" title="${_sonidoOn() ? 'Sonido prendido en esta PC: tocá para apagarlo' : 'Sonido apagado en esta PC: tocá para que suene cuando Clodi pasa una charla al local o llega un mail'}">${_sonidoOn() ? '🔔' : '🔕'}</button>`
     + (_agLocales().length ? `<button type="button" class="wab-chipf wab-ag-chip" onclick="waAgendar(true)" title="Agendar en el celular del local un número que todavía no escribió (por ejemplo, uno que te dejaron anotado)">📇 Agendar contacto</button>` : '')
-    + (varios ? `<select onchange="wabLocal = this.value; waBandejaRenderLista()" title="Local"><option value="">Todos los locales</option>${locs.map(l => `<option value="${escHtml(l)}"${wabLocal === l ? ' selected' : ''}>${escHtml(_wabLocalNom(l))}</option>`).join('')}</select>` : '');
+    + (varios ? `<select onchange="wabLocal = this.value; waBandejaRenderLista()" title="Local"><option value="">Todos los locales</option>${locs.map(l => `<option value="${escHtml(l)}"${wabLocal === l ? ' selected' : ''}>${escHtml(_wabLocalNom(l))}${pred === l ? ' ⭐' : ''}</option>`).join('')}</select>`
+      + ((wabLocal || pred) ? `<button type="button" class="wab-chipf wab-campana${esPred ? ' on' : ''}" onclick="wabPredToggle()" title="${esPred ? `Esta compu arranca en «${escHtml(_wabLocalNom(wabLocal))}»: tocá para que vuelva a arrancar con todas` : wabLocal ? `Dejar «${escHtml(_wabLocalNom(wabLocal))}» como la que abre esta compu al entrar a WhatsApp` : `Esta compu arranca en «${escHtml(_wabLocalNom(pred))}»: tocá para sacarlo`}">${esPred ? '⭐' : '☆'}</button>` : '') : '');
   const pedirAvisos = ('Notification' in window && Notification.permission === 'default')
     ? `<a href="#" onclick="waBandejaPedirAvisos(); return false" style="color:#128c7e;font-weight:600">🔔 Activar avisos en esta PC</a>` : '';
   // (v158, JP: «este texto explicativo sacalo») ya no se muestra «Charlas del número del sistema: …»; queda solo el link de avisos si falta activarlos
@@ -13544,7 +13563,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v239-wa-lineas-alta';
+const CRM_VERSION = 'crm-adorno-v240-wa-linea-pred';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -13692,7 +13711,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=163"></script>
+<script src="manual.js?v=164"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
