@@ -4562,8 +4562,8 @@ const COEX_VUELTA = 'https://claudiaadornosrl-prog.github.io/crm-adorno/';
 function coexConectar() {
   if (_vcFrena()) return;   // (16-nov) «Ver como»: no se conecta ningún número
   const local = (document.getElementById('coex-local') || {}).value;
-  if (!local || !LOCALES[local]) { toast('⚠️ Elegí el local'); return; }
-  if (!confirm(`Conectar el WhatsApp de siempre de ${LOCALES[local].nombre}\n\nTe vamos a llevar a la página de Meta. Tené a mano el celular del local con WhatsApp Business actualizado.\nEn Meta: Continuar → el número del local → la empresa «Claudia Adorno SRL» → escaneá el código QR con la app del celular (Conectar y compartir el historial) → Confirmar → Finalizar. Volvés solo al CRM.\nSi Meta pide un código por SMS o llamada, NO lo pongas: avisale a JP.\n\nEl +1 que usa hoy el local queda libre. ¿Seguimos?`)) return;
+  if (!local || !(LOCALES[local] || _waLinea(local))) { toast('⚠️ Elegí el local o la línea'); return; }   // (18-dic) también las líneas de WhatsApp
+  if (!confirm(`Conectar el WhatsApp de siempre de ${_wabLocalNom(local)}\n\nTe vamos a llevar a la página de Meta. Tené a mano el celular del local con WhatsApp Business actualizado.\nEn Meta: Continuar → el número del local → la empresa «Claudia Adorno SRL» → escaneá el código QR con la app del celular (Conectar y compartir el historial) → Confirmar → Finalizar. Volvés solo al CRM.\nSi Meta pide un código por SMS o llamada, NO lo pongas: avisale a JP.\n\nEl +1 que usa hoy el local queda libre. ¿Seguimos?`)) return;
   const estado = local + '-' + Math.random().toString(36).slice(2, 12);
   try { sessionStorage.setItem('coex_estado', estado); } catch (_) {}
   // (24-nov-2026) v5: al poner el número de la app WhatsApp Business, Meta pasa sola a la coexistencia (QR); probado con Alcorta
@@ -4599,7 +4599,10 @@ if (/[?&](code|error)=/.test(location.search)) setTimeout(coexRetorno, 300);
 async function coexEnviar(local, code, datos, redirectUri) {
   const el = document.getElementById('coex-estado');
   // (14-nov) 📷 Registra quién, justo antes de canjear el código (el admin entra con su usuario: se anota solo)
-  if (!(await registraQuien('crm.wa_alta', local, { que: 'conectar el número de siempre' }))) {
+  // (18-dic-2026) una línea de WhatsApp: quién lo hace se anota en el lugar del que cuelga (o sin lugar, si es privada)
+  if (!Object.keys(waLineas).length) { try { await loadWaApiLocales(); } catch (_) {} }
+  const localReg = _waLinea(local) ? (_waLineaBase(local) || null) : local;
+  if (!(await registraQuien('crm.wa_alta', localReg, { que: 'conectar el número de siempre' + (_waLinea(local) ? ' (línea ' + local + ')' : '') }))) {
     _errAviso('❌ No se conectó el número: falta anotar quién lo hace. Volvé a empezar el alta.');
     return;
   }
@@ -4613,7 +4616,7 @@ async function coexEnviar(local, code, datos, redirectUri) {
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.ok) throw new Error(j.error || `HTTP ${r.status}`);
-    toast(`✅ ${LOCALES[local].nombre} ya usa su número de siempre (${_fmtNumeroWa(j.numero)}). El historial va llegando en unos minutos.`);
+    toast(`✅ ${_wabLocalNom(local)} ya usa su número de siempre (${_fmtNumeroWa(j.numero)}). El historial va llegando en unos minutos.`);
   } catch (e) {
     toast('❌ ' + e.message);
   }
@@ -13541,7 +13544,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v238-wa-lineas';
+const CRM_VERSION = 'crm-adorno-v239-wa-lineas-alta';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
