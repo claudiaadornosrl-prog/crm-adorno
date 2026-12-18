@@ -3256,7 +3256,12 @@ const _verAut = {};         // 'a' en algo de mirar: queda autorizado hasta que 
 // esas van acá y se esconden como «Oculta». JP (sin vista) ve todo, como siempre.
 let ocultosAdmin = new Set();
 function _locMin(l) { return String(l || '').toLowerCase(); }
-function misLocales() { const m = _locMin(session && session.local_id); return m && !misLocalesHub.includes(m) ? misLocalesHub.concat(m) : misLocalesHub.slice(); }
+function misLocales() {
+  const m = _locMin(session && session.local_id);
+  const base = m && !misLocalesHub.includes(m) ? misLocalesHub.concat(m) : misLocalesHub.slice();
+  // (18-dic-2026) más las líneas de WhatsApp que cuelgan de esos lugares (la base hace lo mismo en crm_mis_locales)
+  return base.concat(Object.keys(waLineas).filter(id => waLineas[id].depende_de && base.includes(_locMin(waLineas[id].depende_de)) && !base.includes(id)));
+}
 function _permBase(f) {
   if (!session) return 'h';
   if (session.isAdmin) return ocultosAdmin.has(f) ? 'o' : 'h';
@@ -4208,12 +4213,24 @@ function dragonBadge(dni) {
 let waApiLocales = {};   // local_id → true si tiene la API activa
 let waBotModo = {};      // local_id → 'off' | 'sugerir' | 'auto' (27-oct-2026)
 let waNumeroLocal = {};  // local_id → número del sistema (el del bot), para la bandeja (4-nov-2026)
+// (18-dic-2026, JP) Líneas de WhatsApp que no son un local de venta (tabla wa_lineas: los números de la oficina y el de
+// dirección). Cada una tiene su id como «local» de la charla; los nombres y de qué lugar cuelgan vienen de la base, no van
+// escritos acá. La que cuelga de un lugar la ve y la responde quien tiene ese lugar; la privada, solo el administrador.
+let waLineas = {};       // id → { nombre, depende_de, privada }
+function _waLinea(l) { return waLineas[_locMin(l)] || null; }
+// El lugar «de verdad» de una charla: el de la línea (o '' si no cuelga de ninguno); si no es una línea, el mismo local
+function _waLineaBase(l) { const x = _waLinea(l); return x ? _locMin(x.depende_de) : _locMin(l); }
 async function loadWaApiLocales() {
   try {
     const rows = await supaGet('wa_cuentas_pub', { select: 'local_id,activa,bot_modo,numero' });
     const m = {}, mb = {}, mn = {}; (rows || []).forEach(r => { const l = (r.local_id || '').toLowerCase(); if (r.activa) m[l] = true; mb[l] = r.bot_modo || 'off'; mn[l] = r.numero || ''; });
     waApiLocales = m; waBotModo = mb; waNumeroLocal = mn;
   } catch(e) { console.warn('wa_cuentas_pub:', e); }
+  try {
+    const ls = await supaGet('wa_lineas', { select: 'id,nombre,depende_de,privada', order: 'orden.asc' }) || [];
+    const ml = {}; ls.forEach(r => { ml[String(r.id || '').toLowerCase()] = r; });
+    waLineas = ml;
+  } catch (_) { /* sin tabla o sin permiso: sin líneas */ }
 }
 function waApiActiva(local) { return !!waApiLocales[(local || '').toLowerCase()]; }
 
@@ -4794,7 +4811,7 @@ async function loadBotConfig() {
         (en la compu, usar WhatsApp Web). Los avisos automáticos del local quedan apagados hasta que Meta apruebe las plantillas
         en el número nuevo y se cargue la forma de pago.`,
       cuerpo: `<div class="adm-lbl">Local</div>
-        <select id="coex-local" class="adm-inp">${Object.keys(LOCALES).map(l => `<option value="${l}">${escHtml(LOCALES[l].nombre)}</option>`).join('')}</select>
+        <select id="coex-local" class="adm-inp">${Object.keys(LOCALES).map(l => `<option value="${l}">${escHtml(LOCALES[l].nombre)}</option>`).join('')}${Object.keys(waLineas).map(l => `<option value="${escHtml(l)}">${escHtml(waLineas[l].nombre)} (línea${waLineas[l].depende_de ? ' de ' + escHtml(_wabLocalNom(_locMin(waLineas[l].depende_de))) : ' privada'})</option>`).join('')}</select>
         <div class="adm-pie"><button type="button" class="adm-btn wa" onclick="coexConectar()">Conectar número</button></div>
         <div id="coex-estado"></div>`,
     });
@@ -5121,7 +5138,7 @@ function _wabFmtCel(cel) {
 }
 function _wabNombre(c) { return String(c.nombre || '').trim() || _wabFmtCel(c.celular); }
 function _wabInicial(c) { const n = String(c.nombre || '').trim(); return n ? n[0].toUpperCase() : '#'; }
-function _wabLocalNom(l) { return (LOCALES[l] && LOCALES[l].nombre) || l || ''; }
+function _wabLocalNom(l) { return (LOCALES[l] && LOCALES[l].nombre) || (_waLinea(l) && _waLinea(l).nombre) || l || ''; }
 function _wabTextoCorto(texto, tipo) {
   const t = String(texto || '').replace(/^\[[^\]]+\]\s*/, '').replace(/\s+/g, ' ').trim();
   if (tipo === 'reaction') return t || 'Reaccionó a un mensaje';   // (6-nov) la base ya manda "Reaccionó ❤️"
@@ -5286,7 +5303,8 @@ async function waBandejaEntrar() {
 function waBandejaRenderLista() {
   const el = document.getElementById('wab-lista');
   if (!el) return;
-  const varios = !!session.isAdmin || perm('crm.ver_otros_locales') === 'h';   // (12-nov) la Oficina elige qué local mirar · (14-nov) sale del Hub
+  // (12-nov) la Oficina elige qué local mirar · (14-nov) sale del Hub · (18-dic) o si tiene más de una línea de WhatsApp a la vista
+  const varios = !!session.isAdmin || perm('crm.ver_otros_locales') === 'h' || new Set(wabConvs.map(c => c.local_id)).size > 1;
   if (!document.getElementById('wab-items')) {
     el.innerHTML = `<div class="wab-lista-top">
         <div class="wab-filtros" id="wab-filtros"></div>
@@ -5382,7 +5400,7 @@ function waBandejaRenderHead() {
   if (!h || !wabSel) return;
   const c = _wabConvSel() || { local_id: wabSel.local_id, celular: wabSel.celular, nombre: '', bot_estado: 'activo', bot_modo: waBotModo[wabSel.local_id] || 'off' };
   const ped = c.pedido_id ? (pedidosCache || []).find(p => p.id === c.pedido_id) : null;
-  const sub = [_wabFmtCel(c.celular), (session.isAdmin || perm('crm.ver_otros_locales') === 'h') ? _wabLocalNom(c.local_id) : '', ped ? `pedido: ${String(ped.descripcion_sku || ped.sku || '').toLowerCase()} (${ped.estado})` : ''].filter(Boolean).join(' · ');
+  const sub = [_wabFmtCel(c.celular), (session.isAdmin || perm('crm.ver_otros_locales') === 'h' || _waLinea(c.local_id)) ? _wabLocalNom(c.local_id) : '', ped ? `pedido: ${String(ped.descripcion_sku || ped.sku || '').toLowerCase()} (${ped.estado})` : ''].filter(Boolean).join(' · ');
   const html = `${_act('wab-volver', 'waBandejaVolver()', 'Volver a la lista', WAB_ICO_VOLVER)}
     <div class="wab-av">${escHtml(_wabInicial(c))}</div>
     <div class="wab-chat-tit"><b>${escHtml(_wabNombre(c))}</b><span>${escHtml(sub)}</span></div>
@@ -6069,7 +6087,7 @@ function waBandejaRenderPie() {
       </div></div>`;
   }
   // (4-nov-2026, JP) Nuevo pedido sin salir de la charla, con los datos de la clienta ya cargados
-  const btnPedido = permVe('crm.pedido_cargar', wabSel.local_id) ? _act('wab-btn-pedido', 'waBandejaNuevoPedido()', 'Nuevo pedido para esta clienta (con sus datos ya cargados)', WAB_ICO_PEDIDO) : '';   // (14-nov) Hub
+  const btnPedido = _waLineaBase(wabSel.local_id) && permVe('crm.pedido_cargar', wabSel.local_id) ? _act('wab-btn-pedido', 'waBandejaNuevoPedido()', 'Nuevo pedido para esta clienta (con sus datos ya cargados)', WAB_ICO_PEDIDO) : '';   // (14-nov) Hub
   // (13-nov-2026, JP) Clodi pasó la consulta al local y todavía nadie la tomó: primero "Tomar la consulta" (pregunta
   // quién sos: cara o lista; manda solo el saludo "estás hablando con …"). Después aparece el cuadro para escribir.
   const conv = wabConvs.find(c => _wabKey(c.local_id, c.celular) === k);
@@ -6551,7 +6569,7 @@ function waBandejaNuevoPedido() {
   const c = _wabConvSel() || { local_id: wabSel.local_id, celular: wabSel.celular, nombre: '' };
   const card = document.querySelector('#panel-nuevo > .card');
   if (!card) return;
-  wabPedidoCtx = { local_id: c.local_id, celular: c.celular };
+  wabPedidoCtx = { local_id: _waLineaBase(c.local_id), celular: c.celular };   // (18-dic) desde una línea: el pedido es del lugar del que cuelga
   _quienPintar();
   document.getElementById('wab-ped-cuerpo').appendChild(card);
   document.getElementById('wab-ped-titulo').textContent = `Nuevo pedido · ${_wabNombre(c)}`;
@@ -6818,8 +6836,13 @@ async function waQuienAtiende(o) {
   if (_vcFrena()) return null;   // (16-nov) «Ver como»: no se abre la cámara ni se responde
   o = o || {};
   if (!o.forzar && _wabAtiendeVigente()) { wabAtiende.hasta = Date.now() + WA_ATIENDE_MIN * 60000; return wabAtiende; }
-  const local = (wabSel && wabSel.local_id) || session.local_id;
+  let local = (wabSel && wabSel.local_id) || session.local_id;
   if (!local) { toast('⚠️ Elegí una charla primero'); return null; }
+  // (18-dic-2026) línea de WhatsApp: responde la gente del lugar del que cuelga; la privada, quien tiene la sesión
+  if (_waLinea(local)) {
+    local = _waLineaBase(local);
+    if (!local) return _wabAtiendeSet({ empleado_id: null, nombre: session.nombre || 'Administración' }, 'lista');
+  }
   let irALista = true;
   if (window.ADORNO_CARAS && ADORNO_CARAS.quien) {
     // (15-nov-2026, JP vía Infra) caras.js v7: oculta = la cámara lee en segundo plano, sin ventana ni círculo (solo una pastilla
@@ -6953,7 +6976,7 @@ async function waBandejaTomar() {
   const quien = await waQuienAtiende();
   if (!quien) return;
   if (!(await _wabRegistra('crm.wa_responder', s.local_id, { celular: s.celular, que: 'tomar la consulta' }, 'charla:' + s.celular))) return;   // (14-nov) 📷
-  const saludo = WA_SALUDO_ATIENDE.replace('{nombre}', quien.nombre.split(' ')[0]).replace('{local}', _wabLocalNom(s.local_id));
+  const saludo = WA_SALUDO_ATIENDE.replace('{nombre}', quien.nombre.split(' ')[0]).replace('{local}', _waLinea(s.local_id) ? '' : _wabLocalNom(s.local_id)).replace('Adorno .', 'Adorno.');
   const b = document.querySelector('.wab-tomar'); if (b) b.disabled = true;
   try {
     await _waEnviarFetch({ local_id: s.local_id, celular: s.celular, texto: saludo, atiende: quien.nombre });
@@ -13518,7 +13541,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v237-wa-tareas';
+const CRM_VERSION = 'crm-adorno-v238-wa-lineas';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -13666,7 +13689,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=162"></script>
+<script src="manual.js?v=163"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
