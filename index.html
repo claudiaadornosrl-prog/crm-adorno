@@ -1910,6 +1910,24 @@ html.dark .wab-sug-btn { background: transparent; color: #c4b5fd; border-color: 
 .wab-n { background: #25d366; color: white; border-radius: 10px; font-size: 11px; font-weight: 700; min-width: 20px; height: 20px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .wab-tag { font-size: 10px; font-weight: 700; border-radius: 8px; padding: 1px 6px; flex-shrink: 0; background: #ede9fe; color: #5b21b6; }
 .wab-tag.atender { background: #fef3c7; color: #92400e; }
+.wab-tag.prog { background: #cffafe; color: #155e75; }
+.wab-tag.prog.mal { background: #fee2e2; color: #b91c1c; }
+.wab-prog { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; }
+.wab-prog-it { border: 1.5px solid #0e7490; background: #ecfeff; border-radius: 16px; padding: 8px 12px; }
+.wab-prog-it.mal { border-color: #b45309; background: #fffbeb; }
+.wab-prog-t { font-weight: 700; font-size: 12px; color: #155e75; }
+.wab-prog-t span { font-weight: 400; }
+.wab-prog-it.mal .wab-prog-t { color: #92400e; }
+.wab-prog-txt { font-size: 13px; color: #1e293b; white-space: pre-wrap; overflow-wrap: anywhere; margin: 3px 0 6px; max-height: 84px; overflow-y: auto; }
+.wab-prog-acts, .wab-prog-rap { display: flex; gap: 6px; flex-wrap: wrap; }
+.wab-prog-acts { justify-content: flex-end; }
+.wab-prog-rap { margin-top: 8px; }
+.wab-prog-b { border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; border: 1.5px solid #94a3b8; background: #fff; color: #1e293b; }
+.wab-prog-b.ok { background: #128c7e; border-color: #128c7e; color: #fff; }
+.wab-prog-b.bad { color: #b91c1c; border-color: #fca5a5; }
+.wab-prog-cuando { display: flex; gap: 8px; }
+.wab-prog-cuando .wab-ag-in { width: auto; flex: 1; }
+.act.wab-prog-btn { font-size: 18px; line-height: 1; }
 .wab-tag.derivado { background: #fee2e2; color: #991b1b; }
 .wab-tag.local { background: #e0f2fe; color: #075985; }
 .wab-chat { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -5243,6 +5261,7 @@ async function waBandejaCargar() {
     wabConvs = await _rpcBot('crm_wa_bandeja', { p_local: (session.isAdmin || perm('crm.ver_otros_locales') === 'h') ? null : session.local_id, p_dias: 60 }) || [];
     await waNotasCargar();
     await waTareasCargar();
+    await waProgCargar();
     await waRapidasCargar();
   } catch(e) {
     console.warn('crm_wa_bandeja:', e);
@@ -5424,6 +5443,7 @@ function waBandejaRenderLista() {
     const tags = [
       varios && !wabLocal ? `<span class="wab-tag local">${escHtml(_wabLocalNom(c.local_id))}</span>` : '',
       c.sugerencia ? `<span class="wab-tag">sugerencia</span>` : '',
+      _wabProgTag(k),
       c.bot_estado === 'derivado' && c.atender ? `<span class="wab-tag derivado">pasada al local</span>` : '',
       c.atender && !c.sugerencia && c.bot_estado !== 'derivado' ? `<span class="wab-tag atender">para atender</span>` : '',
       c.sin_leer > 0 ? `<span class="wab-n">${c.sin_leer > 99 ? '99+' : c.sin_leer}</span>` : '',
@@ -6130,6 +6150,155 @@ function _wabMediaPintar(id) {
   if (img && m) img.onload = () => { if (wabPegado) m.scrollTop = m.scrollHeight; };
 }
 
+// ── (19-dic-2026, JP: «dejar un mensaje programado para enviar en otro momento» · «algún botón para modificar o eliminar /
+// frenar un mensaje programado») Mensajes programados ────────────────────────────────────────────────────────────────
+// El reloj ⏰ del cuadro abre un cuadro con el texto, el día y la hora. Queda en la tabla wa_programados y lo manda el
+// servidor a esa hora (cron de cada minuto → wa-enviar por el camino de sistema): no hace falta la compu prendida.
+// Decisiones de JP: si a esa hora pasaron las 24 h de Meta, NO sale solo: queda como aviso para mandarlo a mano; si la
+// clienta escribe antes, sale igual. Mientras no salió, se modifica o se elimina desde la tarjeta de arriba del cuadro.
+let wabProg = {};
+const wabProgAvisados = new Set();
+function _wabProgDe(k) { return wabProg[k] || []; }
+async function waProgCargar() {
+  try {
+    const rs = await _rpcBot('crm_wa_programados', {}) || [];
+    const m = {};
+    rs.forEach(x => { const k = _wabKey(x.local_id, x.celular); (m[k] = m[k] || []).push(x); });
+    const cambio = JSON.stringify(m) !== JSON.stringify(wabProg);
+    wabProg = m;
+    const nuevos = rs.filter(x => (x.estado === 'aviso' || x.estado === 'error') && !wabProgAvisados.has(x.id) && puedeOperarLocal(x.local_id));
+    nuevos.forEach(x => wabProgAvisados.add(x.id));
+    if (nuevos.length) toast(`⏰ ${nuevos.length === 1 ? 'Un mensaje programado no salió solo' : nuevos.length + ' mensajes programados no salieron solos'}: en WhatsApp, buscá la charla que dice «⏰ mandar»`);
+    if (cambio && wabSel) { wabPieFirma = ''; waBandejaRenderPie(); }
+  } catch (_) { /* sin la función o sin permiso: sin programados */ }
+}
+function _wabProgCuando(iso) {
+  const d = new Date(iso), h = new Date(), dia = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const dif = Math.round((dia(d) - dia(h)) / 86400000);
+  const hora = d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const f = dif === 0 ? 'hoy' : dif === 1 ? 'mañana' : 'el ' + d.toLocaleDateString('es-AR', { weekday: 'long' }) + ' ' + d.getDate() + '/' + (d.getMonth() + 1);
+  return `${f} a las ${hora}`;
+}
+function _wabProgBoton() {
+  return _act('wab-prog-btn', 'waProgAbrir()', 'Programar el mensaje para que salga más tarde', '⏰');
+}
+function _wabProgTag(k) {
+  const ps = _wabProgDe(k);
+  if (!ps.length) return '';
+  return ps.some(x => x.estado === 'aviso' || x.estado === 'error')
+    ? `<span class="wab-tag prog mal" title="Un mensaje programado no salió solo: abrí la charla para mandarlo">⏰ mandar</span>`
+    : `<span class="wab-tag prog" title="${ps.length === 1 ? 'Tiene un mensaje programado' : 'Tiene ' + ps.length + ' mensajes programados'}">⏰</span>`;
+}
+function _wabProgHtml(k) {
+  const ps = _wabProgDe(k);
+  if (!ps.length) return '';
+  return `<div class="wab-prog">` + ps.map(x => {
+    const mal = x.estado === 'aviso' || x.estado === 'error', sal = x.estado === 'enviando';
+    const tit = sal ? '⏳ Saliendo ahora…' : x.estado === 'aviso' ? '⚠️ No salió solo' : x.estado === 'error' ? '⚠️ No se pudo mandar' : `⏰ Programado para ${_wabProgCuando(x.enviar_at)}`;
+    const txt = String(x.texto || '');
+    return `<div class="wab-prog-it${mal ? ' mal' : ''}">
+      <div class="wab-prog-t">${escHtml(tit)}${mal && x.detalle ? ` · <span>${escHtml(x.detalle)}</span>` : ''}</div>
+      <div class="wab-prog-txt">${escHtml(txt.length > 400 ? txt.slice(0, 400) + '…' : txt)}</div>
+      ${sal ? '' : `<div class="wab-prog-acts">${mal ? `<button type="button" class="wab-prog-b ok" onclick="waProgAhora(${x.id})" title="Deja el texto en el cuadro de abajo para mandarlo ahora">Mandarlo ahora</button>` : ''}<button type="button" class="wab-prog-b" onclick="waProgAbrir(${x.id})" title="Cambiar el texto, el día o la hora">✏️ Modificar</button><button type="button" class="wab-prog-b bad" onclick="waProgEliminar(${x.id})" title="Frenarlo: no se manda">🗑 Eliminar</button></div>`}
+    </div>`;
+  }).join('') + `</div>`;
+}
+function waProgAbrir(id) {
+  if (!wabSel) return;
+  if (_vcFrena()) return;   // «Ver como»: es solo para mirar
+  const s = { ...wabSel }, k = _wabKey(s.local_id, s.celular);
+  const x = id ? _wabProgDe(k).find(y => y.id === id) : null;
+  if (id && !x) { toast('Ese mensaje ya no está programado'); return; }
+  const ta0 = document.getElementById('wab-txt') || document.getElementById('wab-web-txt');
+  const texto0 = x ? String(x.texto || '') : String((ta0 ? ta0.value : wabBorr[k]) || '');
+  const pad = n => String(n).padStart(2, '0');
+  const fIn = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`, hIn = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const enUnaHora = () => { const d = new Date(Date.now() + 3600000); d.setMinutes(Math.ceil(d.getMinutes() / 5) * 5, 0, 0); return d; };
+  const ini = x && new Date(x.enviar_at).getTime() > Date.now() ? new Date(x.enviar_at) : enUnaHora();
+  const f = document.createElement('div');
+  f.className = 'wab-sug-fondo';
+  f.setAttribute('data-adorno-superior', '1');
+  f.innerHTML = `<div class="wab-sug-caja" role="dialog" aria-modal="true" aria-label="Programar un mensaje">
+    <div class="wab-sug-cab"><b>⏰ ${x ? 'Modificar el mensaje programado' : 'Programar un mensaje'}</b><button type="button" class="wab-sug-x" data-x title="Cerrar" aria-label="Cerrar">✕</button></div>
+    <div class="wab-sug-cuerpo">
+      <div class="wab-sug-sec"><div class="wab-sug-tit"><i>1</i>El mensaje</div>
+        <textarea data-txt data-no-upper maxlength="4000" rows="4" class="wab-ag-in wab-nota-in" placeholder="Escribí el mensaje"></textarea>
+      </div>
+      <div class="wab-sug-sec"><div class="wab-sug-tit"><i>2</i>Cuándo sale</div>
+        <div class="wab-prog-cuando"><input type="date" data-fe class="wab-ag-in" min="${fIn(new Date())}" value="${fIn(ini)}"><input type="time" data-ho class="wab-ag-in" step="300" value="${hIn(ini)}"></div>
+        <div class="wab-prog-rap"><button type="button" class="wab-prog-b" data-r="1h">En 1 hora</button><button type="button" class="wab-prog-b" data-r="man">Mañana 10:00</button><button type="button" class="wab-prog-b" data-r="lun">El lunes 10:00</button></div>
+        <p class="wab-sug-ayuda">Sale solo a esa hora, aunque la compu esté apagada, si la clienta escribió en las 24 horas anteriores. Si no, no sale: el sistema te avisa y lo mandás a mano. Va solo el texto, sin fotos ni archivos.</p>
+        <p class="wab-sug-ayuda" data-err hidden style="color:#b91c1c;font-weight:600"></p>
+      </div>
+    </div>
+    <div class="wab-sug-pie">${x ? `<button type="button" class="wab-sug-b" data-del style="color:#b91c1c;border-color:#fca5a5;margin-right:auto">🗑 Eliminar</button>` : ''}<button type="button" class="wab-sug-b" data-x>Cancelar</button><button type="button" class="wab-sug-b ok" data-ok>${x ? 'Guardar' : 'Programar'}</button></div>
+  </div>`;
+  document.body.appendChild(f);
+  const ta = f.querySelector('[data-txt]'), fe = f.querySelector('[data-fe]'), ho = f.querySelector('[data-ho]'), ok = f.querySelector('[data-ok]'), err = f.querySelector('[data-err]');
+  ta.value = texto0;
+  const dice = t => { err.textContent = t; err.hidden = !t; };
+  const tecla = e => { if (e.key === 'Escape') cerrar(); };
+  const cerrar = () => { document.removeEventListener('keydown', tecla); f.remove(); };
+  document.addEventListener('keydown', tecla);
+  f.querySelectorAll('[data-x]').forEach(b => { b.onclick = cerrar; });
+  f.querySelectorAll('[data-r]').forEach(b => { b.onclick = () => {
+    let d;
+    if (b.dataset.r === '1h') d = enUnaHora();
+    else { d = new Date(); d.setHours(10, 0, 0, 0); d.setDate(d.getDate() + (b.dataset.r === 'man' ? 1 : ((8 - d.getDay()) % 7 || 7))); }
+    fe.value = fIn(d); ho.value = hIn(d); dice('');
+  }; });
+  const del = f.querySelector('[data-del]');
+  if (del) del.onclick = async () => { if (await waProgEliminar(x.id)) cerrar(); };
+  ok.onclick = async () => {
+    const texto = ta.value.trim();
+    if (!texto) { dice('Escribí el mensaje.'); ta.focus(); return; }
+    const cuando = new Date(`${fe.value}T${ho.value}`);
+    if (!fe.value || !ho.value || isNaN(cuando.getTime())) { dice('Elegí el día y la hora.'); return; }
+    if (cuando.getTime() < Date.now() + 60000) { dice('Esa hora ya pasó: elegí una más adelante.'); return; }
+    ok.disabled = true; dice('');
+    try {
+      const quien = await waQuienAtiende();   // queda con el nombre de quien lo programó, como cualquier respuesta
+      if (!quien) { ok.disabled = false; return; }
+      await _rpcBot('crm_wa_programado_guardar', { p_id: x ? x.id : null, p_local: s.local_id, p_celular: s.celular, p_texto: texto, p_enviar_at: cuando.toISOString(), p_atiende: quien.nombre });
+      if (!x) {   // lo escrito en el cuadro ya quedó programado
+        delete wabBorr[k];
+        if (wabSel && _wabKey(wabSel.local_id, wabSel.celular) === k) ['wab-txt', 'wab-web-txt'].forEach(i => { const t = document.getElementById(i); if (t) t.value = ''; });
+      }
+      cerrar();
+      toast(`⏰ Programado para ${_wabProgCuando(cuando)}`);
+      await waProgCargar();
+      wabPieFirma = ''; waBandejaRenderPie(); waBandejaRenderLista();
+    } catch (e) { dice('No se pudo guardar: ' + (e && e.message || e)); ok.disabled = false; }
+  };
+  setTimeout(() => { (texto0 ? fe : ta).focus(); }, 50);
+}
+async function waProgEliminar(id) {
+  if (_vcFrena()) return false;
+  if (!confirm('¿Eliminar este mensaje programado?\n\nNo se va a mandar.')) return false;
+  try {
+    await _rpcBot('crm_wa_programado_borrar', { p_id: id });
+    toast('🗑 Mensaje programado eliminado');
+  } catch (e) { toast('❌ ' + (e && e.message || e)); return false; }
+  await waProgCargar();
+  wabPieFirma = ''; waBandejaRenderPie(); waBandejaRenderLista();
+  return true;
+}
+// «Mandarlo ahora» (no salió solo): el texto pasa al cuadro de abajo y el programado se da de baja. Si fue por las 24 h,
+// y esta compu puede, el cuadro que queda es el de WhatsApp Web.
+async function waProgAhora(id) {
+  if (!wabSel || _vcFrena()) return;
+  const k = _wabKey(wabSel.local_id, wabSel.celular);
+  const x = _wabProgDe(k).find(y => y.id === id);
+  if (!x) return;
+  try { await _rpcBot('crm_wa_programado_borrar', { p_id: id }); } catch (e) { toast('❌ ' + (e && e.message || e)); return; }
+  wabBorr[k] = String(x.texto || '');
+  if (x.estado === 'aviso' && _wabPuedeWeb()) { const ui = [...wabMsgs].reverse().find(m => m.direccion === 'in'); wabForzarWeb[k] = ui ? ui.id : 0; }
+  await waProgCargar();
+  wabPieFirma = ''; waBandejaRenderPie(); waBandejaRenderLista();
+  const t = document.getElementById('wab-web-txt') || document.getElementById('wab-txt');
+  if (t) { t.value = wabBorr[k]; t.focus(); toast('Quedó escrito abajo: revisalo y mandalo'); }
+  else toast('Esta compu no puede mandarlo ahora: quedó a la vista abajo para copiarlo');
+}
 function waBandejaRenderPie() {
   const el = document.getElementById('wab-pie');
   if (!el || !wabSel) return;
@@ -6141,7 +6310,7 @@ function waBandejaRenderPie() {
   // exterior): mientras no llegue otro mensaje de la clienta, esta charla escribe por WhatsApp Web, si la compu puede
   const forzWeb = wabForzarWeb[k] != null && wabForzarWeb[k] === (ultIn ? ultIn.id : 0) && _wabPuedeWeb();
   const dentro = !forzWeb && !!ultIn && (Date.now() - new Date(ultIn.creado_at).getTime()) < WA_VENTANA_H * 3600 * 1000;
-  const firma = `${k}|${sug ? sug.id : 0}|${dentro}|${forzWeb ? 1 : 0}|${wabEdit[k] || 0}|${ultIn ? ultIn.id : 0}|${_wabAtiendeVigente() ? wabAtiende.nombre : ''}|${(wabConvs.find(c => _wabKey(c.local_id, c.celular) === k) || {}).bot_estado || ''}|${(wabConvs.find(c => _wabKey(c.local_id, c.celular) === k) || {}).atender ? 1 : 0}|${(wabAdj[k] || []).map(a => a.url).join(',')}`;
+  const firma = `${k}|${sug ? sug.id : 0}|${dentro}|${forzWeb ? 1 : 0}|${wabEdit[k] || 0}|${ultIn ? ultIn.id : 0}|${_wabAtiendeVigente() ? wabAtiende.nombre : ''}|${(wabConvs.find(c => _wabKey(c.local_id, c.celular) === k) || {}).bot_estado || ''}|${(wabConvs.find(c => _wabKey(c.local_id, c.celular) === k) || {}).atender ? 1 : 0}|${(wabAdj[k] || []).map(a => a.url).join(',')}|${_wabProgDe(k).map(x => x.id + x.estado + x.enviar_at + String(x.texto || '').length).join(',')}`;
   if (firma === wabPieFirma) return;
   wabPieFirma = firma;
   // (12-nov-2026, JP) La Oficina mira las charlas de los locales pero no les responde a sus clientes (wa-enviar también
@@ -6202,11 +6371,11 @@ function waBandejaRenderPie() {
   // puedan ver el fondo del WhatsApp Web») Fuera de las 24 h, en las compus que tienen el complemento del local, el
   // mensaje sale por WhatsApp Web en una ventanita tapada: solo se ve el mensaje. Cuando contestan, la charla sigue acá.
   const webHtml = porWeb
-    ? `<div class="wa-reply wab-web">${_wabWebAdj() ? btnFoto : _wabRapBoton()}<textarea id="wab-web-txt" data-no-upper rows="1" placeholder="${adj.length ? 'Texto (opcional)' : 'Escribí un mensaje'}" title="Sale por WhatsApp Web: Enter abre la ventanita para mandarlo" onpaste="_wabPegar(event)" oninput="wabBorr['${k}'] = this.value" onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); waBandejaPorWeb(); }">${escHtml(wabBorr[k] || '')}</textarea><button type="button" class="wab-web-btn" onclick="waBandejaPorWeb()" title="Abre una ventana chica de WhatsApp Web con este mensaje ya escrito: revisalo y apretá Enter">Mandar por WhatsApp Web</button></div>`
+    ? `<div class="wa-reply wab-web">${_wabWebAdj() ? btnFoto : _wabRapBoton()}<textarea id="wab-web-txt" data-no-upper rows="1" placeholder="${adj.length ? 'Texto (opcional)' : 'Escribí un mensaje'}" title="Sale por WhatsApp Web: Enter abre la ventanita para mandarlo" onpaste="_wabPegar(event)" oninput="wabBorr['${k}'] = this.value" onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); waBandejaPorWeb(); }">${escHtml(wabBorr[k] || '')}</textarea>${_wabProgBoton()}<button type="button" class="wab-web-btn" onclick="waBandejaPorWeb()" title="Abre una ventana chica de WhatsApp Web con este mensaje ya escrito: revisalo y apretá Enter">Mandar por WhatsApp Web</button></div>`
     : '';
-  el.innerHTML = sugHtml + firmaHtml + _wabEscMenuHtml(k) + _wabRapMenuHtml(k) + adjHtml + (dentro
-    ? `<div class="wa-reply">${btnPedido}${btnFoto}<textarea id="wab-txt" data-no-upper rows="1" placeholder="${adj.length ? 'Texto (opcional)' : 'Escribí un mensaje'}" title="Enter manda · Shift+Enter, otra línea · Ctrl+V pega una foto o un archivo" oninput="wabBorr['${k}'] = this.value" onpaste="_wabPegar(event)" onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); waBandejaEnviar(); }">${escHtml(wabBorr[k] || '')}</textarea>${_act('primary wa', 'waBandejaEnviar()', adj.length ? 'Mandar por WhatsApp (Enter)' : 'Mandar el mensaje por WhatsApp (Enter)', ICO.enviar)}</div>`
-    : `<div style="display:flex;gap:6px;align-items:center">${btnPedido}${porWeb ? '' : _wabRapBoton()}<div class="wa-reply-nota" style="margin-top:0;flex:1">${forzWeb ? 'El sistema no pudo mandarlo por el camino de siempre: mandalo por WhatsApp Web, acá abajo.' : ultIn ? `Pasaron más de ${WA_VENTANA_H} h desde el último mensaje` : 'La clienta todavía no le escribió a este número: WhatsApp no deja escribirle primero (solo salen los avisos automáticos de los pedidos).'}${porWeb ? '' : borrHtml}${porWeb ? '' : `<div class="wab-web-falta">${_wabWebFalta()}</div>`}</div></div>${webHtml}`);
+  el.innerHTML = _wabProgHtml(k) + sugHtml + firmaHtml + _wabEscMenuHtml(k) + _wabRapMenuHtml(k) + adjHtml + (dentro
+    ? `<div class="wa-reply">${btnPedido}${btnFoto}<textarea id="wab-txt" data-no-upper rows="1" placeholder="${adj.length ? 'Texto (opcional)' : 'Escribí un mensaje'}" title="Enter manda · Shift+Enter, otra línea · Ctrl+V pega una foto o un archivo" oninput="wabBorr['${k}'] = this.value" onpaste="_wabPegar(event)" onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); waBandejaEnviar(); }">${escHtml(wabBorr[k] || '')}</textarea>${_wabProgBoton()}${_act('primary wa', 'waBandejaEnviar()', adj.length ? 'Mandar por WhatsApp (Enter)' : 'Mandar el mensaje por WhatsApp (Enter)', ICO.enviar)}</div>`
+    : `<div style="display:flex;gap:6px;align-items:center">${btnPedido}${porWeb ? '' : _wabRapBoton() + _wabProgBoton()}<div class="wa-reply-nota" style="margin-top:0;flex:1">${forzWeb ? 'El sistema no pudo mandarlo por el camino de siempre: mandalo por WhatsApp Web, acá abajo.' : ultIn ? `Pasaron más de ${WA_VENTANA_H} h desde el último mensaje` : 'La clienta todavía no le escribió a este número: WhatsApp no deja escribirle primero (solo salen los avisos automáticos de los pedidos).'}${porWeb ? '' : borrHtml}${porWeb ? '' : `<div class="wab-web-falta">${_wabWebFalta()}</div>`}</div></div>${webHtml}`);
 }
 // (25-nov-2026, JP: «que en el chat de WhatsApp te deje pegar una imagen» y «que pueda arrastrar archivos a las
 // conversaciones») Fotos, videos y archivos a la clienta: se pegan con Ctrl+V en el cuadro, se arrastran a la charla o se
@@ -13946,7 +14115,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v246-wa-tildes';
+const CRM_VERSION = 'crm-adorno-v247-wa-programados';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -14094,7 +14263,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=169"></script>
+<script src="manual.js?v=170"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
