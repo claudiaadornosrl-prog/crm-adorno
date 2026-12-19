@@ -2809,8 +2809,6 @@ html.dark .wab-vacio { background: #111b21; }
         <button class="admin-vtab-btn" data-grp="clientas" data-view="puntos" onclick="setAdminView('puntos')">Puntos</button>
         <button class="admin-vtab-btn" data-grp="clientas" data-view="descuentos" onclick="setAdminView('descuentos')">Descuentos</button>
         <button class="admin-vtab-btn" data-grp="whatsapp" data-view="numeros" onclick="setAdminView('numeros')">Líneas</button>
-        <button class="admin-vtab-btn" data-grp="whatsapp" data-view="wa-conex" onclick="setAdminView('wa-conex')">Conexiones</button>
-        <button class="admin-vtab-btn" data-grp="whatsapp" data-view="wa-excl" onclick="setAdminView('wa-excl')">Números sin Clodi</button>
         <button class="admin-vtab-btn" data-grp="whatsapp" data-view="chats" onclick="setAdminView('chats')">Análisis de charlas</button>
         <button class="admin-vtab-btn" data-grp="clodi" data-view="bot" onclick="setAdminView('bot')">Qué hace en cada número</button>
         <button class="admin-vtab-btn" data-grp="clodi" data-view="clodi-ensenar" onclick="setAdminView('clodi-ensenar')">Enseñarle</button>
@@ -4138,7 +4136,7 @@ function _puedeNuevo() { return !!session && !(session.isAdmin && MODO_SIMPLE_EM
 // (15-nov-2026) Panel Admin: cada vista con su función del Hub (para un dueño con vista, Clau, se esconden las de sus apartados
 // ocultos; si no le queda ninguna, tampoco se ve la pestaña). Para JP y sin el Hub: todas.
 const ADMIN_VISTA_FUNC = { resumen: ['crm.admin'], metricas: ['crm.admin'], clientes: ['crm.clientes_ver'], cumple: ['crm.clientes_ver'],
-  bot: ['crm.wa_bot'], 'wa-conex': ['crm.wa_bot'], 'wa-excl': ['crm.wa_bot'], 'clodi-ensenar': ['crm.wa_bot'], 'clodi-web': ['crm.wa_bot'], chats: ['crm.chats_analizar', 'crm.informe_generar'], numeros: ['crm.wa_numeros'], correo: ['crm.admin'], puntos: ['crm.admin'], descuentos: ['crm.admin'] };
+  bot: ['crm.wa_bot'], 'clodi-ensenar': ['crm.wa_bot'], 'clodi-web': ['crm.wa_bot'], chats: ['crm.chats_analizar', 'crm.informe_generar'], numeros: ['crm.wa_numeros', 'crm.wa_bot'], correo: ['crm.admin'], puntos: ['crm.admin'], descuentos: ['crm.admin'] };
 function _adminVistas() {
   if (!session || !session.isAdmin) return [];
   return Object.keys(ADMIN_VISTA_FUNC).filter(v => ADMIN_VISTA_FUNC[v].some(f => permVe(f)));
@@ -4710,7 +4708,7 @@ async function coexRetorno() {
   // espera la sesión del admin (restoreSession puede tardar un poco o pedir el código del celular)
   for (let i = 0; i < 40 && !(session && session.isAdmin && authToken); i++) await new Promise(r => setTimeout(r, 250));
   if (!(session && session.isAdmin)) { _errAviso('🔒 Para conectar el número hay que entrar como administrador'); return; }
-  try { switchTab('admin'); setAdminView('wa-conex'); } catch (_) {}
+  try { switchTab('admin'); setAdminView('numeros'); } catch (_) {}
   await coexEnviar(local, code, {}, COEX_VUELTA);
 }
 if (/[?&](code|error)=/.test(location.search)) setTimeout(coexRetorno, 300);
@@ -4740,24 +4738,7 @@ async function coexEnviar(local, code, datos, redirectUri) {
   }
   loadBotConfig();
 }
-async function coexEstado() {
-  const el = document.getElementById('coex-estado');
-  if (!el) return;
-  try {
-    const rows = await supaGet('wa_altas', { select: 'id,creado_at,local_id,numero,estado,historial,historial_progreso,historial_mensajes,contactos,detalle', order: 'id.desc', limit: 4 });
-    if (!rows || !rows.length) { el.innerHTML = ''; return; }
-    const H = { pedido: 'pedido, esperando a Meta', en_curso: 'llegando', completo: 'completo', rechazado: 'no se compartió desde el celular', error: 'no se pudo pedir' };
-    el.innerHTML = `<div style="font-size:12px;color:var(--muted);margin-top:12px">Últimas altas</div>` + rows.map(a => {
-      const nom = (LOCALES[a.local_id] && LOCALES[a.local_id].nombre) || a.local_id;
-      const err = a.detalle && a.detalle.error;
-      return `<div style="font-size:12.5px;padding:8px 12px;margin-top:6px;border:1px solid var(--border);border-radius:14px">
-        <strong>${escHtml(nom)}</strong> · ${escHtml(_fmtNumeroWa(a.numero) || 'sin número')} · ${escHtml(formatDate(a.creado_at))}<br>
-        ${a.estado === 'error' ? `<span style="color:#b91c1c">No se pudo conectar: ${escHtml(err || '')}</span>`
-          : `${a.estado === 'conectada' ? '✅ Conectado' : '⏳ ' + escHtml(a.estado)} · Historial: ${escHtml(H[a.historial] || a.historial || '—')}${a.historial_progreso ? ` (${a.historial_progreso}%)` : ''} · ${a.historial_mensajes || 0} mensajes · ${a.contactos || 0} contactos`}
-      </div>`;
-    }).join('');
-  } catch(e) { el.innerHTML = ''; }
-}
+// (v250, 19-dic-2026, JP: «no hace falta que la parte de conectar el numero de siempre, muestre el historial») se sacó la lista «Últimas altas».
 // ── (v188, 4-dic-2026, JP: «cada función una ficha, bien diferenciada, los textos explicativos ocultos») ──
 // Ficha de Admin: franja de color con ícono, título, cartel de estado y la «i» que despliega la explicación.
 // o.tit, o.sub, o.chip, o.ayuda y o.cuerpo llegan ya escapados por quien la arma.
@@ -4952,16 +4933,14 @@ async function loadBotConfig() {
         las medidas y las fotos). Si no lo encuentra, le pasa la portada. Los catálogos se copian solos todas las mañanas.`,
     });
     setTimeout(agendaAdminPintar, 0);
-    // (v249) cada parte se ve en su apartado: Clodi › Qué hace en cada número / Enseñarle / Web; WhatsApp › Conexiones / Números sin Clodi
+    // (v249) cada parte se ve en su apartado: Clodi › Qué hace en cada número / Enseñarle / Web; (v250) Conectar, Agenda y Números sin Clodi van en WhatsApp › Líneas
     el.innerHTML = `<div data-parte="bot"><div class="adm-grid">${numeros}</div></div>
-      <div data-parte="wa-excl"><div class="adm-grid">${excluidos}</div></div>
-      <div data-parte="wa-conex"><div class="adm-grid">${coex}${agenda}</div></div>
+      <div data-parte="wa-conex"><div class="adm-grid">${coex}${agenda}${excluidos}</div></div>
       <div data-parte="clodi-web"><div class="adm-grid">${web}</div></div>
       <div data-parte="clodi-ensenar"><div id="bot-textos">${_admCargando}</div></div>`;
     _botPartes();
     loadBotExcluidos();
     loadBotTextos();
-    coexEstado();
   } catch(e) { el.innerHTML = `<div class="empty"><p>No se pudo cargar la configuración del bot: ${escHtml(_errTxt(e))}</p></div>`; }
 }
 
@@ -6072,7 +6051,7 @@ function agendaRetorno() {
   const local = q.get('local') || '', motivo = q.get('motivo') || '';
   history.replaceState(null, '', location.pathname);
   if (!session || !session.isAdmin) return;
-  try { switchTab('admin'); setAdminView('wa-conex'); } catch (_) {}
+  try { switchTab('admin'); setAdminView('numeros'); } catch (_) {}
   if (r === 'ok') toast(`📇 La agenda de ${_wabLocalNom(local)} quedó autorizada`);
   else _errAviso(`❌ No se autorizó la agenda${local ? ' de ' + _wabLocalNom(local) : ''}: ${motivo || 'no se completó el permiso'}.`);
 }
@@ -11083,21 +11062,7 @@ async function loadChatsAdmin() {
     const costoMes = ana.filter(a => new Date(a.creado_at) >= mes).reduce((t, a) => t + Number(a.costo_usd || 0), 0);
     const fmt = iso => iso ? new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit' }) : '';
     const fmtD = d => d ? new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: '2-digit' }) : '';  // fechas sin hora (no correr un día por UTC)
-    const locOpts = ['unicenter', 'alcorta', 'oficina'].map(l => `<option value="${l}"${(adminLocalFilter || '').toLowerCase() === l ? ' selected' : ''}>${l[0].toUpperCase() + l.slice(1)}</option>`).join('');
-    // (v188) tres fichas: subir chats, informe mensual y conversaciones analizadas; las explicaciones van detrás de la «i»
-    const subir = permVe('crm.chats_analizar') ? _admFicha({
-      color: 'azul', ico: '📤', tit: 'Subir chats del celular',
-      ayuda: `<div class="chats-help" style="color:inherit;font-size:inherit">Sirve para analizar las charlas que ya están en el WhatsApp del local. Se exporta de a un chat:
-        <ul><li><b>Android:</b> abrir el chat › ⋮ › Más › Exportar chat › <b>Sin archivos</b> (sale un .txt).</li>
-        <li><b>iPhone:</b> abrir el chat › tocar el nombre del contacto › Exportar chat › <b>Sin archivos</b> (sale un .zip; se sube tal cual).</li></ul>
-        Mandátelos por mail o Drive a esta PC y subilos acá, varios a la vez. Cada chat cuesta menos de 1 centavo de dólar.</div>`,
-      cuerpo: `<div class="adm-lbl">Local</div>
-        <select id="chats-local" class="adm-inp">${locOpts}</select>
-        <div class="adm-lbl" style="margin-top:10px">Archivos (.txt o .zip)</div>
-        <input type="file" id="chats-archivos" accept=".txt,.zip" multiple style="font-size:13px;max-width:100%">
-        <div class="adm-pie"><button class="adm-btn" onclick="subirChatsExportados()">Analizar</button></div>
-        <div class="chats-log" id="chats-subida-log"></div>`,
-    }) : '';
+    // (v188) fichas: informe mensual y conversaciones analizadas. (v250, 19-dic-2026, JP: «subir chats (eliminalo esta seccion)») se sacó «Subir chats del celular».
     const informe = _admFicha({
       color: 'verde', ico: '📋', tit: 'Informe mensual', sub: inf ? `${fmtD(inf.desde)} al ${fmtD(inf.hasta)}` : 'todavía no hay',
       ayuda: 'Se arma solo el día 1 de cada mes, con el mes anterior. «Generar ahora» arma el del mes en curso, del 1 a hoy (unos 2 centavos de dólar).',
@@ -11137,7 +11102,7 @@ async function loadChatsAdmin() {
       ayuda: 'Cada renglón es una charla analizada: tocándola se abre el detalle (qué le gusta, productos, fechas, preguntas sin responder). Las de los números del local se analizan solas cuando la charla queda quieta 6 horas.',
       cuerpo: `<div class="adm-lista alta" style="margin:-12px -14px -14px;padding-right:0">${lista}</div>`,
     });
-    el.innerHTML = `<div class="adm-grid">${subir}${informe}${conversaciones}</div>`;
+    el.innerHTML = `<div class="adm-grid">${informe}${conversaciones}</div>`;
   } catch (e) {
     el.innerHTML = `<div class="empty"><p>No se pudo cargar: ${escHtml(_errTxt(e))}</p></div>`;
   }
@@ -11229,8 +11194,12 @@ let clienteDetailCache = null;
 // clave y su permiso de siempre (ADMIN_VISTA_FUNC). «Bot WhatsApp» se repartió: lo de las líneas va a WhatsApp
 // (Conexiones, Números sin Clodi) y lo de Clodi a su grupo; es una sola pantalla (#bot-config) que muestra solo su parte.
 const ADMIN_GRUPOS = { tablero: ['resumen', 'metricas'], clientas: ['clientes', 'cumple', 'puntos', 'descuentos'],
-  whatsapp: ['numeros', 'wa-conex', 'wa-excl', 'chats'], clodi: ['bot', 'clodi-ensenar', 'clodi-web'], correo: ['correo'] };
-const BOT_VISTAS = ['bot', 'wa-conex', 'wa-excl', 'clodi-ensenar', 'clodi-web'];
+  whatsapp: ['numeros', 'chats'], clodi: ['bot', 'clodi-ensenar', 'clodi-web'], correo: ['correo'] };
+// (v250, 19-dic-2026, JP: «el apartado lineas y conexiones, unifiquemoslo en uno solo» y «numeros sin clodi, ponelo adentro»)
+// WhatsApp › Líneas = las fichas de Meta (#numeros-view) + Conectar el número de siempre, Agenda y Números sin Clodi (partes de #bot-config).
+const BOT_VISTAS = ['bot', 'numeros', 'clodi-ensenar', 'clodi-web'];
+const BOT_PARTES = { bot: ['bot'], numeros: ['wa-conex'], 'clodi-ensenar': ['clodi-ensenar'], 'clodi-web': ['clodi-web'] };
+const ADMIN_ALIAS = { 'wa-conex': 'numeros', 'wa-excl': 'numeros' };   // por si algo viejo pide los apartados que se juntaron
 const ADMIN_CON_LOCAL = ['resumen', 'metricas', 'clientes', 'cumple'];   // la fila de locales solo donde filtra
 function _adminGrupoDe(v) { return Object.keys(ADMIN_GRUPOS).find(g => ADMIN_GRUPOS[g].includes(v)) || 'tablero'; }
 function _adminPuede(v) { return !(session && session.isAdmin) || _adminVistas().includes(v); }
@@ -11255,9 +11224,11 @@ function setAdminGrupo(g) {
   if (v) setAdminView(v);
 }
 function _botPartes() {
-  document.querySelectorAll('#bot-config [data-parte]').forEach(d => { d.style.display = d.dataset.parte === adminView ? '' : 'none'; });
+  const ver = BOT_PARTES[adminView] || [];
+  document.querySelectorAll('#bot-config [data-parte]').forEach(d => { d.style.display = ver.includes(d.dataset.parte) ? '' : 'none'; });
 }
 function setAdminView(v) {
+  v = ADMIN_ALIAS[v] || v;
   const vistas = _adminVistas();   // (15-nov) dueño con vista: solo las de sus apartados prendidos
   if (vistas.length && !vistas.includes(v)) v = vistas[0];
   const antes = adminView;
@@ -11267,9 +11238,11 @@ function setAdminView(v) {
   document.getElementById('admin-view-clientes').classList.toggle('hidden', v !== 'clientes');
   document.getElementById('admin-view-cumple').classList.toggle('hidden', v !== 'cumple');
   document.getElementById('admin-view-metricas').classList.toggle('hidden', v !== 'metricas');
-  document.getElementById('admin-view-bot').classList.toggle('hidden', !BOT_VISTAS.includes(v));
+  // en Líneas, cada mitad según su permiso: las fichas de Meta (crm.wa_numeros) y lo que viene de la pantalla del bot (crm.wa_bot)
+  const _pv = f => !(session && session.isAdmin) || !_adminVistas().length || permVe(f);
+  document.getElementById('admin-view-bot').classList.toggle('hidden', !BOT_VISTAS.includes(v) || (v === 'numeros' && !_pv('crm.wa_bot')));
   document.getElementById('admin-view-chats').classList.toggle('hidden', v !== 'chats');
-  document.getElementById('admin-view-numeros').classList.toggle('hidden', v !== 'numeros');
+  document.getElementById('admin-view-numeros').classList.toggle('hidden', v !== 'numeros' || !_pv('crm.wa_numeros'));
   document.getElementById('admin-view-correo').classList.toggle('hidden', v !== 'correo');
   document.getElementById('admin-view-puntos').classList.toggle('hidden', v !== 'puntos');
   if (v === 'puntos') loadPuntosAdmin();
@@ -11277,10 +11250,10 @@ function setAdminView(v) {
   if (v === 'descuentos') loadDescuentosAdmin();
   if (v === 'correo') corAdminCargar();
   if (v === 'chats') loadChatsAdmin();
-  if (v === 'numeros') loadNumerosAdmin();
+  if (v === 'numeros' && _pv('crm.wa_numeros')) loadNumerosAdmin();
   if (v === 'metricas') loadMetricas();
   // dentro de la pantalla del bot no se recarga al cambiar de apartado: no se pierde lo escrito en Enseñarle
-  if (BOT_VISTAS.includes(v)) { if (!BOT_VISTAS.includes(antes) || !document.querySelector('#bot-config [data-parte]')) loadBotConfig(); else _botPartes(); }
+  if (BOT_VISTAS.includes(v) && !(v === 'numeros' && !_pv('crm.wa_bot'))) { if (!BOT_VISTAS.includes(antes) || !document.querySelector('#bot-config [data-parte]')) loadBotConfig(); else _botPartes(); }
   if (v === 'clientes' && (clientesCache.length === 0 || _cliLocalCargado !== adminLocalFilter)) {
     loadClientes(((document.getElementById('clientes-search') || {}).value || '').trim());
   }
@@ -14339,7 +14312,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v249-admin-grupos';
+const CRM_VERSION = 'crm-adorno-v250-admin-lineas';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -14487,7 +14460,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=172"></script>
+<script src="manual.js?v=173"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
