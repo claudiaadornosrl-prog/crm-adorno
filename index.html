@@ -1225,7 +1225,13 @@ html.dark .detail-quien span.nada { background: #374151; color: #e5e7eb; }
 .detail-monto { text-align: right; font-weight: 600; color: var(--text); }
 
 /* ═══ Admin View Tabs (Resumen / Clientes) ═══ */
-.admin-view-tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+.admin-view-tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+/* (v249, 19-dic-2026, JP: «emprolijarlo») Admin en 5 grupos: la fila de arriba elige el grupo y la de abajo el apartado */
+.admin-grp-tabs { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.admin-grp-btn { padding: 8px 18px; border-radius: 22px; border: 2px solid var(--accent); background: white; font-size: 14px; font-weight: 700; color: var(--accent); cursor: pointer; transition: all 0.15s; }
+.admin-grp-btn.active { background: var(--accent); color: white; }
+.admin-view-tabs.uno { display: none; }
+#admin-view-tabs .admin-vtab-btn:not(.active) { color: #1e293b; border-color: #94a3b8; }   /* nada pálido */
 /* (28-oct-2026) Admin › Números de WhatsApp */
 .num-intro { font-size: 13px; color: var(--text-muted, #6b7280); margin: 0 2px 12px; line-height: 1.45; }
 .num-card { background: white; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(30,41,90,.12); }
@@ -2788,19 +2794,30 @@ html.dark .wab-vacio { background: #111b21; }
 
     <!-- ── ADMIN ── -->
     <div class="tab-panel" id="panel-admin">
-      <div class="admin-tabs" id="admin-local-tabs"></div>
-      <div class="admin-view-tabs">
-        <button class="admin-vtab-btn active" data-view="resumen" onclick="setAdminView('resumen')">📊 Resumen</button>
-        <button class="admin-vtab-btn" data-view="clientes" onclick="setAdminView('clientes')">👥 Clientes 360°</button>
-        <button class="admin-vtab-btn" data-view="cumple" onclick="setAdminView('cumple')">🎂 Cumpleaños</button>
-        <button class="admin-vtab-btn" data-view="metricas" onclick="setAdminView('metricas')">⏱ Métricas</button>
-        <button class="admin-vtab-btn" data-view="bot" onclick="setAdminView('bot')">🤖 Bot WhatsApp</button>
-        <button class="admin-vtab-btn" data-view="chats" onclick="setAdminView('chats')">💬 Chats</button>
-        <button class="admin-vtab-btn" data-view="numeros" onclick="setAdminView('numeros')">📱 Números</button>
-        <button class="admin-vtab-btn" data-view="correo" onclick="setAdminView('correo')">✉️ Correo</button>
-        <button class="admin-vtab-btn" data-view="puntos" onclick="setAdminView('puntos')">⭐ Puntos</button>
-        <button class="admin-vtab-btn" data-view="descuentos" onclick="setAdminView('descuentos')">🏷 Descuentos</button>
+      <div class="admin-grp-tabs" id="admin-grp-tabs">
+        <button class="admin-grp-btn active" data-grp="tablero" onclick="setAdminGrupo('tablero')">📊 Tablero</button>
+        <button class="admin-grp-btn" data-grp="clientas" onclick="setAdminGrupo('clientas')">👥 Clientas</button>
+        <button class="admin-grp-btn" data-grp="whatsapp" onclick="setAdminGrupo('whatsapp')">💬 WhatsApp</button>
+        <button class="admin-grp-btn" data-grp="clodi" onclick="setAdminGrupo('clodi')">🤖 Clodi</button>
+        <button class="admin-grp-btn" data-grp="correo" onclick="setAdminGrupo('correo')">✉️ Correo</button>
       </div>
+      <div class="admin-view-tabs" id="admin-view-tabs">
+        <button class="admin-vtab-btn active" data-grp="tablero" data-view="resumen" onclick="setAdminView('resumen')">Resumen</button>
+        <button class="admin-vtab-btn" data-grp="tablero" data-view="metricas" onclick="setAdminView('metricas')">Métricas</button>
+        <button class="admin-vtab-btn" data-grp="clientas" data-view="clientes" onclick="setAdminView('clientes')">Clientes 360°</button>
+        <button class="admin-vtab-btn" data-grp="clientas" data-view="cumple" onclick="setAdminView('cumple')">Cumpleaños</button>
+        <button class="admin-vtab-btn" data-grp="clientas" data-view="puntos" onclick="setAdminView('puntos')">Puntos</button>
+        <button class="admin-vtab-btn" data-grp="clientas" data-view="descuentos" onclick="setAdminView('descuentos')">Descuentos</button>
+        <button class="admin-vtab-btn" data-grp="whatsapp" data-view="numeros" onclick="setAdminView('numeros')">Líneas</button>
+        <button class="admin-vtab-btn" data-grp="whatsapp" data-view="wa-conex" onclick="setAdminView('wa-conex')">Conexiones</button>
+        <button class="admin-vtab-btn" data-grp="whatsapp" data-view="wa-excl" onclick="setAdminView('wa-excl')">Números sin Clodi</button>
+        <button class="admin-vtab-btn" data-grp="whatsapp" data-view="chats" onclick="setAdminView('chats')">Análisis de charlas</button>
+        <button class="admin-vtab-btn" data-grp="clodi" data-view="bot" onclick="setAdminView('bot')">Qué hace en cada número</button>
+        <button class="admin-vtab-btn" data-grp="clodi" data-view="clodi-ensenar" onclick="setAdminView('clodi-ensenar')">Enseñarle</button>
+        <button class="admin-vtab-btn" data-grp="clodi" data-view="clodi-web" onclick="setAdminView('clodi-web')">Web para los productos</button>
+        <button class="admin-vtab-btn" data-grp="correo" data-view="correo" onclick="setAdminView('correo')">Casillas</button>
+      </div>
+      <div class="admin-tabs" id="admin-local-tabs"></div>
       <div id="admin-view-descuentos" class="hidden">
         <div id="descuentos-view"><div class="loading"><span class="spinner"></span> Cargando...</div></div>
       </div>
@@ -4004,7 +4021,7 @@ async function enterApp() {
   document.getElementById('hdr-timbre').style.display = session.isAdmin && !VC ? '' : 'none';   // (v224) el timbre lo tocan los administradores
   // Show/hide admin tab
   document.getElementById('tab-admin').style.display = session.isAdmin && _adminVistas().length ? 'flex' : 'none';   // (15-nov) vista: solo si le queda algo
-  document.querySelectorAll('.admin-vtab-btn').forEach(b => { b.style.display = !session.isAdmin || _adminVistas().includes(b.dataset.view) ? '' : 'none'; });
+  _adminPintarTabs();
   if (session.isAdmin && !_adminVistas().includes(adminView)) adminView = _adminVistas()[0] || 'resumen';
   // Show/hide tab Clientes (solo vendedoras con local — el admin lo tiene dentro de Admin)
   document.getElementById('tab-clientes').style.display = (!session.isAdmin && session.local_id) ? 'flex' : 'none';
@@ -4121,7 +4138,7 @@ function _puedeNuevo() { return !!session && !(session.isAdmin && MODO_SIMPLE_EM
 // (15-nov-2026) Panel Admin: cada vista con su función del Hub (para un dueño con vista, Clau, se esconden las de sus apartados
 // ocultos; si no le queda ninguna, tampoco se ve la pestaña). Para JP y sin el Hub: todas.
 const ADMIN_VISTA_FUNC = { resumen: ['crm.admin'], metricas: ['crm.admin'], clientes: ['crm.clientes_ver'], cumple: ['crm.clientes_ver'],
-  bot: ['crm.wa_bot'], chats: ['crm.chats_analizar', 'crm.informe_generar'], numeros: ['crm.wa_numeros'], correo: ['crm.admin'], puntos: ['crm.admin'], descuentos: ['crm.admin'] };
+  bot: ['crm.wa_bot'], 'wa-conex': ['crm.wa_bot'], 'wa-excl': ['crm.wa_bot'], 'clodi-ensenar': ['crm.wa_bot'], 'clodi-web': ['crm.wa_bot'], chats: ['crm.chats_analizar', 'crm.informe_generar'], numeros: ['crm.wa_numeros'], correo: ['crm.admin'], puntos: ['crm.admin'], descuentos: ['crm.admin'] };
 function _adminVistas() {
   if (!session || !session.isAdmin) return [];
   return Object.keys(ADMIN_VISTA_FUNC).filter(v => ADMIN_VISTA_FUNC[v].some(f => permVe(f)));
@@ -4693,7 +4710,7 @@ async function coexRetorno() {
   // espera la sesión del admin (restoreSession puede tardar un poco o pedir el código del celular)
   for (let i = 0; i < 40 && !(session && session.isAdmin && authToken); i++) await new Promise(r => setTimeout(r, 250));
   if (!(session && session.isAdmin)) { _errAviso('🔒 Para conectar el número hay que entrar como administrador'); return; }
-  try { switchTab('admin'); setAdminView('bot'); } catch (_) {}
+  try { switchTab('admin'); setAdminView('wa-conex'); } catch (_) {}
   await coexEnviar(local, code, {}, COEX_VUELTA);
 }
 if (/[?&](code|error)=/.test(location.search)) setTimeout(coexRetorno, 300);
@@ -4935,9 +4952,13 @@ async function loadBotConfig() {
         las medidas y las fotos). Si no lo encuentra, le pasa la portada. Los catálogos se copian solos todas las mañanas.`,
     });
     setTimeout(agendaAdminPintar, 0);
-    el.innerHTML = `<div class="adm-sec">Cada número</div><div class="adm-grid">${numeros}${excluidos}</div>
-      <div class="adm-sec">Conexiones</div><div class="adm-grid">${coex}${agenda}${web}</div>
-      <div class="adm-sec">Enseñarle a Clodi</div><div id="bot-textos">${_admCargando}</div>`;
+    // (v249) cada parte se ve en su apartado: Clodi › Qué hace en cada número / Enseñarle / Web; WhatsApp › Conexiones / Números sin Clodi
+    el.innerHTML = `<div data-parte="bot"><div class="adm-grid">${numeros}</div></div>
+      <div data-parte="wa-excl"><div class="adm-grid">${excluidos}</div></div>
+      <div data-parte="wa-conex"><div class="adm-grid">${coex}${agenda}</div></div>
+      <div data-parte="clodi-web"><div class="adm-grid">${web}</div></div>
+      <div data-parte="clodi-ensenar"><div id="bot-textos">${_admCargando}</div></div>`;
+    _botPartes();
     loadBotExcluidos();
     loadBotTextos();
     coexEstado();
@@ -6051,7 +6072,7 @@ function agendaRetorno() {
   const local = q.get('local') || '', motivo = q.get('motivo') || '';
   history.replaceState(null, '', location.pathname);
   if (!session || !session.isAdmin) return;
-  try { switchTab('admin'); setAdminView('bot'); } catch (_) {}
+  try { switchTab('admin'); setAdminView('wa-conex'); } catch (_) {}
   if (r === 'ok') toast(`📇 La agenda de ${_wabLocalNom(local)} quedó autorizada`);
   else _errAviso(`❌ No se autorizó la agenda${local ? ' de ' + _wabLocalNom(local) : ''}: ${motivo || 'no se completó el permiso'}.`);
 }
@@ -11204,17 +11225,49 @@ let clientesCache = [];
 let clientesSearchTimer = null;
 let clienteDetailCache = null;
 
+// (v249, 19-dic-2026, JP: «quedó como muy desprolijo y cuesta entender») Admin en 5 grupos. Cada apartado conserva su
+// clave y su permiso de siempre (ADMIN_VISTA_FUNC). «Bot WhatsApp» se repartió: lo de las líneas va a WhatsApp
+// (Conexiones, Números sin Clodi) y lo de Clodi a su grupo; es una sola pantalla (#bot-config) que muestra solo su parte.
+const ADMIN_GRUPOS = { tablero: ['resumen', 'metricas'], clientas: ['clientes', 'cumple', 'puntos', 'descuentos'],
+  whatsapp: ['numeros', 'wa-conex', 'wa-excl', 'chats'], clodi: ['bot', 'clodi-ensenar', 'clodi-web'], correo: ['correo'] };
+const BOT_VISTAS = ['bot', 'wa-conex', 'wa-excl', 'clodi-ensenar', 'clodi-web'];
+const ADMIN_CON_LOCAL = ['resumen', 'metricas', 'clientes', 'cumple'];   // la fila de locales solo donde filtra
+function _adminGrupoDe(v) { return Object.keys(ADMIN_GRUPOS).find(g => ADMIN_GRUPOS[g].includes(v)) || 'tablero'; }
+function _adminPuede(v) { return !(session && session.isAdmin) || _adminVistas().includes(v); }
+function _adminPintarTabs() {
+  const g = _adminGrupoDe(adminView);
+  document.querySelectorAll('.admin-grp-btn').forEach(b => {
+    b.style.display = ADMIN_GRUPOS[b.dataset.grp].some(_adminPuede) ? '' : 'none';
+    b.classList.toggle('active', b.dataset.grp === g);
+  });
+  let n = 0;
+  document.querySelectorAll('.admin-vtab-btn').forEach(b => {
+    const ve = b.dataset.grp === g && _adminPuede(b.dataset.view);
+    if (ve) n++;
+    b.style.display = ve ? '' : 'none';
+    b.classList.toggle('active', b.dataset.view === adminView);
+  });
+  const fila = document.getElementById('admin-view-tabs'); if (fila) fila.classList.toggle('uno', n < 2);
+  const loc = document.getElementById('admin-local-tabs'); if (loc) loc.style.display = ADMIN_CON_LOCAL.includes(adminView) ? '' : 'none';
+}
+function setAdminGrupo(g) {
+  const v = (ADMIN_GRUPOS[g] || []).find(_adminPuede);
+  if (v) setAdminView(v);
+}
+function _botPartes() {
+  document.querySelectorAll('#bot-config [data-parte]').forEach(d => { d.style.display = d.dataset.parte === adminView ? '' : 'none'; });
+}
 function setAdminView(v) {
   const vistas = _adminVistas();   // (15-nov) dueño con vista: solo las de sus apartados prendidos
   if (vistas.length && !vistas.includes(v)) v = vistas[0];
+  const antes = adminView;
   adminView = v;
-  document.querySelectorAll('.admin-vtab-btn').forEach(b =>
-    b.classList.toggle('active', b.dataset.view === v));
+  _adminPintarTabs();
   document.getElementById('admin-view-resumen').classList.toggle('hidden', v !== 'resumen');
   document.getElementById('admin-view-clientes').classList.toggle('hidden', v !== 'clientes');
   document.getElementById('admin-view-cumple').classList.toggle('hidden', v !== 'cumple');
   document.getElementById('admin-view-metricas').classList.toggle('hidden', v !== 'metricas');
-  document.getElementById('admin-view-bot').classList.toggle('hidden', v !== 'bot');
+  document.getElementById('admin-view-bot').classList.toggle('hidden', !BOT_VISTAS.includes(v));
   document.getElementById('admin-view-chats').classList.toggle('hidden', v !== 'chats');
   document.getElementById('admin-view-numeros').classList.toggle('hidden', v !== 'numeros');
   document.getElementById('admin-view-correo').classList.toggle('hidden', v !== 'correo');
@@ -11226,7 +11279,8 @@ function setAdminView(v) {
   if (v === 'chats') loadChatsAdmin();
   if (v === 'numeros') loadNumerosAdmin();
   if (v === 'metricas') loadMetricas();
-  if (v === 'bot') loadBotConfig();
+  // dentro de la pantalla del bot no se recarga al cambiar de apartado: no se pierde lo escrito en Enseñarle
+  if (BOT_VISTAS.includes(v)) { if (!BOT_VISTAS.includes(antes) || !document.querySelector('#bot-config [data-parte]')) loadBotConfig(); else _botPartes(); }
   if (v === 'clientes' && (clientesCache.length === 0 || _cliLocalCargado !== adminLocalFilter)) {
     loadClientes(((document.getElementById('clientes-search') || {}).value || '').trim());
   }
@@ -14285,7 +14339,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v248-correo-programados';
+const CRM_VERSION = 'crm-adorno-v249-admin-grupos';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -14433,7 +14487,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=171"></script>
+<script src="manual.js?v=172"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
