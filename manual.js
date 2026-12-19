@@ -282,6 +282,20 @@ function _manualSecciones() {
       ],
     },
     {
+      icon: '🎁', titulo: 'Regalo de cumple',
+      desc: 'Avisarle a alguien cercano a la clienta (la pareja, un hijo, una amiga) que se viene su cumpleaños y qué le gustaría recibir, con un descuento para que se lo regale.',
+      pasos: [
+        'Qué es (desde el 19-dic-2026): si la clienta quiere, la vendedora carga en su ficha quién le regala y qué le gustaría. Unos días antes del cumple, a la vendedora le aparece en Pedidos › Alertas para mandarle un WhatsApp a esa persona con la idea y un descuento. Es sorpresa: a la clienta no le llega nada.',
+        'Cómo se carga: en la ficha de la clienta (pestaña Clientes), apartado «🎁 Regalo de cumple», botón «+ Agregar quién le regala». Son 4 partes: 1) quién le regala: nombre, celular y vínculo (Pareja, Hijo/a, Mamá / papá, Amiga/o, Hermana/o u otro escrito a mano); 2) lo que le gustaría: hasta 3 productos buscados por nombre o código, y una nota opcional (color, talle, algo que vio); 3) cuándo le escribimos: 15, 30 o 45 días antes del cumple (de entrada, 30); 4) el permiso: la casilla «La clienta autorizó que le escribamos a esta persona». Sin esa casilla no se puede guardar.',
+        'Hace falta el cumpleaños: si la clienta no tiene cargada la fecha de cumpleaños en la ficha, primero hay que cargarla.',
+        'Puede tener más de uno: por ejemplo la pareja y una hija. Cada uno se edita o se borra con sus botones.',
+        'El aviso en Pedidos: desde los días elegidos antes del cumple y hasta el mismo día, en Pedidos › Alertas aparece «🎁 regalo de cumple para avisar», en el local donde se cargó. La tarjeta dice a quién avisarle, cuántos días faltan y qué le gustaría. Tiene 3 botones: el verde de WhatsApp abre la charla con el mensaje ya escrito; el tilde «Ya le avisé» la saca hasta el año que viene; la cruz «No quiere» la saca para siempre (por ejemplo si contestó NO).',
+        'El mensaje: saluda a la persona por su nombre, dice que se viene el cumple de la clienta y la fecha, nombra los productos que le gustarían, ofrece hasta 10 % de descuento hasta el día del cumple en nuestros locales, aclara que es sorpresa y termina con «Si no querés que te escribamos, respondé NO».',
+        'El descuento: es fijo, hasta 10 % para todos. Por ahora el POS todavía no lo reconoce solo: cuando la persona viene a comprar el regalo, la vendedora le aplica el descuento a mano.',
+        'Todos los años: después del cumple vuelve a aparecer solo al año siguiente, salvo que se haya marcado «No quiere» (se puede volver a activar desde la ficha) o se borre.',
+      ],
+    },
+    {
       icon: '⏰', titulo: 'Alertas',
       desc: 'Todos los pedidos que están esperando una acción tuya. Están arriba de todo en la pestaña Pedidos.',
       pasos: [

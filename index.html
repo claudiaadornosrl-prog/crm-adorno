@@ -1455,6 +1455,39 @@ html.dark .cfb-dto .pts-caja:not(:first-child) { background: #241a4a; border-col
 html.dark .cfb-dto .pts-caja:not(:first-child) span, html.dark .cfb-barra-t { color: #c4b5fd; }
 html.dark .cfb-pts .pts-caja { background: #3a2a0a; border-color: #b45309; color: #fef3c7; }
 html.dark .cfb-pts .pts-caja span { color: #fcd34d; }
+
+/* (v256, 19-dic-2026, JP) 🎁 Regalo de cumple por un tercero — en la ficha */
+.cfb-rg { margin: 4px 0 10px; }
+.rg-caja { border: 1.5px solid #0f766e; border-radius: 16px; overflow: hidden; margin-bottom: 10px; background: #fff; }
+.rg-top { background: #0f766e; color: #fff; padding: 8px 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rg-top b { flex: 1 1 150px; font-size: 14px; }
+.rg-chip { display: inline-block; border-radius: 999px; padding: 3px 11px; font-size: 12px; font-weight: 700; background: #ccfbf1; color: #134e4a; }
+.rg-chip.no { background: #fed7aa; color: #7c2d12; } .rg-chip.ok { background: #bbf7d0; color: #14532d; } .rg-chip.gris { background: #e2e8f0; color: #1e293b; }
+.rg-cuerpo { padding: 10px 14px; display: grid; gap: 7px; font-size: 13px; color: #1e293b; }
+.rg-fila { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.rg-et { color: #334155; font-weight: 700; font-size: 12px; min-width: 110px; }
+.rg-des { background: #f1f5f9; border: 1px solid #94a3b8; border-radius: 999px; padding: 3px 11px; font-size: 12.5px; }
+.rg-btn { border: 1.5px solid #0f766e; background: #fff; color: #0f766e; border-radius: 999px; padding: 5px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.rg-btn.pri { background: #0f766e; color: #fff; } .rg-btn.mal { border-color: #b91c1c; color: #b91c1c; }
+.rg-btn:disabled { opacity: .6; cursor: wait; }
+.rg-form { border: 1.5px solid #0f766e; border-radius: 16px; overflow: hidden; margin-bottom: 10px; }
+.rg-form-top { background: #0f766e; color: #fff; padding: 8px 14px; font-weight: 700; font-size: 14px; }
+.rg-parte { background: #e0f2fe; border-radius: 14px; margin: 10px 12px; padding: 10px 12px; color: #0c4a6e; }
+.rg-parte-t { font-weight: 800; font-size: 13px; margin-bottom: 7px; display: flex; gap: 7px; align-items: center; }
+.rg-parte-t i { font-style: normal; background: #0369a1; color: #fff; border-radius: 999px; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; font-size: 11.5px; }
+.rg-in { border: 1.5px solid #0369a1; border-radius: 999px; padding: 6px 13px; font-size: 13px; background: #fff; color: #0f172a; min-width: 0; }
+.rg-in.ancho { flex: 1 1 220px; }
+.rg-pill { border: 1.5px solid #0369a1; background: #fff; color: #0c4a6e; border-radius: 999px; padding: 5px 13px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.rg-pill.on { background: #0369a1; color: #fff; }
+.rg-dd { position: relative; flex: 1 1 260px; }
+.rg-dd .sku-dd { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; }
+.rg-sel { display: inline-flex; gap: 6px; align-items: center; background: #fff; border: 1.5px solid #0369a1; border-radius: 999px; padding: 3px 6px 3px 12px; font-size: 12.5px; color: #0c4a6e; }
+.rg-sel button { border: 0; background: #0369a1; color: #fff; border-radius: 999px; width: 20px; height: 20px; cursor: pointer; line-height: 1; }
+.rg-ok { display: flex; gap: 9px; align-items: center; background: #ccfbf1; color: #134e4a; border-radius: 999px; padding: 7px 14px; font-weight: 700; font-size: 13px; cursor: pointer; }
+.rg-ok input { width: 17px; height: 17px; accent-color: #0f766e; }
+.rg-pie { display: flex; gap: 8px; justify-content: flex-end; padding: 0 12px 12px; flex-wrap: wrap; }
+html.dark .rg-caja { background: #0f1f1d; } html.dark .rg-cuerpo { color: #e2e8f0; } html.dark .rg-et { color: #cbd5e1; }
+html.dark .rg-des { background: #1e293b; color: #e2e8f0; }
 html.dark .cfb-der .timeline-item { border-color: #334155; border-left-color: #a78bfa; background: #1e2434; }
 html.dark .cfb-der .timeline-item.pedido { background: #2a2715; border-left-color: #f59e0b; }
 html.dark .cfb-der .timeline-item.web { background: #132a3a; border-left-color: #0ea5e9; }
@@ -7484,6 +7517,7 @@ async function loadPedidos() {
     loadPushDragon().then(() => { if (typeof renderPedidos === 'function') renderPedidos(); });
     loadWaApiLocales().then(() => loadWaMensajes()).then(() => { if (typeof renderPedidos === 'function') { renderPedidos(); renderAlertas(); updateAlertBadge(); } });
     loadSugerenciasCliente().then(() => { renderAlertas(); updateAlertBadge(); });
+    loadRegalosAvisar().then(() => { renderAlertas(); updateAlertBadge(); });   // (v256) 🎁 regalos de cumple
     waBandejaCargar();   // (4-nov-2026) número de la pestaña WhatsApp
     updateAlertBadge();
     renderPedidos();
@@ -7571,7 +7605,7 @@ function updateAlertBadge() {
   const listos = pedidosCache.filter(p => p.estado === 'Listo para avisar').length;
   const vencidos = 0;   // (v214, 11-dic-2026, JP: «eso ya sacalo… no hace falta que se muestre, tampoco me interesa que las chicas lo completen a mano»)
   const mensajes = 0;   // (v211, 11-dic-2026, JP: «lo de whap eliminalo de este apartado, eso va en el apartado de whatapp») ya no cuenta acá
-  const datosCli = sugerenciasCache.length;                   // (27-oct) datos de clientes sacados de los chats
+  const datosCli = sugerenciasCache.length + regalosCache.length;   // (27-oct) datos de clientes sacados de los chats · (v256) + regalos de cumple
   const mailsAt = 0;   // (v214, 11-dic-2026, JP: «este aviso tampoco lo quiero en pedidos, es de correo»)
   const total = listos + vencidos + mensajes + datosCli + mailsAt;
   const badge = document.getElementById('alertas-badge');
@@ -10691,7 +10725,7 @@ function renderAlertas() {
   const vencidos = [];   // (v214, 11-dic-2026, JP) los avisados sin respuesta ya no se muestran en Alertas
   const mensajes = [];   // (v211, 11-dic-2026, JP) los WhatsApp para responder se ven en la pestaña WhatsApp, no en Alertas
   const mails = [];   // (v214, 11-dic-2026, JP) los mails para atender se ven en Correo, no en Pedidos
-  const total = listos.length + vencidos.length + mensajes.length + sugerenciasCache.length + mails.length;
+  const total = listos.length + vencidos.length + mensajes.length + sugerenciasCache.length + mails.length + regalosCache.length;
   if (caja) caja.style.display = total ? '' : 'none';
   if (resto) resto.style.display = total ? '' : 'none';
   if (tit) tit.style.display = total ? '' : 'none';
@@ -10792,6 +10826,12 @@ function renderAlertas() {
   if (sugerenciasCache.length) {
     html += `<div class="alert-sec-title" style="color:#5b21b6;${html ? 'margin-top:18px;' : ''}">🪪 ${sugerenciasCache.length} ${sugerenciasCache.length === 1 ? 'cliente con datos que no se cargaron solos' : 'clientes con datos que no se cargaron solos'}</div>`;
     html += sugerenciasCache.map(renderSugerenciaCard).join('');
+  }
+
+  // (v256, 19-dic-2026, JP: «el mensaje nos aparezca en la parte de pedidos») Sección 4b: regalos de cumple para avisar
+  if (regalosCache.length) {
+    html += `<div class="alert-sec-title" style="color:#0f766e;${html ? 'margin-top:18px;' : ''}">🎁 ${regalosCache.length} ${regalosCache.length === 1 ? 'regalo de cumple para avisar' : 'regalos de cumple para avisar'}</div>`;
+    html += regalosCache.map(renderRegaloCard).join('');
   }
 
   // (25-nov-2026, JP) Sección 5: mails que analizó el sistema y hay que atender (urgentes, sin contestar, pedidos por mail)
@@ -12128,7 +12168,11 @@ async function openClienteDetail(globalid) {
     let comprasPos = [];
     try { comprasPos = await _rpcBot('crm_cliente_compras_pos', { p_globalid: c.globalid }) || []; } catch (_) { comprasPos = []; }
 
-    clienteDetailCache = { c, compras, pedidosCrm, waAnalisis, comprasWeb, puntos, descuento, comprasPos, vinculo };
+    // (v256, 19-dic-2026, JP) 🎁 quién le regala para su cumple
+    let regalos = [];
+    try { regalos = await rgCargarFicha(c.globalid); } catch (_) { regalos = []; }
+
+    clienteDetailCache = { c, compras, pedidosCrm, waAnalisis, comprasWeb, puntos, descuento, comprasPos, vinculo, regalos };
     renderClienteDetail();
   } catch(e) {
     content.innerHTML = `<div class="empty" style="padding:60px"><div class="icon">❌</div><p>Error: ${escHtml(_errTxt(e))}</p></div>`;
@@ -12337,6 +12381,7 @@ function renderClienteDetail() {
         ${empFichaSeccion()}
         <div class="cfb-dto">${dtoFichaSeccion()}${_cfbDtoBarra()}</div>
         <div class="cfb-pts">${ptsFichaSeccion()}</div>
+        <div class="cfb-rg" id="cfb-rg">${rgFichaSeccion()}</div>
 
       <div class="cliente-section-title">Historial (${timeline.length} eventos — ${compras.length + comprasPos.length} compras + ${pedidosCrm.length} pedidos CRM${comprasWeb.length ? ' + ' + comprasWeb.length + ' web' : ''})</div>
       ${timeline.length === 0 ? '<div class="timeline-empty">Sin actividad registrada</div>' :
@@ -12359,6 +12404,178 @@ function renderClienteDetail() {
   `;
 }
 // barra de avance hacia el tramo siguiente del descuento negociable (el resto de esa parte lo arma dtoFichaSeccion)
+
+// ═══════════════════════════════════════════════════════
+//  (v256, 19-dic-2026, JP) 🎁 Regalo de cumple por un tercero
+//  JP: «que al marido de Flor, un mes antes del cumple de Flor, le llegue un mensajito nuestro…»
+//      «el mensaje nos aparezca en la parte de pedidos» · descuento «Fijo, 10 % para todos»
+//  Base: crm_regalos + crm_regalo_guardar / crm_regalo_marcar / crm_regalos_para_avisar.
+let rgForm = null, rgBusq = [], rgBusqTimer = null;
+const RG_VINCULOS = ['Pareja', 'Hijo/a', 'Mamá / papá', 'Amiga/o', 'Hermana/o'];
+async function rgCargarFicha(globalid) {
+  return await supaGet('crm_regalos', { select: '*', clienta_globalid: 'eq.' + globalid, order: 'creado_at.asc' }) || [];
+}
+function _rgNom(t) { return String(t || '').toLowerCase().replace(/(^|[\s\-'])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).trim(); }
+function _rgFrase(t) { const x = String(t || '').toLowerCase().trim(); return x.charAt(0).toUpperCase() + x.slice(1); }   // «FLORERO VIDRIO» → «Florero vidrio»
+function _rgPrimer(t) { return _rgNom(String(t || '').split(/\s+/)[0]); }
+function _rgDdMm(f) { if (!f) return ''; const [y, m, d] = String(f).slice(0, 10).split('-'); return d + '/' + m; }
+function _rgProxCumple(fnac) {
+  if (!fnac) return null;
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const [, m, d] = String(fnac).split('-').map(Number);
+  const arma = y => { const ult = new Date(y, m, 0).getDate(); return new Date(y, m - 1, Math.min(d, ult)); };
+  let x = arma(hoy.getFullYear()); if (x < hoy) x = arma(hoy.getFullYear() + 1);
+  return x;
+}
+function rgFichaSeccion() {
+  const cache = clienteDetailCache || {}, c = cache.c; if (!c) return '';
+  const lista = cache.regalos || [];
+  const puede = true;   // como el resto de la ficha: lo cargan las vendedoras
+  const tit = `<div class="cliente-section-title" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">🎁 Regalo de cumple
+      ${puede && !rgForm ? `<button class="rg-btn" onclick="rgAbrir(null)">+ Agregar quién le regala</button>` : ''}</div>`;
+  if (!c.fecha_nacimiento) return tit + `<div class="timeline-empty" style="margin-bottom:10px">Para usarlo, primero cargá su fecha de cumpleaños en la ficha.</div>`;
+  const prox = _rgProxCumple(c.fecha_nacimiento), anioProx = prox ? prox.getFullYear() : null;
+  const cajas = lista.map(r => {
+    const estado = r.estado === 'no_quiere' ? ['No quiere que le escribamos', 'no']
+      : (r.avisado_anio === anioProx ? ['Ya avisado este año', 'ok'] : ['Se le avisa ' + r.dias_antes + ' días antes', '']);
+    const des = (r.deseos || []).map(d => `<span class="rg-des">${escHtml(d.descripcion || d.sku || '')}</span>`).join('');
+    return `<div class="rg-caja">
+      <div class="rg-top"><b>${escHtml(_rgNom(r.regalador_nombre))}${r.regalador_vinculo ? ' · ' + escHtml(r.regalador_vinculo) : ''}</b><span class="rg-chip ${estado[1]}">${estado[0]}</span></div>
+      <div class="rg-cuerpo">
+        <div class="rg-fila"><span class="rg-et">Celular</span>${escHtml(r.regalador_cel)}</div>
+        <div class="rg-fila"><span class="rg-et">Le gustaría</span>${des || '<span style="color:#475569">—</span>'}</div>
+        ${r.nota ? `<div class="rg-fila"><span class="rg-et">Nota</span>${escHtml(r.nota)}</div>` : ''}
+        <div class="rg-fila"><span class="rg-et">Beneficio</span><span class="rg-chip gris">hasta ${Number(r.pct)} %</span></div>
+        <div class="rg-fila"><span class="rg-et">Autorizó</span><span style="color:#334155">lo cargó ${escHtml(r.autorizo_por || '—')} el ${formatDate(r.autorizo_at).split(' ')[0]}</span></div>
+        <div class="rg-fila" style="justify-content:flex-end">
+          ${r.estado === 'no_quiere' ? `<button class="rg-btn" onclick="rgMarcar(${r.id},'activar',this)">Volver a activar</button>` : ''}
+          <button class="rg-btn" onclick="rgAbrir(${r.id})">Editar</button>
+          <button class="rg-btn mal" onclick="rgMarcar(${r.id},'borrar',this)">Borrar</button>
+        </div>
+      </div></div>`;
+  }).join('');
+  const vacio = !lista.length && !rgForm ? `<div class="timeline-empty" style="margin-bottom:10px">Si la clienta quiere, cargá quién le regala y qué le gustaría: un mes antes de su cumple le aparece a la vendedora en Pedidos para avisarle.</div>` : '';
+  return tit + (rgForm ? rgFormHtml() : '') + cajas + vacio;
+}
+function rgFormHtml() {
+  const f = rgForm;
+  const vincs = RG_VINCULOS.map(v => `<button type="button" class="rg-pill${f.vinculo === v ? ' on' : ''}" onclick="rgForm.vinculo='${v}';rgRepintar()">${v}</button>`).join('');
+  const dias = [15, 30, 45].map(d => `<button type="button" class="rg-pill${f.dias === d ? ' on' : ''}" onclick="rgForm.dias=${d};rgRepintar()">${d} días antes</button>`).join('');
+  const sel = f.deseos.map((d, i) => `<span class="rg-sel">${escHtml(d.descripcion || d.sku)}<button type="button" onclick="rgForm.deseos.splice(${i},1);rgRepintar()" aria-label="Sacar">×</button></span>`).join('');
+  return `<div class="rg-form">
+    <div class="rg-form-top">🎁 ${f.id ? 'Editar' : 'Nuevo'} regalo de cumple</div>
+    <div class="rg-parte"><div class="rg-parte-t"><i>1</i>Quién le regala</div>
+      <div class="rg-fila"><input class="rg-in ancho" id="rg-nom" data-no-upper placeholder="Nombre" value="${escHtml(f.nombre)}" oninput="rgForm.nombre=this.value">
+        <input class="rg-in" id="rg-cel" inputmode="tel" placeholder="Celular" value="${escHtml(f.cel)}" oninput="rgForm.cel=this.value"></div>
+      <div class="rg-fila" style="margin-top:7px">${vincs}<input class="rg-in" style="width:130px" data-no-upper placeholder="Otro vínculo" value="${RG_VINCULOS.includes(f.vinculo) ? '' : escHtml(f.vinculo)}" oninput="rgForm.vinculo=this.value"></div></div>
+    <div class="rg-parte"><div class="rg-parte-t"><i>2</i>Lo que le gustaría (hasta 3)</div>
+      ${sel ? `<div class="rg-fila" style="margin-bottom:7px">${sel}</div>` : ''}
+      ${f.deseos.length < 3 ? `<div class="rg-fila"><div class="rg-dd"><input class="rg-in" style="width:100%" id="rg-q" placeholder="Buscar el producto por nombre o código" oninput="rgBuscar(this.value)" autocomplete="off"><div class="sku-dd hidden" id="rg-dd"></div></div></div>` : ''}
+      <div class="rg-fila" style="margin-top:7px"><input class="rg-in ancho" id="rg-nota" data-no-upper maxlength="200" placeholder="Nota (opcional): color, talle, algo que vio…" value="${escHtml(f.nota)}" oninput="rgForm.nota=this.value"></div></div>
+    <div class="rg-parte"><div class="rg-parte-t"><i>3</i>Cuándo le escribimos</div><div class="rg-fila">${dias}</div>
+      <div style="font-size:12px;margin-top:6px">Le aparece a la vendedora en Pedidos › Alertas. Beneficio para quien regala: hasta 10 %.</div></div>
+    <div class="rg-parte"><div class="rg-parte-t"><i>4</i>Permiso</div>
+      <label class="rg-ok"><input type="checkbox" id="rg-aut" ${f.autorizo ? 'checked' : ''} onchange="rgForm.autorizo=this.checked"> La clienta autorizó que le escribamos a esta persona</label></div>
+    <div class="rg-pie"><button class="rg-btn" onclick="rgForm=null;rgRepintar()">Cancelar</button><button class="rg-btn pri" id="rg-guardar" onclick="rgGuardar()">Guardar</button></div>
+  </div>`;
+}
+function rgRepintar() { const el = document.getElementById('cfb-rg'); if (el) el.innerHTML = rgFichaSeccion(); }
+function rgAbrir(id) {
+  const r = id ? (clienteDetailCache.regalos || []).find(x => x.id === id) : null;
+  rgForm = r ? { id: r.id, nombre: _rgNom(r.regalador_nombre), cel: r.regalador_cel, vinculo: r.regalador_vinculo || '', deseos: (r.deseos || []).slice(0, 3),
+                 nota: r.nota || '', dias: r.dias_antes || 30, autorizo: true }
+             : { id: null, nombre: '', cel: '', vinculo: '', deseos: [], nota: '', dias: 30, autorizo: false };
+  rgRepintar();
+  const n = document.getElementById('rg-nom'); if (n) n.focus();
+}
+function rgBuscar(q) {
+  q = q.trim(); const dd = document.getElementById('rg-dd'); if (!dd) return;
+  if (rgBusqTimer) clearTimeout(rgBusqTimer);
+  if (q.length < 2) { dd.classList.add('hidden'); dd.innerHTML = ''; return; }
+  dd.classList.remove('hidden'); dd.innerHTML = '<div class="sku-opt"><span class="sku-desc" style="color:#475569">Buscando…</span></div>';
+  rgBusqTimer = setTimeout(async () => {
+    try { rgBusq = (await searchArticulos(q)) || []; } catch (_) { rgBusq = []; }
+    const d2 = document.getElementById('rg-dd'); if (!d2) return;
+    d2.innerHTML = rgBusq.length ? rgBusq.slice(0, 12).map((a, i) => `<div class="sku-opt" onclick="rgElegir(${i})"><span class="sku-code">${escHtml(a.sku)}</span><span class="sku-desc">${escHtml(a.descripcion || '')}</span></div>`).join('')
+      : '<div class="sku-opt"><span class="sku-desc">Sin resultados</span></div>';
+  }, 300);
+}
+function rgElegir(i) {
+  const a = rgBusq[i]; if (!a || !rgForm || rgForm.deseos.length >= 3) return;
+  if (!rgForm.deseos.some(d => d.sku === a.sku)) rgForm.deseos.push({ sku: a.sku, descripcion: a.descripcion || '' });
+  rgRepintar(); const q = document.getElementById('rg-q'); if (q) q.focus();
+}
+async function rgGuardar() {
+  const f = rgForm, c = clienteDetailCache.c; if (!f) return;
+  if (!f.nombre.trim()) return _errAviso('⚠️ Falta el nombre de quien regala');
+  if (String(f.cel).replace(/\D/g, '').length < 10) return _errAviso('⚠️ El celular tiene que tener la característica (por ejemplo 11 y 8 números)');
+  if (!f.autorizo) return _errAviso('⚠️ Falta marcar que la clienta autorizó que le escribamos');
+  const b = document.getElementById('rg-guardar'); if (b) b.disabled = true;
+  try {
+    await _rpcBot('crm_regalo_guardar', { p_id: f.id, p_clienta: c.globalid, p_nombre: f.nombre.trim(), p_vinculo: f.vinculo || null,
+      p_cel: waCelular(f.cel), p_deseos: f.deseos, p_nota: f.nota || null, p_dias: f.dias, p_local: String(session.local_id || 'oficina').toLowerCase(), p_autorizo: true });
+    clienteDetailCache.regalos = await rgCargarFicha(c.globalid);
+    rgForm = null; rgRepintar();
+    toast('🎁 Regalo de cumple guardado');
+    loadRegalosAvisar().then(() => { renderAlertas(); updateAlertBadge(); });
+  } catch (e) { if (b) b.disabled = false; _errAviso('⚠️ No se pudo guardar: ' + _errTxt(e)); }
+}
+async function rgMarcar(id, accion, btn, anio) {
+  if (accion === 'borrar' && !confirm('¿Borrar este regalo de cumple? No se puede deshacer.')) return;
+  if (accion === 'no_quiere' && !confirm('¿Marcar que no quiere que le escribamos? No le vuelve a aparecer.')) return;
+  if (btn) btn.disabled = true;
+  try {
+    await _rpcBot('crm_regalo_marcar', { p_id: id, p_accion: accion, p_anio: anio || null });
+    if (clienteDetailCache && clienteDetailCache.c && document.getElementById('cfb-rg')) {
+      clienteDetailCache.regalos = await rgCargarFicha(clienteDetailCache.c.globalid); rgRepintar();
+    }
+    await loadRegalosAvisar(); renderAlertas(); updateAlertBadge();
+  } catch (e) { if (btn) btn.disabled = false; _errAviso('⚠️ No se pudo: ' + _errTxt(e)); }
+}
+
+// ── Pedidos › Alertas: los que hay que avisar hoy
+let regalosCache = [];
+async function loadRegalosAvisar() {
+  try {
+    const t = await _rpcBot('crm_regalos_para_avisar', { p_local: null }) || [];
+    const loc = String(session.local_id || '').toLowerCase();
+    regalosCache = (!session.isAdmin && loc) ? t.filter(r => String(r.local_id || '').toLowerCase() === loc) : t;
+  } catch (_) { regalosCache = []; }
+}
+function rgMensaje(r) {
+  const des = (r.deseos || []).map(d => '· ' + _rgFrase(d.descripcion || d.sku)).join('\n');
+  const dm = _rgDdMm(r.cumple);
+  return `Hola ${_rgPrimer(r.regalador_nombre)}, ¿cómo estás? Te escribimos de Claudia Adorno. Se viene el cumple de ${_rgPrimer(r.clienta_nombre)} el ${dm} 🎉 `
+    + (des ? `Pasó por el local y nos contó que le encantaría recibir alguno de estos:\n${des}\n` : (r.nota ? `Pasó por el local y nos dio una idea: ${r.nota}\n` : 'Pasó por el local y nos pidió que te avisemos.\n'))
+    + (r.nota && des ? `(${r.nota})\n` : '')
+    + `Si querés regalárselo, te guardamos un ${Number(r.pct)} % de descuento hasta el ${dm} en nuestros locales. Es sorpresa: no se lo contamos 😉\nSi no querés que te escribamos, respondé NO.`;
+}
+function renderRegaloCard(r) {
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const faltan = Math.round((new Date(r.cumple + 'T00:00:00') - hoy) / 86400000);
+  const url = WA_PREFIX + waCelular(r.regalador_cel) + '?text=' + encodeURIComponent(rgMensaje(r));
+  const anio = Number(String(r.cumple).slice(0, 4));
+  const des = (r.deseos || []).map(d => escHtml(_rgFrase(d.descripcion || d.sku))).join(' · ');
+  return `<div class="alert-card" style="border-left:4px solid #0f766e;">
+    <div class="alert-card-header">
+      <div><div class="alert-sku-tag">🎁 Cumple de ${escHtml(_rgPrimer(r.clienta_nombre))} · ${escHtml(_rgDdMm(r.cumple))}</div>
+        <div class="alert-desc" title="Cumple de ${escHtml(_rgNom(r.clienta_nombre))}">Avisarle a ${escHtml(_rgNom(r.regalador_nombre))}${r.regalador_vinculo ? ' (' + escHtml(r.regalador_vinculo.toLowerCase()) + ')' : ''}</div></div>
+      <span style="font-size:11px;background:#ccfbf1;color:#134e4a;padding:3px 8px;border-radius:10px;font-weight:700;">${faltan === 0 ? 'es hoy' : 'faltan ' + faltan + ' días'}</span>
+    </div>
+    <div class="alert-body">
+      <div class="alert-client-info">
+        <div class="alert-client-cel">📱 ${escHtml(r.regalador_cel)} · hasta ${Number(r.pct)} %</div>
+        ${des ? `<div class="alert-nota">Le gustaría: ${des}</div>` : ''}${r.nota ? `<div class="alert-nota">${escHtml(r.nota)}</div>` : ''}
+      </div>
+      <div class="alert-actions">
+        ${_actLink('primary wa', url, '', 'Abrir WhatsApp con el mensaje armado', waSvg())}
+        ${_act('ok', `rgMarcar(${r.id},'avisado',this,${anio})`, 'Ya le avisé: no aparece más hasta el año que viene', ICO.check)}
+        ${_act('bad', `rgMarcar(${r.id},'no_quiere',this)`, 'No quiere que le escribamos: no aparece más', ICO.cruz)}
+      </div>
+    </div>
+  </div>`;
+}
+
 function _cfbDtoBarra() {
   const d = clienteDetailCache && clienteDetailCache.descuento;
   if (!d || d.proximo_pct == null || !(Number(d.proximo_desde) > 0)) return '';
@@ -14333,7 +14550,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v252-correo-simple';
+const CRM_VERSION = 'crm-adorno-v256-regalo-cumple';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -14481,7 +14698,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=175"></script>
+<script src="manual.js?v=179"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
