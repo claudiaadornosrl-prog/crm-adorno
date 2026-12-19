@@ -1231,7 +1231,10 @@ html.dark .detail-quien span.nada { background: #374151; color: #e5e7eb; }
 .admin-grp-btn { padding: 8px 18px; border-radius: 22px; border: 2px solid var(--accent); background: white; font-size: 14px; font-weight: 700; color: var(--accent); cursor: pointer; transition: all 0.15s; }
 .admin-grp-btn.active { background: var(--accent); color: white; }
 .admin-view-tabs.uno { display: none; }
-#admin-view-tabs .admin-vtab-btn:not(.active) { color: #1e293b; border-color: #94a3b8; }   /* nada pálido */
+#admin-view-tabs .admin-vtab-btn:not(.active), #admin-sub-tabs .admin-vtab-btn:not(.active) { color: #1e293b; border-color: #94a3b8; }   /* nada pálido */
+/* (v253, 19-dic-2026) WhatsApp › Clodi: tercera fila, un poco más chica, con los apartados de Clodi */
+#admin-sub-tabs { margin-top: -6px; padding-left: 14px; border-left: 3px solid #94a3b8; }
+#admin-sub-tabs .admin-vtab-btn { padding: 6px 14px; font-size: 12.5px; }
 /* (28-oct-2026) Admin › Números de WhatsApp */
 .num-intro { font-size: 13px; color: var(--text-muted, #6b7280); margin: 0 2px 12px; line-height: 1.45; }
 .num-card { background: white; border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(30,41,90,.12); }
@@ -2798,7 +2801,6 @@ html.dark .wab-vacio { background: #111b21; }
         <button class="admin-grp-btn active" data-grp="tablero" onclick="setAdminGrupo('tablero')">📊 Tablero</button>
         <button class="admin-grp-btn" data-grp="clientas" onclick="setAdminGrupo('clientas')">👥 Clientas</button>
         <button class="admin-grp-btn" data-grp="whatsapp" onclick="setAdminGrupo('whatsapp')">💬 WhatsApp</button>
-        <button class="admin-grp-btn" data-grp="clodi" onclick="setAdminGrupo('clodi')">🤖 Clodi</button>
         <button class="admin-grp-btn" data-grp="correo" onclick="setAdminGrupo('correo')">✉️ Correo</button>
       </div>
       <div class="admin-view-tabs" id="admin-view-tabs">
@@ -2809,11 +2811,14 @@ html.dark .wab-vacio { background: #111b21; }
         <button class="admin-vtab-btn" data-grp="clientas" data-view="puntos" onclick="setAdminView('puntos')">Puntos</button>
         <button class="admin-vtab-btn" data-grp="clientas" data-view="descuentos" onclick="setAdminView('descuentos')">Descuentos</button>
         <button class="admin-vtab-btn" data-grp="whatsapp" data-view="numeros" onclick="setAdminView('numeros')">Líneas</button>
-        <button class="admin-vtab-btn" data-grp="whatsapp" data-view="chats" onclick="setAdminView('chats')">Análisis de charlas</button>
-        <button class="admin-vtab-btn" data-grp="clodi" data-view="bot" onclick="setAdminView('bot')">Qué hace en cada número</button>
-        <button class="admin-vtab-btn" data-grp="clodi" data-view="clodi-ensenar" onclick="setAdminView('clodi-ensenar')">Enseñarle</button>
-        <button class="admin-vtab-btn" data-grp="clodi" data-view="clodi-web" onclick="setAdminView('clodi-web')">Web para los productos</button>
+        <button class="admin-vtab-btn" data-grp="whatsapp" data-sub="clodi" onclick="setAdminSub('clodi')">Clodi</button>
         <button class="admin-vtab-btn" data-grp="correo" data-view="correo" onclick="setAdminView('correo')">Casillas</button>
+      </div>
+      <div class="admin-view-tabs" id="admin-sub-tabs">
+        <button class="admin-vtab-btn" data-sub="clodi" data-view="bot" onclick="setAdminView('bot')">Qué hace en cada número</button>
+        <button class="admin-vtab-btn" data-sub="clodi" data-view="clodi-ensenar" onclick="setAdminView('clodi-ensenar')">Enseñarle</button>
+        <button class="admin-vtab-btn" data-sub="clodi" data-view="clodi-web" onclick="setAdminView('clodi-web')">Web para los productos</button>
+        <button class="admin-vtab-btn" data-sub="clodi" data-view="chats" onclick="setAdminView('chats')">Análisis de charlas</button>
       </div>
       <div class="admin-tabs" id="admin-local-tabs"></div>
       <div id="admin-view-descuentos" class="hidden">
@@ -11194,7 +11199,11 @@ let clienteDetailCache = null;
 // clave y su permiso de siempre (ADMIN_VISTA_FUNC). «Bot WhatsApp» se repartió: lo de las líneas va a WhatsApp
 // (Conexiones, Números sin Clodi) y lo de Clodi a su grupo; es una sola pantalla (#bot-config) que muestra solo su parte.
 const ADMIN_GRUPOS = { tablero: ['resumen', 'metricas'], clientas: ['clientes', 'cumple', 'puntos', 'descuentos'],
-  whatsapp: ['numeros', 'chats'], clodi: ['bot', 'clodi-ensenar', 'clodi-web'], correo: ['correo'] };
+  whatsapp: ['numeros', 'bot', 'clodi-ensenar', 'clodi-web', 'chats'], correo: ['correo'] };
+// (v253, 19-dic-2026, JP: «adentro del apartado de whatsapp, este clodi, y adentro de clodi, el analisis de charlas») Clodi dejó
+// de ser un grupo: es un apartado de WhatsApp con su propia fila de abajo.
+const ADMIN_SUB = { clodi: ['bot', 'clodi-ensenar', 'clodi-web', 'chats'] };
+function _adminSubDe(v) { return Object.keys(ADMIN_SUB).find(k => ADMIN_SUB[k].includes(v)) || null; }
 // (v250, 19-dic-2026, JP: «el apartado lineas y conexiones, unifiquemoslo en uno solo» y «numeros sin clodi, ponelo adentro»)
 // WhatsApp › Líneas = las fichas de Meta (#numeros-view) + Conectar el número de siempre, Agenda y Números sin Clodi (partes de #bot-config).
 const BOT_VISTAS = ['bot', 'numeros', 'clodi-ensenar', 'clodi-web'];
@@ -11209,15 +11218,28 @@ function _adminPintarTabs() {
     b.style.display = ADMIN_GRUPOS[b.dataset.grp].some(_adminPuede) ? '' : 'none';
     b.classList.toggle('active', b.dataset.grp === g);
   });
+  const sub = _adminSubDe(adminView);
   let n = 0;
-  document.querySelectorAll('.admin-vtab-btn').forEach(b => {
-    const ve = b.dataset.grp === g && _adminPuede(b.dataset.view);
+  document.querySelectorAll('#admin-view-tabs .admin-vtab-btn').forEach(b => {
+    const ve = b.dataset.grp === g && (b.dataset.sub ? ADMIN_SUB[b.dataset.sub].some(_adminPuede) : _adminPuede(b.dataset.view));
     if (ve) n++;
+    b.style.display = ve ? '' : 'none';
+    b.classList.toggle('active', b.dataset.sub ? b.dataset.sub === sub : b.dataset.view === adminView);
+  });
+  const fila = document.getElementById('admin-view-tabs'); if (fila) fila.classList.toggle('uno', n < 2);
+  let n3 = 0;
+  document.querySelectorAll('#admin-sub-tabs .admin-vtab-btn').forEach(b => {
+    const ve = !!sub && b.dataset.sub === sub && _adminPuede(b.dataset.view);
+    if (ve) n3++;
     b.style.display = ve ? '' : 'none';
     b.classList.toggle('active', b.dataset.view === adminView);
   });
-  const fila = document.getElementById('admin-view-tabs'); if (fila) fila.classList.toggle('uno', n < 2);
+  const fila3 = document.getElementById('admin-sub-tabs'); if (fila3) fila3.style.display = n3 ? '' : 'none';
   const loc = document.getElementById('admin-local-tabs'); if (loc) loc.style.display = ADMIN_CON_LOCAL.includes(adminView) ? '' : 'none';
+}
+function setAdminSub(k) {
+  const v = (ADMIN_SUB[k] || []).find(_adminPuede);
+  if (v) setAdminView(v);
 }
 function setAdminGrupo(g) {
   const v = (ADMIN_GRUPOS[g] || []).find(_adminPuede);
@@ -14312,7 +14334,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v250-admin-lineas';
+const CRM_VERSION = 'crm-adorno-v253-admin-clodi-en-whatsapp';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -14460,7 +14482,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=173"></script>
+<script src="manual.js?v=176"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
