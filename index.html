@@ -1334,11 +1334,12 @@ html.dark .detail-quien span.nada { background: #374151; color: #e5e7eb; }
 .adm-fi { background: var(--card); border-radius: 18px; overflow: hidden; border: 1.5px solid #cbd5e1; box-shadow: 0 6px 18px -10px rgba(15,23,42,.45); display: flex; flex-direction: column; min-width: 0; }
 .adm-fi.ancha { grid-column: span 2; }
 @media (max-width: 720px) { .adm-fi.ancha { grid-column: auto; } .adm-grid { grid-template-columns: 1fr; } }
-.adm-fi-top { color: #fff; padding: 11px 12px 11px 14px; display: flex; align-items: center; gap: 9px; background: #4c1d95; }
+.adm-fi-top { color: #fff; padding: 11px 12px 11px 14px; display: flex; align-items: center; gap: 9px; background: #4c1d95; flex-wrap: wrap; }
 .adm-fi-top.verde { background: #0f766e; } .adm-fi-top.azul { background: #1d4ed8; } .adm-fi-top.naranja { background: #b45309; }
 .adm-fi-top.rosa { background: #be185d; } .adm-fi-top.gris { background: #334155; } .adm-fi-top.wa { background: #15803d; }
 .adm-fi-ico { font-size: 20px; line-height: 1; }
-.adm-fi-top b { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.25; overflow-wrap: anywhere; }
+/* (v255, 19-dic-2026, JP: «que no queden así aplastados») el título nunca baja de 150 px: si el cartel no entra, pasa abajo */
+.adm-fi-top b { flex: 1 1 150px; min-width: 0; font-size: 14.5px; line-height: 1.25; overflow-wrap: anywhere; }
 .adm-fi-top small { display: block; font-weight: 400; font-size: 11.5px; opacity: .92; margin-top: 1px; }
 .adm-i { border: 2px solid rgba(255,255,255,.8); background: transparent; color: #fff; border-radius: 999px; width: 28px; height: 28px; font-weight: 800; font-size: 14px; cursor: pointer; flex: none; font-family: inherit; padding: 0; }
 .adm-i:hover, .adm-i.on { background: #fff; color: #0f172a; }
@@ -2799,7 +2800,7 @@ html.dark .wab-vacio { background: #111b21; }
     <div class="tab-panel" id="panel-admin">
       <div class="admin-grp-tabs" id="admin-grp-tabs">
         <button class="admin-grp-btn active" data-grp="tablero" onclick="setAdminGrupo('tablero')">📊 Tablero</button>
-        <button class="admin-grp-btn" data-grp="clientas" onclick="setAdminGrupo('clientas')">👥 Clientas</button>
+        <button class="admin-grp-btn" data-grp="clientas" onclick="setAdminGrupo('clientas')">👥 Clientes</button>
         <button class="admin-grp-btn" data-grp="whatsapp" onclick="setAdminGrupo('whatsapp')">💬 WhatsApp</button>
         <button class="admin-grp-btn" data-grp="correo" onclick="setAdminGrupo('correo')">✉️ Correo</button>
       </div>
@@ -10287,7 +10288,7 @@ function corAdminPintar() {
   const card = k => {
     const id = escHtml(k.id), ven = (k.ven || []).map(x => String(x).toLowerCase());
     const inp = (s, v, ph, tipo) => `<input type="${tipo || 'text'}" id="cora-${s}-${id}" data-no-upper autocomplete="off" value="${escHtml(v == null ? '' : v)}" placeholder="${escHtml(ph || '')}">`;
-    const chip = k.error ? ['⚠ No entra', 'mal'] : k.revisada_at ? ['Anduvo ' + escHtml(_corFechaLarga(k.revisada_at)), 'ok'] : ['Sin probar', ''];
+    const chip = k.error ? ['⚠ No entra', 'mal'] : k.revisada_at ? ['Anduvo ' + escHtml(new Date(k.revisada_at).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', '')), 'ok'] /* (v255) corto, para que no aplaste el título */ : ['Sin probar', ''];
     return _admFicha({
       color: k.error ? 'rosa' : k.activa ? 'azul' : 'gris', ico: '📮', tit: escHtml(k.nombre), sub: escHtml(k.direccion), chip: chip[0], chipCls: chip[1],
       ayuda: `«Probar conexión» entra a la casilla sin leer nada. «Leer y analizar ahora» trae los mails nuevos y los analiza ya, sin esperar los 5 minutos (solo en casillas activas).<br>
@@ -14334,7 +14335,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v254-manual-rangos-descuento';
+const CRM_VERSION = 'crm-adorno-v255-admin-clientes-franjas';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -14482,7 +14483,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=177"></script>
+<script src="manual.js?v=178"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
