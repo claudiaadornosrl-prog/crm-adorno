@@ -1869,6 +1869,8 @@ html.dark .wab-tar-btn { color: #5eead4; border-color: #0f766e; background: tran
 .wab-tar-del.si { background: #dc2626; color: #fff; font-size: 12px; padding: 6px 12px; }
 .wab-tar-vacia { margin: 6px 4px; font-size: 14px; color: #475569; }
 .wab-tar-nueva { display: flex; gap: 8px; padding: 10px 14px; border-top: 1px solid #e2e8f0; }
+.wab-tar-link { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 8px 14px; border-top: 1px solid #e2e8f0; background: #f1f5f9; }
+.wab-tar-link-t { font-size: 12px; color: #334155; flex: 1; min-width: 160px; }
 .wab-tar-nueva input { flex: 1 1 auto; min-width: 0; background: #fff; color: #1e293b; border-color: #94a3b8; }
 .wab-tar-res { margin-right: auto; align-self: center; font-size: 13px; color: #475569; }
 .wab-ag-i { margin-left: auto; border: 0; background: none; color: #5b21b6; font-size: 16px; line-height: 1; cursor: pointer; padding: 2px 6px; border-radius: 999px; }
@@ -5301,7 +5303,7 @@ const wabMedia = {};          // mensaje_id → { url } | { cargando } | { error
 const wabBorr = {};           // charla → texto a medio escribir
 const wabEnviando = {};       // (25-nov) charla → true mientras se manda algo (no se puede mandar dos veces)
 const wabEdit = {};           // charla → id de la sugerencia del bot que se está corrigiendo en el cuadro
-const WAB_TIPO_TXT = { image: '📷 Foto', audio: '🎤 Audio', video: '🎥 Video', document: '📄 Archivo', sticker: 'Sticker', location: '📍 Ubicación', contacts: '👤 Contacto', reaction: 'Reacción' };
+const WAB_TIPO_TXT = { unsupported: '📵 Mensaje que WhatsApp no deja ver acá', image: '📷 Foto', audio: '🎤 Audio', video: '🎥 Video', document: '📄 Archivo', sticker: 'Sticker', location: '📍 Ubicación', contacts: '👤 Contacto', reaction: 'Reacción' };
 const WAB_ICO_VOLVER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>';
 const WAB_ICO_PEDIDO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4.5h6"/><path d="M12 9.5v7M8.5 13h7"/></svg>';
 const WAB_ICO_CLIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.4 11.1-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg>';
@@ -5845,6 +5847,7 @@ function waTareas() {
   f.innerHTML = `<div class="wab-sug-caja" role="dialog" aria-modal="true" aria-label="Tareas de la charla">
     <div class="wab-sug-cab"><b>☑ Tareas de la charla con ${escHtml(_wabNombre(c))}</b><button type="button" class="wab-sug-x" data-x title="Cerrar" aria-label="Cerrar">✕</button></div>
     <div class="wab-sug-cuerpo"><div class="wab-tar-lista" data-lista></div></div>
+    ${puede ? `<div class="wab-tar-link" data-link></div>` : ''}
     ${puede ? `<form class="wab-tar-nueva" data-nueva><input data-no-upper maxlength="200" class="wab-ag-in" placeholder="Nueva tarea…" aria-label="Nueva tarea"><button type="submit" class="wab-sug-b ok">Sumar</button></form>` : ''}
     <div class="wab-sug-pie"><span class="wab-tar-res" data-res></span><button type="button" class="wab-sug-b" data-x>Cerrar</button></div>
   </div>`;
@@ -5919,6 +5922,55 @@ function waTareas() {
       if (fir(ts) !== fir(wabTareas[k])) { if (ts.length) wabTareas[k] = ts; else delete wabTareas[k]; pintar(); }
     } catch (_) {}
   };
+  // (19-dic-2026, JP) Compartir la lista por link con alguien que NO usa el módulo: abre tareas.html, donde ve solo las
+  // tareas y puede tildar y agregar. El link es uno por charla y se puede dar de baja. No se manda solo: queda escrito en
+  // el cuadro de la charla para revisarlo y mandarlo. Fijarlo en el chat lo hace cada uno en su celular (la API no deja).
+  const cajaLink = f.querySelector('[data-link]');
+  let link = null, linkOcupado = false;
+  const linkUrl = () => location.origin + location.pathname.replace(/[^/]*$/, '') + 'tareas.html#t=' + link.token;
+  const pintarLink = () => {
+    if (!cajaLink) return;
+    cajaLink.innerHTML = link
+      ? `<span class="wab-tar-link-t">🔗 Compartida por link${link.vistas ? ` · la abrieron ${link.vistas} ${link.vistas === 1 ? 'vez' : 'veces'}` : ' · todavía no la abrieron'}</span>
+         <button type="button" class="wab-prog-b ok" data-lk="mandar" title="Deja el link escrito en el cuadro de la charla, para revisarlo y mandarlo">Mandarlo por la charla</button>
+         <button type="button" class="wab-prog-b" data-lk="copiar">Copiar</button>
+         <button type="button" class="wab-prog-b bad" data-lk="baja" title="El link deja de funcionar para quien lo tenga">Dar de baja</button>`
+      : `<button type="button" class="wab-prog-b" data-lk="crear" title="Arma una página con esta lista para alguien que no usa el sistema: la ve, tilda y agrega tareas desde su celular">🔗 Compartir por link</button>
+         <span class="wab-tar-link-t">Para alguien que no usa el sistema: ve solo las tareas, y puede tildar y agregar.</span>`;
+  };
+  const cargarLink = async crear => {
+    if (!cajaLink || linkOcupado) return;
+    linkOcupado = true;
+    try { link = await _rpcBot('crm_wa_tareas_link', { p_local: local, p_celular: celular, p_crear: !!crear }) || null; }
+    catch (e) { if (crear) toast('❌ ' + e.message); }
+    linkOcupado = false; pintarLink();
+  };
+  if (cajaLink) {
+    pintarLink(); cargarLink(false);
+    cajaLink.addEventListener('click', async e => {
+      const b = e.target.closest('[data-lk]');
+      if (!b || linkOcupado) return;
+      const a = b.dataset.lk;
+      if (a === 'crear') { if (!_vcFrena()) await cargarLink(true); }
+      else if (a === 'copiar') { try { await navigator.clipboard.writeText(linkUrl()); toast('🔗 Link copiado'); } catch (_) { prompt('Copiá el link:', linkUrl()); } }
+      else if (a === 'mandar') {
+        const antes = String(wabBorr[k] || '').trim();
+        wabBorr[k] = (antes ? antes + '\n' : '') + 'Te paso la lista de tareas. La podés ver, tildar y sumar cosas desde acá: ' + linkUrl();
+        cerrar();
+        wabPieFirma = ''; waBandejaRenderPie();
+        const t = document.getElementById('wab-txt') || document.getElementById('wab-web-txt');
+        if (t) { t.value = wabBorr[k]; t.focus(); toast('Quedó escrito abajo: revisalo y mandalo'); }
+        else toast('Esta charla no se puede responder ahora: usá «Copiar» y mandalo desde el celular');
+      }
+      else if (a === 'baja') {
+        if (!confirm('¿Dar de baja el link?\n\nQuien lo tenga ya no va a poder ver ni cambiar la lista. Las tareas no se borran.')) return;
+        linkOcupado = true;
+        try { await _rpcBot('crm_wa_tareas_link_baja', { p_local: local, p_celular: celular }); link = null; toast('🔗 Link dado de baja'); }
+        catch (err) { toast('❌ ' + err.message); }
+        linkOcupado = false; pintarLink();
+      }
+    });
+  }
   const reloj = setInterval(refrescar, 15000);
   const cerrar = () => { clearInterval(reloj); document.removeEventListener('keydown', tecla, true); f.remove(); try { waBandejaRenderHead(); } catch (_) {} };
   document.addEventListener('keydown', tecla, true);
@@ -6171,6 +6223,12 @@ function _wabBotonesHtml(x) {
   return b.length ? `<div class="wab-bts" title="Botones que ve la persona en su WhatsApp">${b.map(t => `<span>↩ ${escHtml(t)}</span>`).join('')}</div>` : '';
 }
 function _wabContenido(x) {
+  // (19-dic-2026, JP) Meta entrega algunos mensajes sin el contenido (álbumes de fotos, mensajes de otras empresas con bot…):
+  // el sistema no lo puede recuperar. En vez de «(unsupported)», un cartel que diga dónde verlo.
+  if (x.tipo === 'unsupported') {
+    const lin = wabSel && ((_waLinea(wabSel.local_id) && _waLinea(wabSel.local_id).nombre) || (LOCALES[wabSel.local_id] && LOCALES[wabSel.local_id].nombre)) || '';
+    return `<span class="wab-hist-arch" title="WhatsApp le pasa este mensaje al sistema sin el contenido. Suele ser un álbum de varias fotos o un mensaje con botones de otra empresa.">📵 Mensaje que WhatsApp no deja ver acá: miralo en el celular${lin ? ' de ' + escHtml(lin) : ''}</span>`;
+  }
   const txt = _wabBotones(x).txt;
   const tm = _wabTipoMedia(x);
   if (tm) {
@@ -14550,7 +14608,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v256-regalo-cumple';
+const CRM_VERSION = 'crm-adorno-v257-wa-tareas-link';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -14698,7 +14756,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=179"></script>
+<script src="manual.js?v=180"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
