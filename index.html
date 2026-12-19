@@ -2034,6 +2034,33 @@ html.dark .wab-item.sel { background: #134e4a; }
 .cor-chip.on .n { background: #fff; color: #2563eb; }
 .cor-escribir, .cor-enviar { margin-left: auto; border: 0; background: #2563eb; color: #fff; border-radius: 999px; padding: 6px 15px; font-weight: 700; font-size: 12.5px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
 .cor-enviar { padding: 8px 22px; font-size: 13.5px; }
+/* (v248) mails programados */
+.cor-reloj { margin-left: auto; border: 0; background: #e1f5ee; color: #064e3b; border-radius: 999px; width: 36px; height: 34px; font-size: 17px; cursor: pointer; }
+.cor-reloj:hover { background: #c7ebdd; }
+.cor-reloj + .cor-enviar { margin-left: 6px; }
+.cor-prog-sale { margin-left: auto; font-size: 12.5px; font-weight: 700; color: #064e3b; }
+.cor-prog-sale + .cor-reloj { margin-left: 6px; }
+#cor.cor-en-prog #cor-busca, #cor.cor-en-prog .cor-busca-nota { display: none; }
+.cor-prog { display: block; padding: 10px 14px; cursor: default; }
+.cor-prog.mal { border-left: 4px solid #b91c1c; }
+.cor-prog-top { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; font-size: 13.5px; color: #111827; }
+.cor-prog-top b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cor-prog-hora { flex: none; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 700; background: #e1f5ee; color: #064e3b; }
+.cor-prog-hora.mal { background: #fee2e2; color: #991b1b; }
+.cor-prog-asunto { font-size: 13px; color: #1f2937; margin-top: 3px; }
+.cor-prog-err { margin-top: 5px; font-size: 12.5px; color: #991b1b; font-weight: 600; }
+.cor-prog-pie { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-top: 7px; }
+.cor-prog-pie small { color: #475569; font-size: 11.5px; }
+.cor-prog-bots { display: flex; flex-wrap: wrap; gap: 5px; }
+.cor-prog-ops { display: flex; flex-wrap: wrap; gap: 7px; padding: 14px; }
+.cor-prog-ops small { opacity: .8; font-weight: 500; }
+.cor-prog-otra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 0 14px 6px; font-size: 13px; color: #1f2937; font-weight: 600; }
+.cor-prog-otra input { border: 1px solid #94a3b8; border-radius: 999px; padding: 6px 12px; font-size: 13px; background: #fff; color: #111827; text-transform: none; }
+.cor-prog-otra .cor-enviar { margin-left: 0; }
+.cor-prog-nota { padding: 4px 14px 14px; margin: 0; font-size: 12px; color: #475569; }
+html.dark .cor-prog-top, html.dark .cor-prog-asunto, html.dark .cor-prog-otra { color: #e5e7eb; }
+html.dark .cor-prog-pie small, html.dark .cor-prog-nota { color: #cbd5e1; }
+html.dark .cor-prog-otra input { background: #1f2937; color: #f9fafb; border-color: #64748b; }
 /* (10-dic-2026, JP) «Escribir»: solo el ícono, sin texto ni pastilla */
 .cor-escribir-ic { margin-left: auto; border: 0; background: none; padding: 2px 6px; font-size: 22px; line-height: 1; cursor: pointer; border-radius: 999px; }
 .cor-escribir-ic:hover { transform: scale(1.12); }
@@ -8805,7 +8832,7 @@ const ICO = {
 let corCasillas = [], corSel = '', corCarpeta = 'entrada', corLista = [], corHayMas = false, corBusca = '';
 let corBuscaCuerpo = false;   // (v242, 18-dic-2026) buscar también en el texto de los mails: solo si se pide (es lento)
 let corListaDe = '', corAbierto = null, corCargando = false, corTimer = null, corRedac = null, corAdjNuevos = [], corAdmin = null, corErr = '';
-const COR_CARPETAS = { entrada: 'Entrada', enviados: 'Enviados', papelera: 'Papelera' };
+const COR_CARPETAS = { entrada: 'Entrada', enviados: 'Enviados', papelera: 'Papelera', programados: '⏰ Programados' };   // (v248) Programados: mails que salen solos más tarde
 // (25-nov-2026, JP: «que nuestro sistema vaya leyendo los mails que van llegando, para hacer un análisis») Cada 5 minutos la
 // función «correo» lee los mails nuevos de las casillas prendidas y la IA les pone categoría, resumen, si hay que contestar,
 // si es urgente, el pedido de una clienta o los datos de una factura (correo_mensajes; el cuerpo del mail no se guarda).
@@ -9258,6 +9285,7 @@ function corBuscarCuerpo() { if (!corBusca || corBuscaCuerpo) return; corBuscaCu
 let corTrayendo = false;
 async function corRecibir(manual) {
   const c = _corC(), k = corListaDe; if (!c || corTrayendo || corCargando || !k) return;
+  if (corCarpeta === 'programados') { corTrayendo = true; if (manual) corPintarLista(); await _corProgTraer(); corTrayendo = false; corPintarLista(); return; }
   corTrayendo = true; if (manual) corPintarLista();
   const antes = new Map(corLista.map(m => [Number(m.uid), !!m.leido]));
   const sl = k.endsWith('|sinleer');
@@ -9288,6 +9316,12 @@ async function corCargar(mas) {
   const sl = corFiltro === 'sinleer' && corCarpeta === 'entrada';   // (v204) «Sin leer» se le pide al servidor: trae todos los no leídos de la casilla
   const k = corSel + '|' + corCarpeta + '|' + corBusca + (corBusca && corBuscaCuerpo ? '|cuerpo' : '') + (sl ? '|sinleer' : '') + (corEtqFiltro ? '|etq' + corEtqFiltro : '');
   if (!corEtiq) _corEtqTraer().then(() => corPintarLista());   // (v245) las etiquetas, para pintarlas en la lista
+  if (corCarpeta === 'programados') {   // (v248) los programados salen de la base, no del servidor de mail
+    corLista = []; corHayMas = false; corErr = ''; corMarcados.clear(); corFallidos = [];
+    corCargando = true; corListaDe = k; corPintarLista();
+    await _corProgTraer(); if (corListaDe !== k) return;
+    corCargando = false; corPintarLista(); return;
+  }
   if (!mas) { corLista = []; corHayMas = false; corErr = ''; corMarcados.clear(); corFallidos = []; }
   corCargando = true; corListaDe = k; corPintarLista();
   try {
@@ -9410,9 +9444,12 @@ function corPintarLista() {
     items = fallos + (vis.length ? vis.map(corItem).join('') : '<div class="wab-lista-vacia">No hay mails de ese tipo entre los que se cargaron.</div>')
       + (corHayMas ? `<button class="cor-mas" onclick="corCargar(true)"${corCargando ? ' disabled' : ''}>${corCargando ? 'Cargando…' : 'Ver más viejos'}</button>` : '');
   }
+  if (corCarpeta === 'programados') items = corCargando && !corProg.length ? '<div class="loading"><span class="spinner"></span> Trayendo los programados…</div>'
+    : corProg.length ? corProg.map(_corProgItem).join('') : '<div class="wab-lista-vacia">No hay mails programados. Para programar uno, escribilo y tocá ⏰ al lado de «Enviar».</div>';
+  document.getElementById('cor')?.classList.toggle('cor-en-prog', corCarpeta === 'programados');
   el.innerHTML = `<div class="wab-lista-top">
       ${chips ? `<div class="cor-fila">${chips}</div>` : ''}
-      <div class="cor-fila una">${carps}${_corFiltrosHtml()}${_corEtqSelHtml()}${c && c.configurada ? `<button class="cor-escribir-ic" onclick="corRecibir(true)"${corTrayendo ? ' disabled' : ''} title="Recibir: traer los mails nuevos ahora" aria-label="Recibir los mails nuevos">${corTrayendo ? '<span class="spinner"></span>' : '📥'}</button>` : ''}${_corPuedeEscribir(c) ? '<button class="cor-escribir-ic" onclick="corRedactar(\'nuevo\')" title="Escribir un mail nuevo" aria-label="Escribir un mail nuevo">✏️</button>' : ''}${_corEscBoton(c)}</div>${_corEscBarra(c)}
+      <div class="cor-fila una">${carps}${_corFiltrosHtml()}${corCarpeta === 'programados' ? '' : _corEtqSelHtml()}${c && c.configurada ? `<button class="cor-escribir-ic" onclick="corRecibir(true)"${corTrayendo ? ' disabled' : ''} title="Recibir: traer los mails nuevos ahora" aria-label="Recibir los mails nuevos">${corTrayendo ? '<span class="spinner"></span>' : '📥'}</button>` : ''}${_corPuedeEscribir(c) ? '<button class="cor-escribir-ic" onclick="corRedactar(\'nuevo\')" title="Escribir un mail nuevo" aria-label="Escribir un mail nuevo">✏️</button>' : ''}${_corEscBoton(c)}</div>${_corEscBarra(c)}
       ${selbar}
       <input type="search" class="wab-busca" id="cor-busca" data-no-upper placeholder="Buscar en ${COR_CARPETAS[corCarpeta].toLowerCase()} (Enter)" value="${escHtml(corBusca)}" onkeydown="if (event.key === 'Enter') corBuscar(this.value)" onsearch="corBuscar(this.value)">
       ${corBusca && !corCargando ? (corBuscaCuerpo ? '<span class="cor-busca-nota">Buscado en remitente, destinatario, asunto y texto.</span>' : '<span class="cor-busca-nota">Buscado en remitente, destinatario y asunto. <a href="#" onclick="corBuscarCuerpo(); return false" title="Buscar la palabra también dentro del texto de cada mail (más lento)">🔎 Buscar también en el texto</a></span>') : ''}
@@ -9938,8 +9975,9 @@ async function corRedEscPedir(caras, multi) {
 function corPintarRedactar() {
   const el = document.getElementById('cor-ver'), r = corRedac, c = _corC(); if (!el || !r || !c) return;
   _corContactos();
-  const tit = { nuevo: 'Mail nuevo', responder: 'Responder', todos: 'Responder a todos', reenviar: 'Reenviar' }[r.modo] || 'Mail';
+  const tit = (r.progId ? 'Mail programado · ' : '') + ({ nuevo: 'Mail nuevo', responder: 'Responder', todos: 'Responder a todos', reenviar: 'Reenviar' }[r.modo] || 'Mail');
   const adj = corAdjNuevos.map((f, i) => f.mini ? '' : `<span class="cor-adj">📎 ${escHtml(f.name)} <small>${_corTam(f.size)}</small> <a href="#" onclick="corQuitarAdj(${i}); return false" title="Sacar este adjunto">✕</a></span>`).join('')
+    + (r.progAdj || []).map((x, k) => `<span class="cor-adj">📎 ${escHtml(x.nombre)} <small>${_corTam(x.tam)}</small> <a href="#" onclick="corRedac.progAdj.splice(${k}, 1); corPintarRedactar(); return false" title="Sacar este adjunto">✕</a></span>`).join('')
     + (r.adjOrig ? `<span class="cor-adj" title="Van los adjuntos del mail original">📎 ${r.adjOrig} adjunto${r.adjOrig > 1 ? 's' : ''} del original</span>` : '');
   el.innerHTML = `<div class="wab-chat-head">${_act('wab-volver', 'corCancelar()', 'Volver', WAB_ICO_VOLVER)}<div class="wab-chat-tit"><b>${tit}</b><span>Sale desde ${escHtml(c.direccion)}</span></div>${_act('', 'corCancelar()', 'Descartar', COR_ICO.cerrar)}</div>
     <div class="cor-form">
@@ -9953,7 +9991,8 @@ function corPintarRedactar() {
       <label class="cor-adjuntar">📎 Adjuntar<input type="file" multiple hidden onchange="corSumarAdj(this.files); this.value = ''"></label>
       ${_corRedEscHtml()}
       ${adj}
-      <button class="cor-enviar" id="cor-enviar" onclick="corEnviar()">Enviar</button>
+      ${r.progId ? `<span class="cor-prog-sale" title="Cuándo sale">⏰ ${escHtml(_corFechaLarga(r.progCuando))}</span><button class="cor-reloj" onclick="corProgElegir('Cambiar la hora', corRedac.progCuando, d => corProgGuardar(d))" title="Cambiar el día y la hora en que sale" aria-label="Cambiar la hora">⏰</button><button class="cor-enviar" id="cor-enviar" onclick="corProgGuardarEdit()">Guardar</button>`
+        : `<button class="cor-reloj" onclick="corProgElegir('Programar el envío', null, d => corProgGuardar(d))" title="Programar: elegir el día y la hora en que sale solo" aria-label="Programar el envío">⏰</button><button class="cor-enviar" id="cor-enviar" onclick="corEnviar()">Enviar</button>`}
     </div>`;
   document.getElementById('cor-texto').value = r.texto;
 }
@@ -10095,6 +10134,137 @@ async function corEnviar() {
     } catch (e) { _errAviso('❌ No salió el mail: ' + e.message); }
   }, 'correo:' + c.id);
   listo();
+}
+
+// (v247, 19-dic-2026, JP: «dejar un mensaje programado para enviar en otro momento… también para el apartado de correo»)
+// El ⏰ al lado de «Enviar» deja el mail para un día y una hora; lo manda el servidor a esa hora (aunque la compu esté
+// apagada). La carpeta «⏰ Programados» muestra los que esperan y los que no salieron (en rojo, con el motivo), con
+// Editar, Cambiar hora, Mandar ya y Cancelar.
+let corProg = [];
+let _corProgCb = null, _corProgOps = [];
+async function _corProgTraer() {
+  const c = _corC(); if (!c) return;
+  const k = corListaDe;
+  try { const j = await corApi({ accion: 'programados', casilla: c.id }); if (corListaDe !== k) return; corProg = j.programados || []; corErr = ''; }
+  catch (e) { if (corListaDe !== k) return; corErr = e.message; corProg = []; }
+}
+function _corFechaCorta(d) { return d.toLocaleString('es-AR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+function _corProgItem(p) {
+  const d = p.datos || {}, err = p.estado === 'error', sal = p.estado === 'enviando', id = Number(p.id);
+  const adj = (p.adj_info || []).length;
+  return `<div class="wab-item cor-prog${err ? ' mal' : ''}">
+    <div class="cor-prog-top"><b>${escHtml(d.para || '(sin destinatario)')}</b><span class="cor-prog-hora${err ? ' mal' : ''}">${sal ? '📤 Saliendo…' : err ? '⚠️ No salió' : '⏰ ' + escHtml(_corFechaLarga(p.cuando))}</span></div>
+    <div class="cor-prog-asunto">${escHtml(d.asunto || '(sin asunto)')}${adj ? ` <span class="cor-clip" title="${adj} adjunto${adj > 1 ? 's' : ''}">📎 ${adj}</span>` : ''}${d.reenviar ? ' <small>(reenvío)</small>' : d.respondido ? ' <small>(respuesta)</small>' : ''}</div>
+    ${err ? `<div class="cor-prog-err">${escHtml(p.error || 'No se pudo mandar.')}</div>` : ''}
+    <div class="cor-prog-pie">${p.quien_nombre ? `<small>Lo programó ${escHtml(p.quien_nombre)}</small>` : '<small></small>'}
+      ${sal ? '' : `<span class="cor-prog-bots"><button class="cor-chip f" onclick="corProgEditar(${id})">✏️ Editar</button><button class="cor-chip f" onclick="corProgHora(${id})">⏰ Cambiar hora</button><button class="cor-chip f" onclick="corProgYa(${id})">📤 Mandar ya</button><button class="cor-chip f rojo" onclick="corProgCancelar(${id})">✕ Cancelar</button></span>`}
+    </div></div>`;
+}
+// Elegir el día y la hora: atajos y, si no, «Otro día y hora». Nunca en el pasado.
+function corProgElegir(titulo, actual, cb) {
+  _corProgCb = cb;
+  const ahora = new Date();
+  const en = (d, h) => { const x = new Date(ahora); x.setDate(x.getDate() + d); x.setHours(h, 0, 0, 0); return x; };
+  const op = [['En 1 hora', new Date(Math.ceil((ahora.getTime() + 3600e3) / 300e3) * 300e3)]];
+  if (ahora.getHours() < 17) op.push(['Hoy 18 h', en(0, 18)]);
+  op.push(['Mañana 9 h', en(1, 9)], ['Mañana 14 h', en(1, 14)]);
+  const lun = (8 - ahora.getDay()) % 7 || 7; if (lun > 1) op.push(['El lunes 9 h', en(lun, 9)]);
+  _corProgOps = op.map(x => x[1]);
+  const loc = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const ini = actual && new Date(actual) > ahora ? new Date(actual) : en(1, 9);
+  _corOv(titulo, `<div class="cor-prog-ops">${op.map((x, i) => `<button class="cor-chip f" onclick="corProgElegido(_corProgOps[${i}])">${x[0]} <small>${escHtml(_corFechaCorta(x[1]))}</small></button>`).join('')}</div>
+    <div class="cor-prog-otra"><label for="cor-prog-dt">Otro día y hora</label><input type="datetime-local" id="cor-prog-dt" data-no-upper value="${loc(ini)}" min="${loc(ahora)}"><button class="cor-enviar" onclick="corProgElegido(document.getElementById('cor-prog-dt').value)">⏰ Programar</button></div>
+    <p class="cor-prog-nota">Sale solo a esa hora, aunque la compu esté apagada. Mientras tanto lo ves en la carpeta «⏰ Programados».</p>`);
+}
+function corProgElegido(v) {
+  const d = v instanceof Date ? v : new Date(v);
+  if (!v || isNaN(d)) { _errAviso('❌ Elegí el día y la hora'); return; }
+  if (d.getTime() < Date.now() + 30000) { _errAviso('❌ Esa hora ya pasó: elegí una más adelante'); return; }
+  const cb = _corProgCb; _corProgCb = null; corOvCerrar(); if (cb) cb(d);
+}
+// Guardar lo que se está escribiendo como programado (nuevo, o el cambio de uno que ya estaba)
+async function corProgGuardar(cuando) {
+  const c = _corC(), r = corRedac; if (!c || !r) return;
+  if (_vcFrena()) return;
+  if (!String(r.para || '').trim()) { _errAviso('❌ Falta a quién mandarlo'); document.getElementById('cor-para')?.focus(); return; }
+  if (!String(r.asunto || '').trim() && !confirm('El mail no tiene asunto. ¿Lo programás igual?')) return;
+  const loc = c.local_id || null;
+  await _conPermiso('crm.correo_enviar', loc, async () => {
+    const det = { que: 'Programar un mail', casilla: c.direccion, a: String(r.para).slice(0, 120), asunto: String(r.asunto || '').slice(0, 120), cuando: cuando.toISOString() };
+    let quien = null;
+    if (_esCuentaCompartida()) {
+      const q = await _wabRegistra('crm.correo_enviar', loc, det, 'correo:' + c.id + ':' + (r.uid || 'nuevo'));
+      if (!q) return;
+      if (_wabAtiendeVigente()) quien = { empleado_id: wabAtiende.empleado_id, nombre: wabAtiende.nombre };
+    } else {
+      registraQuienYa('crm.correo_enviar', loc, null, det);
+      quien = { nombre: session.nombre || session.email || '' };
+    }
+    try {
+      const j = await corApi({ accion: 'programar', casilla: c.id, id: r.progId || undefined, cuando: cuando.toISOString(),
+        para: r.para, cc: r.cc, asunto: r.asunto, texto: r.texto,
+        en_respuesta_a: r.en_respuesta_a || undefined, referencias: r.referencias || undefined,
+        respondido: (r.modo === 'responder' || r.modo === 'todos') && r.uid ? { carpeta: r.carpeta, uid: r.uid } : undefined,
+        reenviar: r.modo === 'reenviar' && r.uid ? { carpeta: r.carpeta, uid: r.uid } : undefined,
+        adjuntos: corAdjNuevos.map(x => ({ nombre: x.name, tipo: x.type, b64: x.b64 })), mantener: (r.progAdj || []).map(x => x.i), quien });
+      toast('⏰ ' + (r.progId ? 'Cambio guardado: sale el ' : 'Programado: sale el ') + _corFechaLarga((j.programado || {}).cuando || cuando));
+      _corEscBorrar(corAdjNuevos.slice());
+      corRedac = null; corAdjNuevos = [];
+      if (!corAbierto) document.getElementById('cor')?.classList.remove('con-chat');
+      corPintarVer();
+      if (corCarpeta === 'programados') corCargar(); else corPintarLista();
+    } catch (e) { _errAviso('❌ No se pudo programar: ' + e.message); }
+  }, 'correo:' + c.id);
+}
+// «Guardar» de uno que se está editando: si su hora ya pasó (no salió), se elige otra
+function corProgGuardarEdit() {
+  const r = corRedac; if (!r) return;
+  const d = new Date(r.progCuando);
+  if (isNaN(d) || d.getTime() < Date.now() + 30000) corProgElegir('Elegí cuándo sale', null, x => corProgGuardar(x));
+  else corProgGuardar(d);
+}
+function corProgEditar(id) {
+  const c = _corC(), p = corProg.find(x => Number(x.id) === Number(id)); if (!c || !p) return;
+  if (!_corPuedeEscribir(c)) { toast('🔒 Sin permiso para mandar mails desde esta casilla'); return; }
+  if (corRedac && !corDescartar()) return;
+  const d = p.datos || {}, o = d.respondido || d.reenviar || null;
+  corRedac = { modo: d.reenviar ? 'reenviar' : d.respondido ? 'responder' : 'nuevo', para: d.para || '', cc: d.cc || '', asunto: d.asunto || '',
+    texto: d.texto || '', inicial: d.texto || '', uid: o ? Number(o.uid) : null, carpeta: o ? o.carpeta : 'entrada',
+    en_respuesta_a: d.en_respuesta_a || '', referencias: d.referencias || '', adjOrig: 0,
+    progId: Number(p.id), progCuando: p.cuando, progAdj: (p.adj_info || []).map((x, i) => ({ ...x, i })) };
+  corAdjNuevos = [];
+  document.getElementById('cor')?.classList.add('con-chat');
+  corPintarVer();
+}
+function corProgHora(id) {
+  const c = _corC(), p = corProg.find(x => Number(x.id) === Number(id)); if (!c || !p) return;
+  if (!_corPuedeEscribir(c)) { toast('🔒 Sin permiso para mandar mails desde esta casilla'); return; }
+  corProgElegir('Cambiar la hora', p.cuando, d => _conPermiso('crm.correo_enviar', c.local_id || null, async () => {
+    try {
+      await corApi({ ...(p.datos || {}), accion: 'programar', casilla: c.id, id: Number(p.id), cuando: d.toISOString(), mantener: (p.adj_info || []).map((_, i) => i) });
+      toast('⏰ Ahora sale el ' + _corFechaLarga(d)); corCargar();
+    } catch (e) { _errAviso('❌ No se pudo cambiar la hora: ' + e.message); }
+  }, 'correo:' + c.id));
+}
+async function corProgYa(id) {
+  const c = _corC(), p = corProg.find(x => Number(x.id) === Number(id)); if (!c || !p) return;
+  if (!_corPuedeEscribir(c)) { toast('🔒 Sin permiso para mandar mails desde esta casilla'); return; }
+  if (!confirm('¿Lo mandás ahora, sin esperar a la hora programada?')) return;
+  await _conPermiso('crm.correo_enviar', c.local_id || null, async () => {
+    try { await corApi({ accion: 'programado_ya', casilla: c.id, id: Number(p.id) }); toast('✅ Mail enviado'); }
+    catch (e) { _errAviso('❌ ' + e.message); }
+    corCargar();
+  }, 'correo:' + c.id);
+}
+async function corProgCancelar(id) {
+  const c = _corC(), p = corProg.find(x => Number(x.id) === Number(id)); if (!c || !p) return;
+  if (!_corPuedeEscribir(c)) { toast('🔒 Sin permiso para mandar mails desde esta casilla'); return; }
+  if (!confirm('¿Cancelar este mail programado? No se va a mandar.')) return;
+  await _conPermiso('crm.correo_enviar', c.local_id || null, async () => {
+    try { await corApi({ accion: 'programado_cancelar', casilla: c.id, id: Number(p.id) }); toast('✕ Mail programado cancelado'); }
+    catch (e) { _errAviso('❌ ' + e.message); }
+    corCargar();
+  }, 'correo:' + c.id);
 }
 
 // ── Admin › Correo: servidores, quién ve cada casilla, firma y la prueba de conexión. Las claves NO se cargan acá. ──
@@ -14115,7 +14285,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v247-wa-programados';
+const CRM_VERSION = 'crm-adorno-v248-correo-programados';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -14263,7 +14433,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=170"></script>
+<script src="manual.js?v=171"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
