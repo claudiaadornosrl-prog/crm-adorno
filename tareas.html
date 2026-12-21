@@ -28,6 +28,12 @@
   .fila.hecha .tilde { background: #128c7e; border-color: #128c7e; }
   .txt { flex: 1; font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; padding-top: 3px; }
   .fila.hecha .txt { color: #64748b; text-decoration: line-through; }
+  .cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .adj { display: flex; flex-wrap: wrap; gap: 8px; }
+  .adj a { text-decoration: none; }
+  .adj .foto { display: block; width: 92px; height: 92px; border-radius: 14px; overflow: hidden; border: 1.5px solid #94a3b8; background: #f1f5f9; }
+  .adj .foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .adj .doc { display: inline-block; padding: 8px 14px; border-radius: 999px; border: 1.5px solid #94a3b8; background: #f8fafc; color: #1e293b; font-size: 15px; font-weight: 600; max-width: 100%; overflow-wrap: anywhere; }
   .fila.espera { opacity: .55; pointer-events: none; }
   .vacio { text-align: center; color: #475569; padding: 26px 12px; font-size: 16px; }
   .sep { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #475569; padding: 14px 10px 4px; }
@@ -77,7 +83,12 @@
     if (cerrado) return;
     const pend = tareas.filter(t => !t.hecha), hechas = tareas.filter(t => t.hecha);
     resumen.textContent = !tareas.length ? 'Todavía no hay tareas' : pend.length ? `${pend.length} pendiente${pend.length === 1 ? '' : 's'} · ${hechas.length} hecha${hechas.length === 1 ? '' : 's'}` : 'Todo hecho 🎉';
-    const fila = t => `<div class="fila${t.hecha ? ' hecha' : ''}" data-id="${t.id}" role="checkbox" aria-checked="${t.hecha}" tabindex="0"><span class="tilde">${t.hecha ? '✓' : ''}</span><span class="txt">${esc(t.texto)}</span></div>`;
+    // adjuntos de la tarea: los entrega el servidor solo si el link sigue activo y el archivo es de esta lista
+    const arch = a => `${SUPA_URL}/functions/v1/wa-tareas-archivo?t=${token}&a=${a.id}`;
+    const adjs = t => (t.adjuntos && t.adjuntos.length) ? `<span class="adj">${t.adjuntos.map(a => /^image\//.test(a.mime)
+      ? `<a class="foto" href="${arch(a)}" target="_blank" rel="noopener" title="${esc(a.nombre)}"><img src="${arch(a)}" alt="${esc(a.nombre)}" loading="lazy"></a>`
+      : `<a class="doc" href="${arch(a)}" target="_blank" rel="noopener">📄 ${esc(a.nombre)}</a>`).join('')}</span>` : '';
+    const fila = t => `<div class="fila${t.hecha ? ' hecha' : ''}" data-id="${t.id}" role="checkbox" aria-checked="${t.hecha}" tabindex="0"><span class="tilde">${t.hecha ? '✓' : ''}</span><span class="cuerpo"><span class="txt">${esc(t.texto)}</span>${adjs(t)}</span></div>`;
     const foco = document.activeElement && document.activeElement.id === 'nueva';
     main.innerHTML = `<div class="panel">${
         !tareas.length ? '<div class="vacio">No hay tareas cargadas.<br>Podés agregar la primera acá abajo.</div>'
@@ -92,7 +103,7 @@
     if (foco) inp.focus();
     main.querySelectorAll('.fila').forEach(el => {
       const tocar = () => tildar(Number(el.dataset.id), el);
-      el.onclick = tocar;
+      el.onclick = e => { if (e.target.closest('.adj')) return; tocar(); };   // tocar un archivo lo abre, no tilda
       el.onkeydown = e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); tocar(); } };
     });
     document.getElementById('f').onsubmit = agregar;

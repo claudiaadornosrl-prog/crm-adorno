@@ -1869,6 +1869,13 @@ html.dark .wab-tar-btn { color: #5eead4; border-color: #0f766e; background: tran
 .wab-tar-del.si { background: #dc2626; color: #fff; font-size: 12px; padding: 6px 12px; }
 .wab-tar-vacia { margin: 6px 4px; font-size: 14px; color: #475569; }
 .wab-tar-nueva { display: flex; gap: 8px; padding: 10px 14px; border-top: 1px solid #e2e8f0; }
+.wab-tar-fila { flex-wrap: wrap; }
+.wab-tar-adj { flex: 0 0 100%; display: flex; gap: 6px; flex-wrap: wrap; padding: 2px 4px 4px 40px; }
+.wab-tar-a { position: relative; display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid #94a3b8; border-radius: 14px; background: #f8fafc; font-size: 12px; color: #1e293b; cursor: pointer; padding: 4px 10px; }
+.wab-tar-a.img { padding: 0; overflow: hidden; width: 56px; height: 56px; justify-content: center; }
+.wab-tar-a img { width: 100%; height: 100%; object-fit: cover; }
+.wab-tar-a i { font-style: normal; font-weight: 700; color: #b91c1c; padding: 0 2px; }
+.wab-tar-a.img i { position: absolute; top: 2px; right: 2px; background: #fff; border-radius: 50%; width: 16px; height: 16px; line-height: 16px; text-align: center; font-size: 10px; padding: 0; }
 .wab-tar-link { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 8px 14px; border-top: 1px solid #e2e8f0; background: #f1f5f9; }
 .wab-tar-link-t { font-size: 12px; color: #334155; flex: 1; min-width: 160px; }
 .wab-tar-nueva input { flex: 1 1 auto; min-width: 0; background: #fff; color: #1e293b; border-color: #94a3b8; }
@@ -5935,6 +5942,109 @@ function waTareas() {
   document.body.appendChild(f);
   const lista = f.querySelector('[data-lista]'), res = f.querySelector('[data-res]'), nueva = f.querySelector('[data-nueva]');
   const cuando = iso => { try { const d = new Date(iso); return d.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }); } catch (_) { return ''; } };
+  // (21-dic-2026, JP: «a la parte de tarea le puedo adjuntar archivos, ya sea imágenes o PDFs… me hacen un print y me
+  // adjuntan una foto») Adjuntos de cada tarea. Van al bucket privado wa-tareas, carpeta <local>/<c10>/; cada local ve
+  // solo lo suyo. Se suman con el 📎 de la tarea o pegando un recorte (Ctrl+V): pegado sobre una tarea que se está
+  // corrigiendo va a esa; si no, arma una tarea nueva con lo escrito abajo (o «Recorte de pantalla»).
+  let adj = [];
+  const adjUrl = {};
+  const ADJ_EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' };
+  const adjHtml = tid => {
+    const as = adj.filter(a => a.tarea_id === tid);
+    if (!as.length) return '';
+    return `<div class="wab-tar-adj">${as.map(a => {
+      const img = /^image\//.test(a.mime), u = adjUrl[a.path], nom = String(a.nombre || 'archivo');
+      return `<span class="wab-tar-a${img ? ' img' : ''}" data-adj="${a.id}" title="${escHtml(nom)} — tocá para abrirlo">${img ? (u ? `<img src="${escHtml(u)}" alt="">` : '🖼') : '📄 ' + escHtml(nom.length > 22 ? nom.slice(0, 20) + '…' : nom)}${puede ? `<i data-adjdel="${a.id}" title="Quitar este archivo">✕</i>` : ''}</span>`;
+    }).join('')}</div>`;
+  };
+  const firmar = async path => {
+    if (adjUrl[path]) return adjUrl[path];
+    await _ensureFreshToken();
+    const r = await fetch(`${SUPA_URL}/storage/v1/object/sign/wa-tareas/${path}`, { method: 'POST', headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + (authToken || SUPA_KEY), 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 3600 }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.signedURL) throw new Error(j.message || 'no se pudo abrir el archivo');
+    return (adjUrl[path] = SUPA_URL + '/storage/v1' + j.signedURL);
+  };
+  const firmarFotos = () => Promise.all(adj.filter(a => /^image\//.test(a.mime) && !adjUrl[a.path]).map(a => firmar(a.path).catch(() => null)));
+  const cargarAdj = async () => {
+    try {
+      const r = await _rpcBot('crm_wa_tareas_adjuntos', { p_local: local, p_celular: celular });
+      if (!Array.isArray(r) || !document.body.contains(f)) return;
+      const fir = l => l.map(a => a.id).join(','), cambio = fir(r) !== fir(adj);
+      adj = r;
+      const faltan = adj.some(a => /^image\//.test(a.mime) && !adjUrl[a.path]);
+      if (faltan) await firmarFotos();
+      if ((cambio || faltan) && !editando && !ocupado) pintar();
+    } catch (_) { /* sin la función o sin permiso: sin adjuntos */ }
+  };
+  const subir = async (tid, files) => {
+    if (_vcFrena()) return;
+    for (const file of files) {
+      const nombre = file.name || 'recorte.png';
+      try {
+        let blob = file, mime = file.type || '';
+        const esImg = /^image\//.test(mime);
+        if (!esImg && mime !== 'application/pdf') throw new Error(`«${nombre}»: solo fotos o PDF`);
+        if (esImg && (!ADJ_EXT[mime] || file.size > 10485760)) {   // HEIC, BMP o muy pesada: se pasa a JPG
+          const pf = await _wabPrepararFoto(file); URL.revokeObjectURL(pf.url); blob = pf.blob; mime = 'image/jpeg';
+        }
+        if (blob.size > 10485760) throw new Error(`«${nombre}» pesa más de 10 MB`);
+        const path = `${String(local || '').toLowerCase()}/${k.split('|')[1]}/${crypto.randomUUID()}.${ADJ_EXT[mime]}`;
+        toast(`📎 Subiendo «${nombre}»…`);
+        await _ensureFreshToken();
+        const r = await fetch(`${SUPA_URL}/storage/v1/object/wa-tareas/${path}`, { method: 'POST', headers: { 'apikey': SUPA_KEY, 'Authorization': 'Bearer ' + (authToken || SUPA_KEY), 'Content-Type': mime, 'x-upsert': 'false' }, body: blob });
+        if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(`no se pudo subir «${nombre}» (${j.message || j.error || 'HTTP ' + r.status})`); }
+        const l2 = await _rpcBot('crm_wa_tarea_adjuntar', { p_id: tid, p_path: path, p_nombre: nombre, p_mime: mime, p_tamano: blob.size, p_quien: quien() });
+        if (Array.isArray(l2)) adj = l2;
+      } catch (e) { toast('❌ ' + (e && e.message || e)); }
+    }
+    await firmarFotos();
+    pintar();
+  };
+  const elegir = tid => {
+    const fin = document.createElement('input');
+    fin.type = 'file'; fin.accept = 'image/*,application/pdf'; fin.multiple = true;
+    fin.onchange = () => { if (fin.files && fin.files.length) subir(tid, [...fin.files]); };
+    fin.click();
+  };
+  lista.addEventListener('click', async e => {
+    const del = e.target.closest('[data-adjdel]'), ver = e.target.closest('[data-adj]'), clip = e.target.closest('[data-clip]');
+    if (del) {
+      e.stopPropagation();
+      if (!puede || _vcFrena() || !confirm('¿Quitar este archivo de la tarea?')) return;
+      try { const r = await _rpcBot('crm_wa_tarea_adjunto_borrar', { p_adj: +del.dataset.adjdel, p_quien: quien() }); if (Array.isArray(r)) adj = r; }
+      catch (err) { toast('❌ ' + err.message); }
+      pintar();
+    } else if (ver) {
+      const a = adj.find(x => x.id === +ver.dataset.adj);
+      if (!a) return;
+      if (adjUrl[a.path]) { window.open(adjUrl[a.path], '_blank'); return; }
+      const v = window.open('', '_blank');   // se abre ya (si no, el navegador lo bloquea) y se carga cuando está el permiso
+      try { const u = await firmar(a.path); if (v) v.location = u; else location.href = u; }
+      catch (err) { if (v) v.close(); toast('❌ ' + err.message); }
+    } else if (clip && puede) {
+      const fila = clip.closest('[data-id]');
+      if (fila) elegir(+fila.dataset.id);
+    }
+  });
+  f.addEventListener('paste', async e => {
+    if (!puede) return;
+    const fs = [...((e.clipboardData && e.clipboardData.files) || [])].filter(x => /^image\//.test(x.type) || x.type === 'application/pdf');
+    if (!fs.length) return;
+    e.preventDefault();
+    let tid = editando;
+    if (!tid) {
+      const inp = nueva && nueva.querySelector('input');
+      const txt = ((inp && inp.value) || '').replace(/\s+/g, ' ').trim() || 'Recorte de pantalla';
+      const antes = new Set((wabTareas[k] || []).map(t => t.id));
+      if (inp) inp.value = '';
+      await hacer('crm_wa_tarea_agregar', { p_local: local, p_celular: celular, p_texto: txt });
+      const n = (wabTareas[k] || []).find(t => !antes.has(t.id));
+      if (!n) return;
+      tid = n.id;
+    }
+    await subir(tid, fs);
+  });
   const pintar = () => {
     const ts = wabTareas[k] || [];
     const ord = ts.filter(t => !t.hecha).concat(ts.filter(t => t.hecha));
@@ -5943,7 +6053,9 @@ function waTareas() {
       return `<div class="wab-tar-fila${t.hecha ? ' hecha' : ''}" data-id="${t.id}">
         <button type="button" class="wab-tar-chk" data-chk ${puede ? '' : 'disabled'} aria-pressed="${t.hecha ? 'true' : 'false'}" title="${t.hecha ? 'Hecha: tocá para volver a dejarla pendiente' : 'Tocá para tildarla como hecha'}" aria-label="${t.hecha ? 'Hecha' : 'Pendiente'}">${t.hecha ? '✓' : ''}</button>
         ${editando === t.id ? `<input data-no-upper data-ed maxlength="200" class="wab-ag-in wab-tar-ed" value="${escHtml(t.texto)}" aria-label="Texto de la tarea">` : `<span class="wab-tar-txt${puede ? ' edita' : ''}" data-txt title="${escHtml(meta)}">${escHtml(t.texto)}</span>`}
+        ${puede ? `<button type="button" class="wab-tar-del" data-clip title="Adjuntar una foto o un PDF a esta tarea" aria-label="Adjuntar">📎</button>` : ''}
         ${puede ? (borrando === t.id ? `<button type="button" class="wab-tar-del si" data-del>¿Eliminar?</button>` : `<button type="button" class="wab-tar-del" data-del title="Eliminar esta tarea" aria-label="Eliminar">✕</button>`) : ''}
+        ${adjHtml(t.id)}
       </div>`;
     }).join('') : `<p class="wab-tar-vacia">Esta charla todavía no tiene tareas.${puede ? ' Escribí abajo lo que hay que hacer por esta persona y tocá «Sumar».' : ''}</p>`;
     const pend = ts.filter(t => !t.hecha).length;
@@ -6041,7 +6153,10 @@ function waTareas() {
         wabPieFirma = ''; waBandejaRenderPie();
         const t = document.getElementById('wab-txt') || document.getElementById('wab-web-txt');
         if (t) { t.value = wabBorr[k]; t.focus(); toast('Quedó escrito abajo: revisalo y mandalo'); }
-        else toast('Esta charla no se puede responder ahora: usá «Copiar» y mandalo desde el celular');
+        else {   // charla que esta compu no puede responder (pasaron las 24 h y no hay WhatsApp Web): queda copiado
+          try { await navigator.clipboard.writeText(wabBorr[k]); toast('📋 Esta charla no se puede responder desde acá: el mensaje quedó copiado, pegalo en el WhatsApp del celular'); }
+          catch (_) { prompt('Esta charla no se puede responder desde acá. Copiá el mensaje y mandalo desde el celular:', wabBorr[k]); }
+        }
       }
       else if (a === 'baja') {
         if (!confirm('¿Dar de baja el link?\n\nQuien lo tenga ya no va a poder ver ni cambiar la lista. Las tareas no se borran.')) return;
@@ -6052,7 +6167,8 @@ function waTareas() {
       }
     });
   }
-  const reloj = setInterval(refrescar, 15000);
+  cargarAdj();
+  const reloj = setInterval(() => { refrescar(); cargarAdj(); }, 15000);
   const cerrar = () => { clearInterval(reloj); document.removeEventListener('keydown', tecla, true); f.remove(); try { waBandejaRenderHead(); } catch (_) {} };
   document.addEventListener('keydown', tecla, true);
   f.querySelectorAll('[data-x]').forEach(b => { b.onclick = cerrar; });
@@ -14689,7 +14805,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v258-wa-buscar-en-charla';
+const CRM_VERSION = 'crm-adorno-v259-wa-tareas-adjuntos';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -14837,7 +14953,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=181"></script>
+<script src="manual.js?v=182"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
