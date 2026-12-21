@@ -1976,6 +1976,12 @@ html.dark .wab-sug-btn { background: transparent; color: #c4b5fd; border-color: 
 .wab-tag.derivado { background: #fee2e2; color: #991b1b; }
 .wab-tag.local { background: #e0f2fe; color: #075985; }
 .wab-chat { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.wab-busq { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: #f1f5f9; }
+.wab-busq[hidden] { display: none; }
+.wab-busq .wab-ag-in { flex: 1; min-width: 0; }
+.wab-busq-n { font-size: 12px; font-weight: 600; color: #334155; white-space: nowrap; min-width: 62px; text-align: right; }
+mark.wab-hit { background: #fde047; color: #1e293b; border-radius: 3px; padding: 0 1px; }
+mark.wab-hit.actual { background: #f97316; color: #fff; }
 .wab-chat-head { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--card); }
 .wab-chat-head .wab-av { width: 36px; height: 36px; font-size: 14px; }
 .wab-chat-tit { flex: 1; min-width: 0; }
@@ -5593,8 +5599,81 @@ function waBandejaRenderHead() {
   const html = `${_act('wab-volver', 'waBandejaVolver()', 'Volver a la lista', WAB_ICO_VOLVER)}
     <div class="wab-av">${escHtml(_wabInicial(c))}</div>
     <div class="wab-chat-tit"><b>${escHtml(_wabNombre(c))}</b><span>${escHtml(sub)}</span></div>
+    <button type="button" class="wab-sug-btn wab-busq-btn" onclick="waBusqAbrir()" title="Buscar una palabra adentro de esta charla">🔍 Buscar</button>
     ${_wabBotChip(c)}${_wabAtenderBtn(c)}${_wabNotaBtn(c)}${_wabTareasBtn(c)}${_wabAgendarBtn(c)}${_wabSugBtn(c)}`;
   if (h._html !== html) { h._html = html; h.innerHTML = html; }   // solo si cambió: si no, el botón se rehace bajo el mouse
+}
+// ── (21-dic-2026, JP: «un buscador interno dentro de la charla») Buscar adentro de la charla abierta ────────────────────
+// La lupa de la cabecera abre una barra: lo escrito se resalta en los mensajes, con contador y flechas para saltar de una
+// coincidencia a otra (Enter = siguiente, Shift+Enter = anterior, Esc = cerrar). No distingue mayúsculas ni acentos.
+// Busca en lo que la charla tiene cargado (los últimos 300 mensajes).
+let wabBusq = { q: '', i: -1 };
+const _waBusqNorm = t => String(t || '').split('').map(ch => (ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '') || ch).toLowerCase().slice(0, 1) || ch).join('');
+function waBusqAbrir() {
+  const b = document.getElementById('wab-busq');
+  if (!b) return;
+  if (!b.hidden) { b.querySelector('input').select(); return; }
+  b.hidden = false;
+  b.innerHTML = `<input type="text" id="wab-busq-in" data-no-upper class="wab-ag-in" placeholder="Buscar en esta charla" autocomplete="off" aria-label="Buscar en esta charla">
+    <span class="wab-busq-n" id="wab-busq-n"></span>
+    <button type="button" class="wab-prog-b" onclick="waBusqIr(-1)" title="Anterior (Shift+Enter)" aria-label="Anterior">▲</button>
+    <button type="button" class="wab-prog-b" onclick="waBusqIr(1)" title="Siguiente (Enter)" aria-label="Siguiente">▼</button>
+    <button type="button" class="wab-prog-b" onclick="waBusqCerrar()" title="Cerrar el buscador (Esc)" aria-label="Cerrar">✕</button>`;
+  const inp = b.querySelector('input');
+  inp.value = wabBusq.q;
+  let t = 0;
+  inp.oninput = () => { clearTimeout(t); t = setTimeout(() => { wabBusq = { q: inp.value.trim(), i: -1 }; _waBusqMarcar(true); }, 150); };
+  inp.onkeydown = e => {
+    if (e.key === 'Enter') { e.preventDefault(); waBusqIr(e.shiftKey ? -1 : 1); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); waBusqCerrar(); }
+  };
+  inp.focus();
+  if (wabBusq.q) _waBusqMarcar(true);
+}
+function waBusqCerrar() {
+  const b = document.getElementById('wab-busq');
+  if (b) { b.hidden = true; b.innerHTML = ''; }
+  wabBusq = { q: '', i: -1 };
+  _waBusqMarcar(false);
+}
+// resalta lo buscado en las burbujas; con saltar=true se para en la coincidencia más nueva
+function _waBusqMarcar(saltar) {
+  const m = document.getElementById('wab-msgs');
+  if (!m) return;
+  m.querySelectorAll('mark.wab-hit').forEach(k => { const p = k.parentNode; p.replaceChild(document.createTextNode(k.textContent), k); p.normalize(); });
+  const q = _waBusqNorm(wabBusq.q), cont = document.getElementById('wab-busq-n');
+  if (!q) { if (cont) cont.textContent = ''; return; }
+  const nodos = [], w = document.createTreeWalker(m, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement && n.parentElement.closest('.wa-msg') && !n.parentElement.closest('.wa-msg-meta, .wab-bts, button, select, audio, video') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+  while (w.nextNode()) nodos.push(w.currentNode);
+  nodos.forEach(n => {
+    const txt = n.nodeValue, norm = _waBusqNorm(txt);
+    if (norm.length !== txt.length) return;   // un carácter raro corrió las posiciones: ese pedazo no se marca
+    let desde = 0, pos, frag = null;
+    while ((pos = norm.indexOf(q, desde)) !== -1) {
+      frag = frag || document.createDocumentFragment();
+      if (pos > desde) frag.appendChild(document.createTextNode(txt.slice(desde, pos)));
+      const k = document.createElement('mark'); k.className = 'wab-hit'; k.textContent = txt.slice(pos, pos + q.length);
+      frag.appendChild(k);
+      desde = pos + q.length;
+    }
+    if (frag) { if (desde < txt.length) frag.appendChild(document.createTextNode(txt.slice(desde))); n.parentNode.replaceChild(frag, n); }
+  });
+  const hits = m.querySelectorAll('mark.wab-hit');
+  if (!hits.length) { wabBusq.i = -1; if (cont) cont.textContent = 'Sin resultados'; return; }
+  if (saltar || wabBusq.i < 0 || wabBusq.i >= hits.length) wabBusq.i = hits.length - 1;
+  _waBusqParar(hits, saltar);
+}
+function _waBusqParar(hits, mover) {
+  hits.forEach((k, j) => k.classList.toggle('actual', j === wabBusq.i));
+  const cont = document.getElementById('wab-busq-n');
+  if (cont) cont.textContent = `${wabBusq.i + 1} de ${hits.length}`;
+  if (mover && hits[wabBusq.i]) { wabPegado = false; hits[wabBusq.i].scrollIntoView({ block: 'center' }); }
+}
+function waBusqIr(d) {
+  const m = document.getElementById('wab-msgs'), hits = m ? m.querySelectorAll('mark.wab-hit') : [];
+  if (!hits.length) return;
+  wabBusq.i = (wabBusq.i + d + hits.length) % hits.length;
+  _waBusqParar(hits, true);
 }
 function waBandejaRenderChat() {
   const el = document.getElementById('wab-chat');
@@ -5603,8 +5682,9 @@ function waBandejaRenderChat() {
   const k = _wabKey(c.local_id, c.celular);
   if (el.dataset.key !== k) {
     el.dataset.key = k;
-    el.innerHTML = `<div class="wab-chat-head" id="wab-head"></div><div class="wab-msgs" id="wab-msgs"></div><div class="wab-pie" id="wab-pie"></div>`;
+    el.innerHTML = `<div class="wab-chat-head" id="wab-head"></div><div class="wab-busq" id="wab-busq" hidden></div><div class="wab-msgs" id="wab-msgs"></div><div class="wab-pie" id="wab-pie"></div>`;
     wabPieFirma = '';
+    wabBusq = { q: '', i: -1 };   // otra charla: el buscador de adentro arranca cerrado
     // (25-nov) fotos y archivos arrastrados a la charla quedan listos para mandar (solo si se puede escribir: está el cuadro)
     const conArch = e => !!_wabCuadro() && [...((e.dataTransfer && e.dataTransfer.items) || [])].some(i => i.kind === 'file');
     el.ondragover = e => { if (!conArch(e)) return; e.preventDefault(); el.classList.add('wab-soltar'); };
@@ -5620,7 +5700,8 @@ function waBandejaRenderChat() {
   const m = document.getElementById('wab-msgs');
   const abajo = !m.childElementCount || (m.scrollHeight - m.scrollTop - m.clientHeight < 120);
   m.innerHTML = _wabBurbujas();
-  if (abajo) { m.scrollTop = m.scrollHeight; wabPegado = true; }
+  if (wabBusq.q) _waBusqMarcar(false);
+  if (abajo && !wabBusq.q) { m.scrollTop = m.scrollHeight; wabPegado = true; }
   // las fotos cargan después y empujan el hilo: si estaba abajo, sigue abajo (como en WhatsApp)
   m.onscroll = () => { wabPegado = (m.scrollHeight - m.scrollTop - m.clientHeight < 120); };
   m.querySelectorAll('img').forEach(img => img.addEventListener('load', () => { if (wabPegado) m.scrollTop = m.scrollHeight; }));
@@ -14608,7 +14689,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v257-wa-tareas-link';
+const CRM_VERSION = 'crm-adorno-v258-wa-buscar-en-charla';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -14756,7 +14837,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=180"></script>
+<script src="manual.js?v=181"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
