@@ -1871,7 +1871,11 @@ html.dark .wab-tar-btn { color: #5eead4; border-color: #0f766e; background: tran
 .wab-ag-ya { background: #e0f2fe; border: 1.5px solid #7dd3fc; border-radius: 14px; padding: 8px 12px; color: #0c4a6e; margin: 0 0 10px; }
 .wab-sug-b.wab-ag-borrar { margin-right: auto; color: #b91c1c; border-color: #fca5a5; }
 .wab-tar-nueva { display: flex; gap: 8px; padding: 10px 14px; border-top: 1px solid #e2e8f0; }
-.wab-tar-fila { flex-wrap: wrap; }
+.wab-tar-fila { flex-wrap: wrap; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.wab-tar-fila input { -webkit-user-select: text; user-select: text; }
+.wab-tar-fila.mueve { position: relative; z-index: 5; border-color: #0f766e; background: #f0fdfa; box-shadow: 0 10px 24px rgba(15,23,42,.3); cursor: grabbing; }
+.wab-tar-lista.moviendo, .wab-tar-lista.moviendo * { cursor: grabbing !important; }
+.wab-tar-pista { margin: 6px 4px 0; font-size: 12px; color: #475569; }
 .wab-tar-adj { flex: 0 0 100%; display: flex; gap: 6px; flex-wrap: wrap; padding: 2px 4px 4px 40px; }
 .wab-tar-a { position: relative; display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid #94a3b8; border-radius: 14px; background: #f8fafc; font-size: 12px; color: #1e293b; cursor: pointer; padding: 4px 10px; }
 .wab-tar-a.img { padding: 0; overflow: hidden; width: 56px; height: 56px; justify-content: center; }
@@ -5907,7 +5911,9 @@ function waNota() {
 // Con el cuadro cerrado, el botón muestra en rojo cuántas quedan sin tildar. La clienta no ve nada.
 // Queda con id propio, quién y cuándo, para engancharla más adelante con el módulo Tareas.
 let wabTareas = {};
-const WAB_TAR_SEL = 'id,local_id,c10,texto,hecha,creada_por,creada_at,hecha_por,hecha_at';
+const WAB_TAR_SEL = 'id,local_id,c10,texto,hecha,creada_por,creada_at,hecha_por,hecha_at,orden';
+// (23-dic-2026, JP) el orden lo pone quien usa la lista (arriba lo más urgente); las que nadie movió van después, por antigüedad
+const _wabTarOrd = ts => (ts || []).slice().sort((a, b) => (a.orden == null ? 1e9 : a.orden) - (b.orden == null ? 1e9 : b.orden) || a.id - b.id);
 function _wabTareasDe(c) { return (c && wabTareas[_wabKey(c.local_id, c.celular)]) || []; }
 async function waTareasCargar() {
   try {
@@ -5930,7 +5936,7 @@ function waTareas() {
   const c = _wabConvSel() || { local_id: local, celular };
   const puede = !VC && puedeOperarLocal(local) && permVe('crm.wa_responder', local);
   const quien = () => _wabAtiendeVigente() ? wabAtiende.nombre : (session.nombre || '');
-  let editando = 0, borrando = 0, ocupado = false;
+  let editando = 0, borrando = 0, ocupado = false, mov = null, recienMovio = false;
   const f = document.createElement('div');
   f.className = 'wab-sug-fondo';
   f.setAttribute('data-adorno-superior', '1');
@@ -5976,7 +5982,7 @@ function waTareas() {
       adj = r;
       const faltan = adj.some(a => /^image\//.test(a.mime) && !adjUrl[a.path]);
       if (faltan) await firmarFotos();
-      if ((cambio || faltan) && !editando && !ocupado) pintar();
+      if ((cambio || faltan) && !editando && !ocupado && !mov) pintar();
     } catch (_) { /* sin la función o sin permiso: sin adjuntos */ }
   };
   const subir = async (tid, files) => {
@@ -6048,7 +6054,7 @@ function waTareas() {
     await subir(tid, fs);
   });
   const pintar = () => {
-    const ts = wabTareas[k] || [];
+    const ts = _wabTarOrd(wabTareas[k]);
     const ord = ts.filter(t => !t.hecha).concat(ts.filter(t => t.hecha));
     lista.innerHTML = ord.length ? ord.map(t => {
       const meta = `La sumó ${_wabQuien(t.creada_por) || '—'} el ${cuando(t.creada_at)}` + (t.hecha ? ` · la tildó ${_wabQuien(t.hecha_por) || '—'} el ${cuando(t.hecha_at)}` : '') + (puede ? ' — tocá el texto para corregirlo' : '');
@@ -6059,7 +6065,7 @@ function waTareas() {
         ${puede ? (borrando === t.id ? `<button type="button" class="wab-tar-del si" data-del>¿Eliminar?</button>` : `<button type="button" class="wab-tar-del" data-del title="Eliminar esta tarea" aria-label="Eliminar">✕</button>`) : ''}
         ${adjHtml(t.id)}
       </div>`;
-    }).join('') : `<p class="wab-tar-vacia">Esta charla todavía no tiene tareas.${puede ? ' Escribí abajo lo que hay que hacer por esta persona y tocá «Sumar».' : ''}</p>`;
+    }).join('') + (puede && ord.filter(t => !t.hecha).length > 1 ? `<p class="wab-tar-pista">↕ Mantené apretada una tarea y arrastrala para cambiarla de lugar: arriba, lo más urgente.</p>` : '') : `<p class="wab-tar-vacia">Esta charla todavía no tiene tareas.${puede ? ' Escribí abajo lo que hay que hacer por esta persona y tocá «Sumar».' : ''}</p>`;
     const pend = ts.filter(t => !t.hecha).length;
     res.textContent = ts.length ? (pend ? (pend === 1 ? '1 pendiente' : pend + ' pendientes') : 'Todo hecho ✓') + ' de ' + ts.length : '';
     const ed = lista.querySelector('[data-ed]');
@@ -6083,7 +6089,7 @@ function waTareas() {
   };
   lista.addEventListener('click', e => {
     const fila = e.target.closest('[data-id]');
-    if (!fila || !puede || ocupado) return;
+    if (!fila || !puede || ocupado || recienMovio) return;
     const id = +fila.dataset.id, t = (wabTareas[k] || []).find(x => x.id === id);
     if (!t) return;
     if (e.target.closest('[data-chk]')) { borrando = 0; hacer('crm_wa_tarea_cambiar', { p_id: id, p_hecha: !t.hecha }); }
@@ -6093,6 +6099,65 @@ function waTareas() {
     }
     else if (e.target.closest('[data-txt]')) { borrando = 0; editando = id; pintar(); }
   });
+  // (23-dic-2026, JP: «que se puedan reacomodar el orden de las tareas… cliqueás, mantenés y se despega la línea y yo la
+  // puedo cambiar de lugar») Se mantiene apretada una tarea pendiente, se despega y se arrastra; al soltarla queda
+  // guardado el orden nuevo (crm_wa_tareas_ordenar). Con el mouse alcanza con empezar a arrastrar. Las hechas no se mueven.
+  const movLevantar = () => {
+    const m = mov; if (!m || m.activo) return;
+    m.activo = true; m.fila.classList.add('mueve'); lista.classList.add('moviendo');
+    try { if (navigator.vibrate) navigator.vibrate(15); } catch (_) {}
+  };
+  const movMover = e => {
+    const m = mov; if (!m || e.pointerId !== m.pid) return;
+    if (!m.activo) {
+      const d = Math.hypot(e.clientX - m.x0, e.clientY - m.y0);
+      if (e.pointerType === 'mouse') { if (d > 6) { clearTimeout(m.t); movLevantar(); } else return; }
+      else { if (d > 10) movFin(false); return; }   // en el celular, moverse antes de tiempo es deslizar la lista
+    }
+    e.preventDefault();
+    const otras = [...lista.querySelectorAll('.wab-tar-fila:not(.hecha)')].filter(x => x !== m.fila);
+    let antesDe = null;
+    for (const o of otras) { const r = o.getBoundingClientRect(); if (e.clientY < r.top + r.height / 2) { antesDe = o; break; } }
+    const ult = otras[otras.length - 1];
+    if (antesDe) { if (m.fila.nextElementSibling !== antesDe) lista.insertBefore(m.fila, antesDe); }
+    else if (ult && ult.nextElementSibling !== m.fila) lista.insertBefore(m.fila, ult.nextElementSibling);
+    m.fila.style.transform = '';
+    m.fila.style.transform = `translateY(${Math.round(e.clientY - m.dy - m.fila.getBoundingClientRect().top)}px)`;
+    const cu = lista.closest('.wab-sug-cuerpo');
+    if (cu) { const cr = cu.getBoundingClientRect(); if (e.clientY < cr.top + 30) cu.scrollTop -= 12; else if (e.clientY > cr.bottom - 30) cu.scrollTop += 12; }
+  };
+  const movSoltar = e => { if (mov && e.pointerId === mov.pid) movFin(true); };
+  const movCancelar = e => { if (mov && e.pointerId === mov.pid) movFin(false); };
+  const movFin = async guardar => {
+    const m = mov; if (!m) return;
+    mov = null; clearTimeout(m.t);
+    document.removeEventListener('pointermove', movMover, true);
+    document.removeEventListener('pointerup', movSoltar, true);
+    document.removeEventListener('pointercancel', movCancelar, true);
+    if (!m.activo) return;
+    m.fila.classList.remove('mueve'); m.fila.style.transform = ''; lista.classList.remove('moviendo');
+    recienMovio = true; setTimeout(() => { recienMovio = false; }, 350);   // el clic que sigue a soltar no abre la tarea
+    const ids = [...lista.querySelectorAll('.wab-tar-fila:not(.hecha)')].map(x => +x.dataset.id);
+    if (!guardar || ids.join() === m.antes || _vcFrena()) { pintar(); return; }
+    const pos = {}; ids.forEach((id, i) => { pos[id] = i + 1; });
+    (wabTareas[k] || []).forEach(t => { if (pos[t.id]) t.orden = pos[t.id]; });   // se ve ya en el orden nuevo
+    await hacer('crm_wa_tareas_ordenar', { p_local: local, p_celular: celular, p_ids: ids });
+  };
+  lista.addEventListener('pointerdown', e => {
+    if (!puede || ocupado || editando || mov || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const fila = e.target.closest('.wab-tar-fila');
+    if (!fila || fila.classList.contains('hecha') || e.target.closest('button, input, [data-adj]')) return;
+    const pend = [...lista.querySelectorAll('.wab-tar-fila:not(.hecha)')];
+    if (pend.length < 2) return;
+    borrando = 0;
+    mov = { fila, pid: e.pointerId, x0: e.clientX, y0: e.clientY, dy: e.clientY - fila.getBoundingClientRect().top, activo: false,
+            antes: pend.map(x => +x.dataset.id).join(), t: setTimeout(movLevantar, 280) };
+    document.addEventListener('pointermove', movMover, true);
+    document.addEventListener('pointerup', movSoltar, true);
+    document.addEventListener('pointercancel', movCancelar, true);
+  });
+  lista.addEventListener('touchmove', e => { if (mov && mov.activo) e.preventDefault(); }, { passive: false });   // con la tarea despegada no se desliza la lista
+  lista.addEventListener('contextmenu', e => { if (mov) e.preventDefault(); });
   lista.addEventListener('focusout', e => { if (e.target.matches && e.target.matches('[data-ed]')) guardarEd(e.target); });
   if (nueva) nueva.onsubmit = async e => {
     e.preventDefault();
@@ -6109,11 +6174,11 @@ function waTareas() {
   };
   // con el cuadro abierto se vuelve a leer la lista cada 15 s: lo que se tilda en el celular aparece en la compu y al revés
   const refrescar = async () => {
-    if (editando || ocupado) return;
+    if (editando || ocupado || mov) return;
     try {
       const ts = await supaGet('wa_tareas', { select: WAB_TAR_SEL, local_id: 'eq.' + String(local || '').toLowerCase(), c10: 'eq.' + k.split('|')[1], eliminada_at: 'is.null', order: 'id.asc' }) || [];
-      if (editando || ocupado || !document.body.contains(f)) return;
-      const fir = l => (l || []).map(t => t.id + '|' + t.hecha + '|' + t.texto).join('\n');
+      if (editando || ocupado || mov || !document.body.contains(f)) return;
+      const fir = l => (l || []).map(t => t.id + '|' + t.hecha + '|' + t.texto + '|' + t.orden).join('\n');
       if (fir(ts) !== fir(wabTareas[k])) { if (ts.length) wabTareas[k] = ts; else delete wabTareas[k]; pintar(); }
     } catch (_) {}
   };
@@ -14853,7 +14918,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v261-wa-agenda-ficha';
+const CRM_VERSION = 'crm-adorno-v262-wa-tareas-orden';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -15001,7 +15066,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=184"></script>
+<script src="manual.js?v=185"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
