@@ -5092,7 +5092,25 @@ async function loadBotTextos() {
 // args: p_texto (+ p_campos), p_dni, p_dni_empieza, p_celular, p_cuit_contiene [], p_sucursal, p_tag, p_orden, p_limite.
 async function _buscarClientes(args) {
   const r = await _rpcBot('crm_buscar_clientes', args);
-  return Array.isArray(r) ? r : [];
+  return _cliDeMiLocal(Array.isArray(r) ? r : []);
+}
+// (v264, 27-dic-2026, JP) Un local no ve lo que el cliente compró en el otro: «Que no aparezca». Los totales de la ficha
+// suman todos los locales, así que para Unicenter y Alcorta se reemplazan por los de su local (crm_clientes_totales_local).
+// Oficina y administradores ven todo. Si la cuenta falla quedan en «—»: nunca se muestra el total de todos.
+function _cliSoloMiLocal() { return !!session && !session.isAdmin && !esOficina(); }
+function _cliNum(n) { return n == null && _cliSoloMiLocal() ? '—' : (n || 0); }
+async function _cliDeMiLocal(lista) {
+  if (!_cliSoloMiLocal() || !lista.length) return lista;
+  let filas = null;
+  try { filas = await _rpcBot('crm_clientes_totales_local', { p_ids: lista.map(c => c.globalid) }); } catch (e) { console.warn('crm_clientes_totales_local:', e); }
+  const por = new Map((filas || []).map(f => [f.globalid, f]));
+  const mio = String(session.local_id || '').toLowerCase();
+  return lista.map(c => {
+    const f = por.get(c.globalid), n = f ? Number(f.cantidad || 0) : null;
+    return { ...c, total_compras: f ? Number(f.total || 0) : null, cantidad_compras: n, compras_360: f ? Number(f.compras_360 || 0) : null, importe_360: null,
+      ticket_promedio: n ? Number(f.total || 0) / n : null, primera_compra_fecha: f ? f.primera : null, ultima_compra_fecha: f ? f.ultima : null,
+      sucursal_favorita: String(c.sucursal_favorita || '').toLowerCase() === mio ? c.sucursal_favorita : null, locales_presentes: null };
+  });
 }
 async function _rpcBot(nombre, body, tok) {   // (14-nov) tok: forzar un token (el registro de quién usa siempre el del módulo)
   await _ensureFreshToken();
@@ -8274,7 +8292,7 @@ function renderClienteDetectado(c) {
   autocompletarCliente(c);
 
   const tags = (c.tags || []).map(t => `<span class="tag-chip ${tagClass(t)}">${escHtml(t)}</span>`).join('');
-  const total = (c.total_compras || 0).toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
+  const total = fmtCurrency(c.total_compras);
   const ultima = c.ultima_compra_fecha ? formatDate(c.ultima_compra_fecha).split(' ')[0] : 'sin compras registradas';
   const sucBadge = c.sucursal_favorita ? `<span class="cliente-sucursal ${c.sucursal_favorita}" style="font-size:10px">${c.sucursal_favorita === 'unicenter' ? '🛍️ UNI' : '🏪 ALCO'}</span>` : '';
 
@@ -8287,7 +8305,7 @@ function renderClienteDetectado(c) {
       </div>
     </div>
     <div class="cliente-detected-meta">
-      <strong>${total}</strong> en <strong>${c.cantidad_compras || 0}</strong> compras · 
+      ${_cliSoloMiLocal() ? 'En este local: ' : ''}<strong>${total}</strong> en <strong>${_cliNum(c.cantidad_compras)}</strong> compras · 
       Última: <strong>${ultima}</strong>
       ${sucBadge ? ' · ' + sucBadge : ''}
       ${c.email ? ' · ✉ ' + escHtml(c.email) : ''}
@@ -12335,7 +12353,7 @@ async function loadClientesVendedora(q) {
     } else {
       if (!currentTagFilterVendedora) params['cantidad_compras'] = 'gt.0';
       if (currentTagFilterVendedora) params['tags'] = 'cs.{' + currentTagFilterVendedora + '}';
-      clientesVendedoraCache = await supaGet('clientes', params);
+      clientesVendedoraCache = await _cliDeMiLocal(await supaGet('clientes', params));
     }
     _cliOrdenar(clientesVendedoraCache);
     renderClientesVendedora();
@@ -12377,9 +12395,9 @@ function _cliTarjeta(c, conLocal) {
   return `<div class="cli-tj" onclick="openClienteDetail('${escHtml(c.globalid)}')">
       <div class="cli-tj-top${_cliEsEmpresa(c) ? ' emp' : ''}"><div class="cli-tj-ini">${escHtml(_cliIniciales(c))}</div><b>${escHtml(c.nombre_completo || 'Sin nombre')}</b></div>
       ${c.vetado ? '<div class="cli-tj-veto">🚫 VETADO · no se le factura</div>' : ''}
-      <div class="cli-tj-med"><div class="m">${fmtCurrency(c.total_compras)}</div><div class="s">total del año</div></div>
-      <div class="cli-tj-fila"><span>Compras del último año</span><b>${c.compras_360 || 0}</b></div>
-      <div class="cli-tj-fila"><span>Compras en total</span><b>${c.cantidad_compras || 0}</b></div>
+      <div class="cli-tj-med"><div class="m">${fmtCurrency(c.total_compras)}</div><div class="s">${_cliSoloMiLocal() ? 'total en este local' : 'total del año'}</div></div>
+      <div class="cli-tj-fila"><span>Compras del último año</span><b>${_cliNum(c.compras_360)}</b></div>
+      <div class="cli-tj-fila"><span>Compras en total</span><b>${_cliNum(c.cantidad_compras)}</b></div>
       <div class="cli-tj-fila"><span>Última</span><b>${ult}</b></div>
       ${doc ? `<div class="cli-tj-fila"><span>${doc[0]}</span><b>${escHtml(doc[1])}</b></div>` : ''}
       ${c.celular ? `<div class="cli-tj-fila"><span>Celular</span><b>${escHtml(c.celular)}</b></div>` : ''}
@@ -12483,7 +12501,7 @@ async function openClienteDetail(globalid) {
   try {
     const clientes = await supaGet('clientes', { select: '*', globalid: 'eq.' + globalid, limit: '1' });
     if (!clientes.length) throw new Error('Cliente no encontrado');
-    const c = clientes[0];
+    const c = (await _cliDeMiLocal(clientes))[0];
 
     // (4-dic-2026) 🏢 Empresas vinculadas: sus compras también se ven en la ficha de la clienta
     let vinculo = null;
@@ -12744,10 +12762,10 @@ function renderClienteDetail() {
       <div class="cfb-der">
         <button class="cfb-x" onclick="closeClienteDetail()" title="Cerrar la ficha" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
         <div class="cfb-kpis">
-          <div class="cfb-k k1"><b>${fmtCurrency(c.total_compras)}</b><span>Total año</span></div>
-          <div class="cfb-k k2"><b>${c.cantidad_compras || 0}</b><span>Compras</span></div>
+          <div class="cfb-k k1"><b>${fmtCurrency(c.total_compras)}</b><span>${_cliSoloMiLocal() ? 'Total en este local' : 'Total año'}</span></div>
+          <div class="cfb-k k2"><b>${_cliNum(c.cantidad_compras)}</b><span>${_cliSoloMiLocal() ? 'Compras acá' : 'Compras'}</span></div>
           <div class="cfb-k k3"><b>${fmtCurrency(c.ticket_promedio)}</b><span>Ticket prom.</span></div>
-          <div class="cfb-k k4"><b>${escHtml(c.sucursal_favorita ? c.sucursal_favorita.charAt(0).toUpperCase() + c.sucursal_favorita.slice(1) : '—')}</b><span>Local favorito</span></div>
+          <div class="cfb-k k4"${_cliSoloMiLocal() ? ' style="display:none"' : ''}><b>${escHtml(c.sucursal_favorita ? c.sucursal_favorita.charAt(0).toUpperCase() + c.sucursal_favorita.slice(1) : '—')}</b><span>Local favorito</span></div>
         </div>
         ${renderWaSabemos(waAnalisis)}
         ${empFichaSeccion()}
@@ -12956,7 +12974,7 @@ function renderRegaloCard(r) {
 
 function _cfbDtoBarra() {
   const d = clienteDetailCache && clienteDetailCache.descuento;
-  if (!d || d.proximo_pct == null || !(Number(d.proximo_desde) > 0)) return '';
+  if (!d || _cliSoloMiLocal() || d.proximo_pct == null || !(Number(d.proximo_desde) > 0)) return '';
   const pct = Math.max(3, Math.min(100, Math.round(Number(d.gastado || 0) / Number(d.proximo_desde) * 100)));
   return `<div class="cfb-barra" title="${pct} % del camino al tramo siguiente"><i style="width:${pct}%"></i></div>`;
 }
@@ -13682,7 +13700,10 @@ async function ptsCargarFicha(globalid) {
     _rpcBot('crm_puntos_saldo', { p_globalid: globalid }),
     supaGet('crm_puntos_mov', { select: 'id,creado_at,tipo,puntos,local,motivo,multiplicador,comprobante_id,disponible_desde,vence,creado_por,espera_encuesta', cliente_globalid: 'eq.' + globalid, es_prueba: 'eq.false', order: 'id.desc', limit: '200' }),
   ]);
-  return { s: (Array.isArray(s) ? s[0] : s) || {}, movs: movs || [] };
+  // (v264) los puntos de una compra dejan deducir el importe: un local ve solo sus movimientos (el saldo es el de siempre)
+  const mio = String((session || {}).local_id || '').toLowerCase();
+  const ver = _cliSoloMiLocal() ? (movs || []).filter(m => !m.local || String(m.local).toLowerCase() === mio) : (movs || []);
+  return { s: (Array.isArray(s) ? s[0] : s) || {}, movs: ver };
 }
 function ptsFichaSeccion() {
   const p = clienteDetailCache && clienteDetailCache.puntos;
@@ -13708,7 +13729,7 @@ function ptsFichaSeccion() {
           <td data-orden="${escHtml(m.creado_at)}">${formatDate(m.creado_at).split(' ')[0]}</td><td>${PTS_TIPO[m.tipo] || escHtml(m.tipo)}</td>
           <td class="num" data-orden="${Number(m.puntos)}">${ptsSigno(m.puntos)}</td><td>${escHtml(PTS_LOCALES[m.local] || m.local || '—')}</td>
           <td>${ptsFecha(m.disponible_desde)}</td><td>${ptsFecha(m.vence)}</td><td>${ptsDetalle(m)}</td></tr>`).join('')}</tbody></table></div>`
-        : '<div class="timeline-empty" style="margin-bottom:10px">Todavía no tiene movimientos de puntos</div>'}`;
+        : `<div class="timeline-empty" style="margin-bottom:10px">${_cliSoloMiLocal() ? 'No tiene movimientos de puntos en este local' : 'Todavía no tiene movimientos de puntos'}</div>`}`;
 }
 async function ptsAjustar(globalid) {
   const n = parseInt(document.getElementById('pts-aj-n').value, 10), motivo = document.getElementById('pts-aj-m').value.trim();
@@ -13741,8 +13762,8 @@ function dtoFichaSeccion() {
       <div class="cliente-section-title">🏷 Descuento negociable</div>
       <div class="pts-cajas">
         <div class="pts-caja"><b>${tope ? 'Hasta ' + dtoPct(tope) + ' %' : 'Sin descuento'}</b><span>${tope ? 'Es el tope para negociar: se le puede hacer menos' : 'Todavía no llega al primer tramo'}</span></div>
-        <div class="pts-caja"><b>${fmtCurrency(Number(d.gastado || 0))}</b><span>Compró en los últimos ${Number(d.dias || 360)} días${empHayVinculo() ? ' · suma lo de la empresa vinculada' : ''}</span></div>
-        ${hayProx ? `<div class="pts-caja"><b>${fmtCurrency(Number(d.falta || 0))}</b><span>Le falta comprar para pasar a «hasta ${dtoPct(d.proximo_pct)} %»</span></div>` : ''}
+        ${_cliSoloMiLocal() ? '' : `<div class="pts-caja"><b>${fmtCurrency(Number(d.gastado || 0))}</b><span>Compró en los últimos ${Number(d.dias || 360)} días${empHayVinculo() ? ' · suma lo de la empresa vinculada' : ''}</span></div>`}
+        ${hayProx && !_cliSoloMiLocal() ? `<div class="pts-caja"><b>${fmtCurrency(Number(d.falta || 0))}</b><span>Le falta comprar para pasar a «hasta ${dtoPct(d.proximo_pct)} %»</span></div>` : ''}
       </div>`;
 }
 
@@ -14928,7 +14949,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v263-mail-rebotado';
+const CRM_VERSION = 'crm-adorno-v264-compras-por-local';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -15076,7 +15097,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=186"></script>
+<script src="manual.js?v=187"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
