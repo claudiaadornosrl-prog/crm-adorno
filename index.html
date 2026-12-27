@@ -12540,7 +12540,11 @@ async function openClienteDetail(globalid) {
     let regalos = [];
     try { regalos = await rgCargarFicha(c.globalid); } catch (_) { regalos = []; }
 
-    clienteDetailCache = { c, compras, pedidosCrm, waAnalisis, comprasWeb, puntos, descuento, comprasPos, vinculo, regalos };
+    // (v263, 27-dic-2026, JP) ✉ si el mail de la ficha rebotó y el sistema lo sacó
+    let rebotes = [];
+    try { rebotes = await supaGet('crm_mail_rebotes', { select: 'email,rebote_at', globalid: 'eq.' + c.globalid, order: 'rebote_at.desc', limit: 3 }) || []; } catch (_) { rebotes = []; }
+
+    clienteDetailCache = { c, compras, pedidosCrm, waAnalisis, comprasWeb, puntos, descuento, comprasPos, vinculo, regalos, rebotes };
     renderClienteDetail();
   } catch(e) {
     content.innerHTML = `<div class="empty" style="padding:60px"><div class="icon">❌</div><p>Error: ${escHtml(_errTxt(e))}</p></div>`;
@@ -12727,7 +12731,7 @@ function renderClienteDetail() {
         <dl class="cfb-dl">
           ${dato('Celular', c.celular ? escHtml(c.celular) : '')}
           ${dato('Teléfono', c.telefono ? escHtml(c.telefono) : '')}
-          ${dato('Email', c.email ? escHtml(c.email) : '')}
+          ${dato('Email', c.email ? escHtml(c.email) : _cliMailRebote())}
           ${dato('Dirección', dom)}
           ${dato('Cumpleaños', escHtml(cumple))}
           ${dato('Vendedora', c.vendedora_habitual ? escHtml(c.vendedora_habitual) : '')}
@@ -12794,6 +12798,12 @@ function _rgProxCumple(fnac) {
   const arma = y => { const ult = new Date(y, m, 0).getDate(); return new Date(y, m - 1, Math.min(d, ult)); };
   let x = arma(hoy.getFullYear()); if (x < hoy) x = arma(hoy.getFullYear() + 1);
   return x;
+}
+// (v263) Sin mail porque rebotó: se avisa en la ficha para que le pidan otro
+function _cliMailRebote() {
+  const r = ((clienteDetailCache || {}).rebotes || [])[0]; if (!r) return '';
+  const f = r.rebote_at ? new Date(r.rebote_at).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' }) : '';
+  return `<span class="rg-chip no">Mail rebotado${f ? ' el ' + f : ''}</span><div style="font-size:12px;color:#334155;margin-top:4px">Era ${escHtml(r.email)} · pedile otro al cliente</div>`;
 }
 function rgFichaSeccion() {
   const cache = clienteDetailCache || {}, c = cache.c; if (!c) return '';
@@ -14918,7 +14928,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v262-wa-tareas-orden';
+const CRM_VERSION = 'crm-adorno-v263-mail-rebotado';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -15066,7 +15076,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=185"></script>
+<script src="manual.js?v=186"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>

@@ -289,6 +289,16 @@ function _manualSecciones() {
       ],
     },
     {
+      icon: '✉', titulo: 'Mails que rebotan',
+      desc: 'Qué pasa cuando un mail que mandó el sistema vuelve porque la dirección está mal.',
+      pasos: [
+        'Cuando un mail que mandó el sistema vuelve porque la dirección no existe, el sistema saca esa dirección de la ficha (y de todas las fichas que la tengan). Es preferible que el cliente quede sin mail a que quede con uno mal cargado.',
+        'En la ficha, donde va el Email, aparece en naranja «Mail rebotado el dd/mm/aaaa», con la dirección que tenía. Cuando venga el cliente, pedile otro mail y cargalo.',
+        'Si alguien intenta cargar de nuevo la misma dirección que rebotó, el sistema no la deja y avisa «Ese mail rebotó el dd/mm/aaaa: pedile otro al cliente».',
+        'Solo cuenta como rebote cuando la dirección no existe o el dominio está mal. Si el mail tardó o la casilla estaba llena, no se saca nada.',
+      ],
+    },
+    {
       icon: '🎁', titulo: 'Regalo de cumple',
       desc: 'Avisarle a alguien cercano a la clienta (la pareja, un hijo, una amiga) que se viene su cumpleaños y qué le gustaría recibir, con un descuento para que se lo regale.',
       pasos: [
