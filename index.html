@@ -5638,7 +5638,7 @@ function waBandejaRenderHead() {
     <div class="wab-av">${escHtml(_wabInicial(c))}</div>
     <div class="wab-chat-tit"><b>${escHtml(_wabNombre(c))}</b><span>${escHtml(sub)}</span></div>
     <button type="button" class="wab-sug-btn wab-busq-btn" onclick="waBusqAbrir()" title="Buscar una palabra adentro de esta charla">🔍 Buscar</button>
-    ${_wabBotChip(c)}${_wabAtenderBtn(c)}${_wabNotaBtn(c)}${_wabTareasBtn(c)}${_wabAgendarBtn(c)}${_wabSugBtn(c)}`;
+    ${_wabBotChip(c)}${_wabAtenderBtn(c)}${_wabNoLeidoBtn(c)}${_wabNotaBtn(c)}${_wabTareasBtn(c)}${_wabAgendarBtn(c)}${_wabSugBtn(c)}`;
   if (h._html !== html) { h._html = html; h.innerHTML = html; }   // solo si cambió: si no, el botón se rehace bajo el mouse
 }
 // ── (28-dic-2026, JP: «cuando se clickee con el clic derecho sobre una conversación… que se abra el menú de herramientas») ──
@@ -5708,6 +5708,7 @@ function waBandejaMenu(ev, local, celular) {
   if (ts.length || puede) ops.push(['☑', 'Tareas', en(() => waTareas()), pend]);
   if (puede && _agEstado && _agEstado[local] === 'autorizada') ops.push(['📇', 'Agendar', en(() => waAgendar())]);
   if (puede && c.ult_id) ops.push(c.atender ? ['✔', 'Marcar atendida', en(() => waBandejaAtender(false))] : ['📌', 'Dejar pendiente', en(() => waBandejaAtender(true))]);
+  if (_wabNoLeidoPuede(c)) ops.push(['✉', 'Dejar como no leído', () => waBandejaNoLeido(local, celular)]);
   if (puede) ops.push(['⏰', 'Programar un mensaje', en(() => waProgAbrir())]);
   ops.push(['🔍', 'Buscar en la charla', en(() => waBusqAbrir())]);
   if (modo !== 'off') ops.push(['💡', 'Sugerencias', en(() => waBotSugerencia())]);
@@ -5871,6 +5872,29 @@ async function waBandejaAtender(on) {
     toast(on ? '📌 Quedó marcada para atender' : '✔ Charla atendida: vuelve a aparecer si escribe de nuevo');
     await waBandejaCargar();
     wabPieFirma = ''; waBandejaRenderChat();
+  } catch(e) { toast('❌ ' + _errTxt(e)); }
+}
+// (28-dic-2026, JP: «poneme el botón para dejar como no leído en WhatsApp también») La charla vuelve a figurar con 1 sin
+// leer. Si es la que está abierta se cierra, porque tenerla abierta la marca leída de nuevo. Las administradoras no
+// mueven la marca al abrir una charla, pero sí pueden dejarla sin leer para el local.
+function _wabNoLeidoPuede(c) { return !!(c && c.ult_in_at && !(c.sin_leer > 0) && puedeOperarLocal(c.local_id) && permVe('crm.wa_responder', c.local_id)); }
+function _wabNoLeidoBtn(c) {
+  return _wabNoLeidoPuede(c) ? `<button type="button" class="wab-sug-btn wab-nl-btn" onclick="waBandejaNoLeido()" title="Dejar esta charla como no leída, para volver a verla después">✉ No leído</button>` : '';
+}
+async function waBandejaNoLeido(local, celular) {
+  if (!local) { if (!wabSel) return; local = wabSel.local_id; celular = wabSel.celular; }
+  if (_vcFrena()) return;
+  try {
+    if (!(await _wabRegistra('crm.wa_responder', local, { celular, que: 'dejar como no leída' }, 'charla:' + celular))) return;
+    await _rpcBot('crm_wa_marcar_no_leido', { p_local: local, p_celular: celular });
+    if (wabSel && _wabKey(wabSel.local_id, wabSel.celular) === _wabKey(local, celular)) {
+      wabSel = null; wabMsgs = []; wabFirma = ''; wabPieFirma = '';
+      waBandejaVolver();
+      const ch = document.getElementById('wab-chat');
+      if (ch) { ch.dataset.key = ''; ch.innerHTML = '<div class="wab-vacio">Elegí una charla de la lista para verla y responderla.</div>'; }
+    }
+    toast('✉️ Quedó como no leída');
+    await waBandejaCargar();
   } catch(e) { toast('❌ ' + _errTxt(e)); }
 }
 function _wabBotChip(c) {
@@ -15060,7 +15084,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   });
 })();
 
-const CRM_VERSION = 'crm-adorno-v265-wa-menu-charla';
+const CRM_VERSION = 'crm-adorno-v266-wa-no-leido';
 const _verNum = v => Number((String(v || '').match(/-v(\d+)/) || [])[1] || 0);
 let crmVersionNueva = '';
 function crmPintarVersion() {
@@ -15208,7 +15232,7 @@ document.addEventListener('input', function(e) {
     <button class="resp-luego" onclick="respSheet('despues')">Después</button>
   </div>
 </div>
-<script src="manual.js?v=188"></script>
+<script src="manual.js?v=189"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>
